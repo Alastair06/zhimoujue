@@ -232,6 +232,9 @@ export class Unit {
     this.ultimateCooldown = 0; // 调息冷却时间（帧数）
     this.hasCharged = false;
     this.guanyuArmorBrokenTimer = 0;
+    this.heroLv = options.heroLv || 1;
+    this.heroTier = options.heroTier || 0;
+    this.classBadge = options.classBadge || '';
   }
 
   applyTimedBuff(key, val, frames) {
@@ -324,8 +327,11 @@ export class Unit {
       color: ultConfig.color || '#facc15'
     });
 
-    // 追踪绝技释放次数用于战役星级判定
+    // 追踪绝技释放次数用于战役星级判定，并累积名将实战历练
     battle.heroUltimateCastCount = (battle.heroUltimateCastCount || 0) + 1;
+    if (this.team === 'blue' && typeof battle.recordHeroExp === 'function') {
+      battle.recordHeroExp(cleanKey || this.type, 18, 0);
+    }
 
     // 播放专属无双必杀破空与全屏战吼音效
     if (window.sound && typeof window.sound.playUltimateCutin === 'function') {
@@ -1160,6 +1166,12 @@ export class Unit {
       this.isDead = true;
       battle.spawnDeathGhost(this.x, this.y);
 
+      // 蓝方名将击杀敌军积累曹操传式实战经验
+      if (attackerUnit && attackerUnit.team === 'blue' && attackerUnit.isHero && typeof battle.recordHeroExp === 'function') {
+        const expGain = battle.isHeroType(this.type) ? 45 : 12;
+        battle.recordHeroExp(attackerUnit.type, expGain, 1);
+      }
+
       // 攻击方击杀触发：装备回血 + 群雄杀敌+5士气 + 孙策斩将回血周泰 + 倚天双倍铜钱
       let doubleCopperFromYitian = false;
       if (attackerUnit && !attackerUnit.isDead) {
@@ -1395,13 +1407,15 @@ export class Unit {
       const barH = 5;
       const rageH = 4;
 
-      // 头顶武将名号
-      ctx.fillStyle = "#fde047";
+      // 头顶武将名号与曹操传等级转职徽标
+      const tierIcon = this.heroTier >= 2 ? '👑' : (this.heroTier === 1 ? '🥈' : '⭐');
+      const lvLabel = this.heroLv > 1 || this.heroTier > 0 ? ` Lv.${this.heroLv}` : '';
+      ctx.fillStyle = this.heroTier >= 2 ? "#f59e0b" : (this.heroTier === 1 ? "#38bdf8" : "#fde047");
       ctx.font = "bold 11px sans-serif";
       ctx.textAlign = "center";
       ctx.shadowColor = "rgba(0,0,0,0.85)";
       ctx.shadowBlur = 4;
-      ctx.fillText(`⭐ ${heroName}`, this.x, headY - 14);
+      ctx.fillText(`${tierIcon} ${heroName}${lvLabel}`, this.x, headY - 14);
 
       // 绝技就绪时头顶跳动徽标：🔥【绝技就绪】
       if (this.ultimateReady) {
@@ -1913,6 +1927,10 @@ export class BattleWorld {
     };
 
     this.heroEquipBonuses = {}; // 各名将穿戴装备加成表
+    this.heroGrowthBonuses = {}; // 曹操传式名将等级与兵种转职加成表
+    this.heroBattleExp = {};
+    this.heroBattleKills = {};
+    this.heroBattleDeployed = {};
 
     this.windmillAngle = 0;
     this.cloudOffset = 0;
@@ -2147,6 +2165,19 @@ export class BattleWorld {
     this.synergyBuffs = {};
     this.mainRef = null;
     this.taoyuanSaved = false;
+    this.heroBattleExp = {};
+    this.heroBattleKills = {};
+    this.heroBattleDeployed = {};
+  }
+
+  recordHeroExp(heroType, exp = 0, kills = 0) {
+    if (!heroType) return;
+    const clean = String(heroType).replace(/_ch\d+$/, '');
+    if (!this.isHeroType(clean)) return;
+    this.heroBattleExp[clean] = (this.heroBattleExp[clean] || 0) + exp;
+    if (kills > 0) {
+      this.heroBattleKills[clean] = (this.heroBattleKills[clean] || 0) + kills;
+    }
   }
 
   setRankBuff(rankBuff) {
@@ -2462,6 +2493,20 @@ export class BattleWorld {
       }
     }
 
+    // 叠加曹操传式名将等级与兵种二转成长加成（仅非 PvP 己方）
+    if (team === 'blue' && this.heroGrowthBonuses && this.heroGrowthBonuses[type]) {
+      const g = this.heroGrowthBonuses[type];
+      config.hp = Math.round(((config.hp || 100) + (g.hp || 0)) * (1 + (g.hpPct || 0)));
+      config.atk = Math.round(((config.atk || 15) + (g.atk || 0)) * (1 + (g.atkPct || 0)));
+      config.speed = Number(((config.speed || 1.2) + (g.speed || 0)).toFixed(2));
+      config.defense = (config.defense || 0) + (g.defense || 0);
+      config.range = (config.range || 45) + (g.rangeBonus || 0);
+      config.initialMorale = (config.initialMorale || 0) + (g.initialMorale || 0);
+      config.heroLv = g.lv || 1;
+      config.heroTier = g.tier || 0;
+      config.classBadge = g.classBadge || '';
+    }
+
     if (team === 'blue' && this.synergyBuffs && this.isHeroType(type)) {
       let cdRed = this.synergyBuffs.heroCooldownReduction || 0;
       if (type === 'zhugeliang' && this.synergyBuffs.zhugeCooldownReduction) cdRed += this.synergyBuffs.zhugeCooldownReduction;
@@ -2473,6 +2518,10 @@ export class BattleWorld {
     const u = new Unit(config);
     if (team === 'blue') {
       this.blueUnits.push(u);
+      if (u.isHero) {
+        this.heroBattleDeployed[type] = (this.heroBattleDeployed[type] || 0) + 1;
+        this.recordHeroExp(type, 15, 0);
+      }
     } else {
       this.redUnits.push(u);
       if (this.objective && this.objective.type === 'assassinate_boss') {
@@ -2495,7 +2544,7 @@ export class BattleWorld {
 
   throwBombTo(targetX) {
     const clampedX = Math.min(this.maxBombRangeX, Math.max(120, targetX));
-    const dmg = 150 + this.upgrades.bombPower;
+    const dmg = 135 + this.upgrades.bombPower;
     this.bombs.push(new BombProjectile(100, this.groundY - 70, clampedX, this.groundY, dmg, 'blue'));
     sound.playCoin();
   }

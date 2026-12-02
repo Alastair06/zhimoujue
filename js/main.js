@@ -15,6 +15,16 @@ import {
   calculateActiveSynergies, 
   aggregateSynergyBuffs 
 } from './synergy.js?v=20261001_1';
+import {
+  MAX_HERO_LEVEL,
+  PROMOTE_T1_LEVEL,
+  PROMOTE_T2_LEVEL,
+  getHeroGrowthBonuses,
+  grantHeroExp,
+  normalizeHeroProgressRecord,
+  getPromoteRequirement,
+  tryPromoteHero
+} from './hero-progression.js';
 
 // 全局 40 大名将元数据表 (四大阵营各10人，支持战前编队选择至多 3 人，严格单实例上阵)
 export const HERO_META = {
@@ -294,6 +304,15 @@ class SaveManager {
       },
       shopStock: (raw?.shopStock && Array.isArray(raw.shopStock) && raw.shopStock.length > 0) ? raw.shopStock : generateShopStock(),
       claimedStarChests: (raw?.claimedStarChests && Array.isArray(raw.claimedStarChests)) ? [...raw.claimedStarChests] : [],
+      heroProgress: (() => {
+        const map = {};
+        if (raw?.heroProgress && typeof raw.heroProgress === 'object' && !Array.isArray(raw.heroProgress)) {
+          Object.keys(raw.heroProgress).forEach(hId => {
+            map[hId] = normalizeHeroProgressRecord(raw.heroProgress[hId]);
+          });
+        }
+        return map;
+      })(),
       lastSavedTime: typeof raw?.lastSavedTime === 'string' ? raw.lastSavedTime : new Date().toLocaleTimeString(),
       saveTimestamp: typeof raw?.saveTimestamp === 'number' ? raw.saveTimestamp : Date.now()
     };
@@ -493,6 +512,8 @@ class PushWarGameApp {
       chenhuo: 0,
       mantian: 0
     };
+    this.bombCD = 0;
+    this.bombMaxCD = 6;
 
     this.stratagemMaxCD = {
       meirenji: 30,
@@ -1054,11 +1075,14 @@ class PushWarGameApp {
     this.battle.upgrades.lifestealRate = (this.saveData.upgrades.armyLifestealRank || 0) * 0.03;
     this.battle.upgrades.armyDefense = (this.saveData.upgrades.armyDefenseRank || 0) * 8;
 
-    // 遍历计算全 40 大名将当前穿戴装备属性
+    // 遍历计算全 40 大名将当前穿戴装备属性与曹操传等级转职成长
     this.battle.heroEquipBonuses = {};
+    this.battle.heroGrowthBonuses = {};
+    const heroProgressMap = this.saveData.heroProgress || {};
     Object.keys(HERO_META).forEach(hId => {
       const loadout = this.saveData.generalEquip[hId];
       this.battle.heroEquipBonuses[hId] = calculateHeroEquipBonuses(loadout, this.saveData.inventory);
+      this.battle.heroGrowthBonuses[hId] = getHeroGrowthBonuses(hId, heroProgressMap[hId]);
     });
   }
 
@@ -1398,10 +1422,12 @@ class PushWarGameApp {
           const meta = HERO_META[heroId];
           const camp = meta.camp || HERO_CAMP_MAP[heroId] || 'shu';
           const campName = CAMP_META[camp]?.name || '蜀汉';
+          const g = getHeroGrowthBonuses(heroId, this.saveData.heroProgress?.[heroId]);
+          const tierTag = g.tier >= 2 ? '👑' : (g.tier === 1 ? '🥈' : '');
           slotCard.innerHTML = `
             <img src="${meta.avatar}" alt="${meta.name}" class="squad-slot-avatar" />
-            <div class="squad-slot-name">${meta.name}</div>
-            <div style="font-size:0.7rem; color:#64748b; margin-top:1px;"><span class="squad-camp-badge camp-tag-${camp}">${campName}</span></div>
+            <div class="squad-slot-name">${tierTag}${meta.name}</div>
+            <div style="font-size:0.7rem; color:#64748b; margin-top:1px;"><span class="squad-camp-badge camp-tag-${camp}">${campName}</span> <span style="color:#0284c7;font-weight:bold;">Lv.${g.lv}</span></div>
             <div class="squad-slot-remove-tag">换下</div>
           `;
           slotCard.onclick = () => {
@@ -1485,13 +1511,15 @@ class PushWarGameApp {
         const isSelected = selected.includes(heroId);
         const camp = meta.camp || HERO_CAMP_MAP[heroId] || 'shu';
         const campName = CAMP_META[camp]?.name || '蜀';
+        const g = getHeroGrowthBonuses(heroId, this.saveData.heroProgress?.[heroId]);
+        const tierTag = g.tier >= 2 ? '👑' : (g.tier === 1 ? '🥈' : '');
 
         const pillBtn = document.createElement("div");
         pillBtn.className = `squad-roster-pill ${isSelected ? "active" : ""}`;
         pillBtn.innerHTML = `
           <img src="${meta.avatar}" alt="${meta.name}" class="squad-roster-pill-img" />
           <span class="squad-camp-badge camp-tag-${camp}">${campName}</span>
-          <span class="squad-roster-pill-name">${meta.name}</span>
+          <span class="squad-roster-pill-name">${tierTag}${meta.name} <small style="color:#0284c7;">Lv.${g.lv}</small></span>
           <span class="squad-roster-pill-badge">${isSelected ? "出战" : "待命"}</span>
         `;
 
@@ -1597,9 +1625,12 @@ class PushWarGameApp {
     }
     this.enemyGoldRate = ch.enemyGoldRate || 12;
 
-    // 同步单人养成加成（PvP 下保持基础公平数值，避免工坊/投资干扰双人对决）
+    // 同步单人养成加成（PvP 下保持基础公平数值，避免工坊/等级/装备干扰双人对决）
     if (!isPvP) {
       this.applyUpgradesToBattle();
+    } else if (this.battle) {
+      this.battle.heroEquipBonuses = {};
+      this.battle.heroGrowthBonuses = {};
     }
 
     // 结算并应用战前铜钱投资特权（仅限非 PvP，且消费后立即归零以防重开连扣）
@@ -1670,8 +1701,9 @@ class PushWarGameApp {
     this.enemyPlanWaitTicks = 0;
     this.aiTacticCooldown = 0;
 
-    // 重置所有计谋 CD
+    // 重置所有计谋 CD 与炸药冷却
     Object.keys(this.stratagemCD).forEach(k => this.stratagemCD[k] = 0);
+    this.bombCD = 0;
 
     // 传入战役目标系统
     this.battle.init(ch.castleHp, stageId, ch.objective);
@@ -1885,6 +1917,8 @@ class PushWarGameApp {
 
   resumeBattle() {
     this.gameState = "battling";
+    this._hudVals = {};
+    this.syncHUD();
     sound.playDrum();
     const ch = this.getCurrentChapterConfig(this.currentStageId);
     this.battle.addFloatingText("⚔️ " + ch.title + " 开战！", this.canvas.width * 0.5, this.battle.groundY - 70, "#dc2626", 1.8);
@@ -2329,8 +2363,15 @@ class PushWarGameApp {
     });
 
     document.getElementById("btn-throw-bomb")?.addEventListener("click", () => {
-      if (this.gameState === "battling" && this.gold >= 90) {
+      if (this.gameState !== "battling") return;
+      if (this.bombCD > 0) {
+        sound.playDrum();
+        this.battle.addFloatingText(`⏳ 火雷装填中 (${this.bombCD}s)`, 140, this.battle.groundY - 50, "#f59e0b", 1.3);
+        return;
+      }
+      if (this.gold >= 90) {
         this.gold -= 90;
+        this.bombCD = this.bombMaxCD || 6;
         const targetX = this.aimMouseX && this.aimMouseX >= 120 ? this.aimMouseX : this.canvas.width * 0.65;
         this.battle.throwBombTo(targetX);
       }
@@ -2582,7 +2623,7 @@ class PushWarGameApp {
     updateUpgradeBtn("btn-buy-infantry", 120, this.saveData.upgrades.infantryHp >= 240);
     updateUpgradeBtn("btn-buy-archer", 150, this.saveData.upgrades.archerPower >= 32);
     updateUpgradeBtn("btn-buy-economy", 200, this.saveData.upgrades.economyRate >= 28);
-    updateUpgradeBtn("btn-buy-bomb", 180, this.saveData.upgrades.bombPower >= 360);
+    updateUpgradeBtn("btn-buy-bomb", 180, this.saveData.upgrades.bombPower >= 270);
     updateUpgradeBtn("btn-buy-castle", 140, this.saveData.upgrades.castleHp >= 2000);
     updateUpgradeBtn("btn-buy-tower", 160, this.saveData.upgrades.towerDmg, "✅ 箭塔守军已研习");
     updateUpgradeBtn("btn-buy-charm", 130, this.saveData.upgrades.superCharm, "✅ 倾国倾城已生效");
@@ -2710,7 +2751,7 @@ class PushWarGameApp {
     });
 
     document.getElementById("btn-buy-bomb")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(180, "开花烈性炸药", () => this.saveData.upgrades.bombPower += 120);
+      buyWithSilverOrAutoConvert(180, "开花烈性炸药", () => this.saveData.upgrades.bombPower += 90);
     });
 
     document.getElementById("btn-buy-castle")?.addEventListener("click", () => {
@@ -2827,10 +2868,19 @@ class PushWarGameApp {
     const currentHero = GENERALS_ARCHIVE.find(g => g.id === this.selectedHeroForEquip) || GENERALS_ARCHIVE[0];
     const loadout = this.saveData.generalEquip[currentHero.id] || { weapon: null, armor: null, mount: null };
     const bonus = calculateHeroEquipBonuses(loadout, this.saveData.inventory);
+    const growth = getHeroGrowthBonuses(currentHero.id, this.saveData.heroProgress?.[currentHero.id]);
+    const promoReq = getPromoteRequirement(currentHero.id, this.saveData.heroProgress?.[currentHero.id]);
 
     const baseHp = typeof currentHero.hp === 'number' ? currentHero.hp : (parseInt(currentHero.hp) || 500);
     const baseAtk = typeof currentHero.atk === 'number' ? currentHero.atk : (parseInt(currentHero.atk) || 50);
     const baseSpeed = parseFloat(String(currentHero.speed).replace(/[^0-9.]/g, '')) || 1.2;
+
+    const totalHp = Math.round((baseHp + growth.hp) * (1 + growth.hpPct)) + bonus.hp;
+    const totalAtk = Math.round((baseAtk + growth.atk) * (1 + growth.atkPct)) + bonus.atk;
+    const totalSpeed = Number((baseSpeed + growth.speed + bonus.speed).toFixed(2));
+    const bonusHpVal = totalHp - baseHp;
+    const bonusAtkVal = totalAtk - baseAtk;
+    const bonusSpdVal = Number((growth.speed + bonus.speed).toFixed(2));
 
     const heroCurrentAvatarEl = document.getElementById("hero-current-avatar");
     if (currentHero.image) {
@@ -2841,14 +2891,81 @@ class PushWarGameApp {
     document.getElementById("hero-current-name").textContent = currentHero.name;
     document.getElementById("hero-current-title").textContent = currentHero.title;
 
-    document.getElementById("hero-attr-hp").textContent = baseHp + bonus.hp;
-    document.getElementById("hero-bonus-hp").textContent = bonus.hp > 0 ? `(+${bonus.hp})` : `(+0)`;
+    const classBadgeEl = document.getElementById("hero-class-badge");
+    if (classBadgeEl) {
+      classBadgeEl.textContent = `${growth.classBadge} Lv.${growth.lv} · ${growth.className}`;
+      classBadgeEl.style.color = growth.classColor;
+    }
+    const expTextEl = document.getElementById("hero-exp-text");
+    const expFillEl = document.getElementById("hero-exp-fill");
+    if (expTextEl && expFillEl) {
+      if (growth.lv >= MAX_HERO_LEVEL) {
+        expTextEl.textContent = "MAX";
+        expFillEl.style.width = "100%";
+      } else {
+        expTextEl.textContent = `${growth.exp} / ${growth.nextExp}`;
+        expFillEl.style.width = `${Math.min(100, Math.round((growth.exp / Math.max(1, growth.nextExp)) * 100))}%`;
+      }
+    }
 
-    document.getElementById("hero-attr-atk").textContent = baseAtk + bonus.atk;
-    document.getElementById("hero-bonus-atk").textContent = bonus.atk > 0 ? `(+${bonus.atk})` : `(+0)`;
+    const drillBtn = document.getElementById("btn-hero-drill");
+    if (drillBtn) {
+      const canDrill = growth.lv < MAX_HERO_LEVEL && (this.saveData.copper || 0) >= 300;
+      drillBtn.disabled = growth.lv >= MAX_HERO_LEVEL;
+      drillBtn.textContent = growth.lv >= MAX_HERO_LEVEL ? "已满级" : "🪙300 演练";
+      drillBtn.style.opacity = canDrill || growth.lv >= MAX_HERO_LEVEL ? "1" : "0.65";
+      drillBtn.onclick = () => {
+        if (growth.lv >= MAX_HERO_LEVEL) return;
+        if ((this.saveData.copper || 0) < 300) {
+          showToast("铜钱不足（需 300 🪙）", "error");
+          return;
+        }
+        this.saveData.copper -= 300;
+        const r = grantHeroExp(this.saveData, currentHero.id, 80, 0, 0);
+        SaveManager.save(this.saveData);
+        this.applyUpgradesToBattle();
+        sound.playCoin();
+        if (r?.leveledUp) showToast(`【${currentHero.name}】升至 Lv.${r.newLv}！`, "success");
+        this.renderArmoryView();
+      };
+    }
 
-    document.getElementById("hero-attr-speed").textContent = (baseSpeed + bonus.speed).toFixed(2);
-    document.getElementById("hero-bonus-speed").textContent = bonus.speed > 0 ? `(+${bonus.speed.toFixed(2)})` : `(+0)`;
+    const promoteBtn = document.getElementById("btn-hero-promote");
+    if (promoteBtn) {
+      if (!promoReq) {
+        promoteBtn.disabled = true;
+        promoteBtn.textContent = "👑 已满阶";
+      } else {
+        const lvReady = growth.lv >= promoReq.reqLv;
+        const costText = promoReq.cost.goldIngots > 0
+          ? `🥈${promoReq.cost.silver}+💰${promoReq.cost.goldIngots}`
+          : `🥈${promoReq.cost.silver}`;
+        promoteBtn.disabled = false;
+        promoteBtn.textContent = lvReady ? `转职(${costText})` : `Lv.${promoReq.reqLv} 转职`;
+        promoteBtn.style.opacity = lvReady ? "1" : "0.65";
+        promoteBtn.onclick = () => {
+          const res = tryPromoteHero(this.saveData, currentHero.id);
+          if (!res.ok) {
+            showToast(res.reason, "error");
+            return;
+          }
+          SaveManager.save(this.saveData);
+          this.applyUpgradesToBattle();
+          sound.playUpgrade();
+          showToast(`【${currentHero.name}】转职进阶：${res.newClass.name}！`, "success");
+          this.renderArmoryView();
+        };
+      }
+    }
+
+    document.getElementById("hero-attr-hp").textContent = totalHp;
+    document.getElementById("hero-bonus-hp").textContent = bonusHpVal > 0 ? `(+${bonusHpVal})` : `(+0)`;
+
+    document.getElementById("hero-attr-atk").textContent = totalAtk;
+    document.getElementById("hero-bonus-atk").textContent = bonusAtkVal > 0 ? `(+${bonusAtkVal})` : `(+0)`;
+
+    document.getElementById("hero-attr-speed").textContent = totalSpeed.toFixed(2);
+    document.getElementById("hero-bonus-speed").textContent = bonusSpdVal > 0 ? `(+${bonusSpdVal.toFixed(2)})` : `(+0)`;
 
     if (bonus.skills.length > 0) {
       document.getElementById("hero-skills-summary").textContent = bonus.skills.map(s => s.name).join("、");
@@ -3399,14 +3516,19 @@ class PushWarGameApp {
                 : `<span class="gal-status-pill locked">未收录</span>`))
         : `<span class="gal-status-pill recruited">常用</span>`;
 
+      const gInfo = (isNamedGeneral && isRecruited)
+        ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id])
+        : null;
+      const lvChip = gInfo ? ` <small style="color:#0284c7;font-weight:bold;">Lv.${gInfo.lv}</small>` : '';
+
       card.innerHTML = `
         <span class="gal-nav-icon">${iconHtml}</span>
         <div style="flex:1; min-width:0;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div class="gal-nav-name">${gen.name}</div>
+            <div class="gal-nav-name">${gen.name}${lvChip}</div>
             ${statusBadgeHtml}
           </div>
-          <div class="gal-nav-tag">${gen.title ? gen.title.split(" · ")[0] : (gen.camp || '兵种')}</div>
+          <div class="gal-nav-tag">${gInfo ? `${gInfo.classBadge} ${gInfo.className}` : (gen.title ? gen.title.split(" · ")[0] : (gen.camp || '兵种'))}</div>
         </div>
       `;
 
@@ -3440,8 +3562,19 @@ class PushWarGameApp {
     document.getElementById("gal-title").textContent = gen.title;
     document.getElementById("gal-cost").textContent = "🪙 铜钱花费: " + gen.cost;
 
-    document.getElementById("gal-hp").textContent = gen.hp;
-    document.getElementById("gal-atk").textContent = gen.atk;
+    const isNamedGen = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun'].includes(gen.camp));
+    const galGrowth = isNamedGen ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id]) : null;
+    const galGrowthEl = document.getElementById("gal-growth-line");
+    if (galGrowthEl) {
+      galGrowthEl.textContent = galGrowth
+        ? `${galGrowth.classBadge} Lv.${galGrowth.lv} · ${galGrowth.className} (EXP ${galGrowth.lv >= MAX_HERO_LEVEL ? 'MAX' : `${galGrowth.exp}/${galGrowth.nextExp}`})`
+        : "";
+    }
+
+    const gBaseHp = typeof gen.hp === 'number' ? gen.hp : (parseInt(gen.hp) || 0);
+    const gBaseAtk = typeof gen.atk === 'number' ? gen.atk : (parseInt(gen.atk) || 0);
+    document.getElementById("gal-hp").textContent = galGrowth && gBaseHp > 0 ? Math.round((gBaseHp + galGrowth.hp) * (1 + galGrowth.hpPct)) : gen.hp;
+    document.getElementById("gal-atk").textContent = galGrowth && gBaseAtk > 0 ? Math.round((gBaseAtk + galGrowth.atk) * (1 + galGrowth.atkPct)) : gen.atk;
     document.getElementById("gal-range").textContent = gen.range;
     document.getElementById("gal-speed").textContent = gen.speed;
 
@@ -3786,10 +3919,11 @@ class PushWarGameApp {
       this.gold += this.goldRate + extraEquipGold;
       this.enemyGold += this.enemyGoldRate;
 
-      // 每秒递减计谋 CD
+      // 每秒递减计谋与定点炸药 CD
       Object.keys(this.stratagemCD).forEach(k => {
         if (this.stratagemCD[k] > 0) this.stratagemCD[k]--;
       });
+      if (this.bombCD > 0) this.bombCD--;
     }
 
     if (!this.isPvPMode) {
@@ -3920,7 +4054,26 @@ class PushWarGameApp {
     setBtn("btn-spawn-archer", 75);
     setBtn("btn-spawn-cavalry", 120);
     setBtn("btn-spawn-catapult", 160);
-    setBtn("btn-throw-bomb", 90);
+    {
+      const bombBtn = this._getHudEl("btn-throw-bomb");
+      const bombDis = !isBattling || this.gold < 90 || this.bombCD > 0;
+      if (bombBtn && bombBtn.disabled !== bombDis) bombBtn.disabled = bombDis;
+      const bombOverlay = this._getHudEl("cd-bomb");
+      if (bombOverlay) {
+        const textEl = bombOverlay._cdTextEl || (bombOverlay._cdTextEl = bombOverlay.querySelector(".cd-text"));
+        const cdKey = String(this.bombCD || 0);
+        if (bombOverlay.dataset.lastCd !== cdKey) {
+          bombOverlay.dataset.lastCd = cdKey;
+          if (this.bombCD > 0) {
+            bombOverlay.classList.add("active");
+            if (textEl) textEl.textContent = this.bombCD + "s";
+          } else {
+            bombOverlay.classList.remove("active");
+            if (textEl) textEl.textContent = "";
+          }
+        }
+      }
+    }
 
     // 仅遍历当前编队名将卡（至多3名），结合缓存节点与脏值比对刷新状态
     const activeHeroKeys = this.saveData?.selectedHeroes || ["liubei", "guanyu", "zhangfei"];
@@ -4067,6 +4220,39 @@ class PushWarGameApp {
     });
   }
 
+  // 战后结算参战名将实战经验、升级与转职解锁提醒
+  settleBattleHeroExp(baseStageExp = 40) {
+    if (this.isPvPMode) return [];
+    const selected = this.saveData.selectedHeroes || [];
+    const expMap = this.battle?.heroBattleExp || {};
+    const killMap = this.battle?.heroBattleKills || {};
+    const deployMap = this.battle?.heroBattleDeployed || {};
+
+    const participantIds = [...new Set([...selected, ...Object.keys(expMap)])].filter(id => HERO_META[id]);
+    const results = [];
+    participantIds.forEach(hId => {
+      const combatExp = expMap[hId] || 0;
+      const squadShare = selected.includes(hId) ? baseStageExp : Math.floor(baseStageExp * 0.4);
+      const totalGain = combatExp + squadShare;
+      if (totalGain <= 0) return;
+      const res = grantHeroExp(this.saveData, hId, totalGain, killMap[hId] || 0, deployMap[hId] ? 1 : 0);
+      if (res) results.push(res);
+    });
+
+    const expRow = document.getElementById("res-hero-exp-row");
+    const expTextEl = document.getElementById("res-hero-exp-text");
+    if (expRow && expTextEl && results.length > 0) {
+      expRow.classList.remove("hidden");
+      expTextEl.textContent = results.map(r => {
+        const name = HERO_META[r.heroId]?.name || r.heroId;
+        const lvStr = r.leveledUp ? `Lv.${r.oldLv}→Lv.${r.newLv}✨` : `Lv.${r.newLv}`;
+        const promoStr = r.canPromote ? `[可${r.nextPromoteTier === 1 ? '一转' : '二转'}]` : '';
+        return `${name} ${lvStr}(+${r.expGained})${promoStr}`;
+      }).join(" ｜ ");
+    }
+    return results;
+  }
+
   // 战斗结束结算处理 (发放银两与金元宝)
   handleGameOver() {
     this.gameState = "result";
@@ -4086,6 +4272,7 @@ class PushWarGameApp {
       // 先恢复常规可见性（避免上一局 PvP/无尽隐藏后残留）
       if (mapBtn) mapBtn.style.display = "";
       if (equipRow) equipRow.style.display = "flex";
+      document.getElementById("res-hero-exp-row")?.classList.add("hidden");
       if (starRow) starRow.classList.remove("hidden");
       if (armoryBtn) armoryBtn.classList.remove("hidden");
       if (workshopBtn) workshopBtn.classList.remove("hidden");
@@ -4154,6 +4341,7 @@ class PushWarGameApp {
         this.saveData.copper = (this.saveData.copper || 0) + copperReward;
         this.saveData.silver = (this.saveData.silver || 0) + silverReward;
         this.saveData.goldIngots = (this.saveData.goldIngots || 0) + goldReward;
+        this.settleBattleHeroExp(waves * 25);
         SaveManager.save(this.saveData);
 
         const modalBox = document.getElementById("result-dialog-box");
@@ -4233,10 +4421,11 @@ class PushWarGameApp {
         }
         this.saveData.chapterStars = this.saveData.factionChapterStars[this.currentFaction];
 
-        // 战局铜钱全额 1:1 沉淀 + 满星特别犒赏 (+50% 铜钱加成)
+        // 杀敌战功铜钱全额沉淀 + 固定过关军赏 + 战局结余 25% 折算（上限 250，杜绝拖延刷钱）+ 三星 +50%
         const earnedFromKills = this.battle.totalCopperEarned || 0;
-        const surplusGold = Math.max(0, this.gold);
-        const baseCopper = earnedFromKills + surplusGold;
+        const clearBounty = 120 + this.currentStageId * 25;
+        const surplusSettlement = Math.min(250, Math.floor(Math.max(0, this.gold) * 0.25));
+        const baseCopper = earnedFromKills + clearBounty + surplusSettlement;
         const isThreeStar = (stars === 3);
         const bonusCopper = isThreeStar ? Math.floor(baseCopper * 0.5) : 0;
         const totalBattleCopper = baseCopper + bonusCopper;
@@ -4366,6 +4555,9 @@ class PushWarGameApp {
 
         SaveManager.save(this.saveData);
 
+        const expSummary = this.settleBattleHeroExp(40 + this.currentStageId * 6 + (isThreeStar ? 15 : 0));
+        SaveManager.save(this.saveData);
+
         const resEquipEl = document.getElementById("res-loot-equip");
         if (resEquipEl) resEquipEl.textContent = dropLootText;
 
@@ -4443,8 +4635,9 @@ class PushWarGameApp {
         const defeatCopper = this.battle.totalCopperEarned || 0;
         if (defeatCopper > 0) {
           this.saveData.copper = (this.saveData.copper || 0) + defeatCopper;
-          SaveManager.save(this.saveData);
         }
+        this.settleBattleHeroExp(18);
+        SaveManager.save(this.saveData);
 
         const lootCopperEl = document.getElementById("res-loot-copper");
         if (lootCopperEl) lootCopperEl.textContent = `+${defeatCopper} 🪙`;

@@ -468,11 +468,12 @@
             <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 160</span>
           </button>
 
-          <!-- 5. 定点炸药 -->
-          <button class="spawn-card-btn special-bomb" id="btn-throw-bomb" title="点击战场草地任意位置精准投掷开花大炸药">
+          <!-- 5. 定点炸药 (6秒装填冷却) -->
+          <button class="spawn-card-btn special-bomb" id="btn-throw-bomb" title="点击战场草地任意位置精准投掷开花大炸药 (冷却: 6s)">
             <span class="card-icon">💣</span>
             <span class="card-name">定点炸药</span>
             <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 90</span>
+            <div class="cd-overlay" id="cd-bomb"><span class="cd-text"></span></div>
           </button>
 
           <!-- 动态名将卡牌容器将由 updateBattleDeckVisibility 按当前出战编队注入此处 -->
@@ -737,6 +738,10 @@
             <span class="stat-lbl">🎁 战利品:</span>
             <strong class="stat-val" id="res-loot-equip" style="color:#b45309;">无</strong>
           </div>
+          <div class="res-stat-item hidden" id="res-hero-exp-row" style="background:#eff6ff; padding:4px 8px; border-radius:6px; border:1px solid #bfdbfe; grid-column:1 / -1;">
+            <span class="stat-lbl">🎖️ 历练:</span>
+            <strong class="stat-val" id="res-hero-exp-text" style="color:#1d4ed8; font-size:0.84rem;">无</strong>
+          </div>
         </div>
 
         <!-- 结算操作按钮 -->
@@ -940,7 +945,7 @@
           <div class="shop-item-card" id="card-up-bomb">
             <div class="shop-item-icon">💣</div>
             <div class="shop-item-name">定点炸弹</div>
-            <div class="shop-item-desc">炸药伤害 +120，范围更大 (已加: <span id="val-bomb-dmg">0</span>)</div>
+            <div class="shop-item-desc">炸药伤害 +90，范围更大 (已加: <span id="val-bomb-dmg">0</span>)</div>
             <button class="btn-buy-upgrade" id="btn-buy-bomb" data-cost="180">
               🥈 180 升级
             </button>
@@ -1032,7 +1037,20 @@
             <div class="hero-card-left" style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:16px; text-align:center;">
               <div class="hero-avatar-large" id="hero-current-avatar" style="font-size:3.5rem; margin-bottom:6px;">🐉</div>
               <h3 class="hero-name-large" id="hero-current-name" style="font-size:1.4rem; color:#1e293b; margin-bottom:4px;">武圣关羽</h3>
-              <div class="hero-tag-pill" id="hero-current-title" style="color:#64748b; font-size:0.85rem; margin-bottom:12px;">蜀汉五虎上将之首</div>
+              <div class="hero-tag-pill" id="hero-current-title" style="color:#64748b; font-size:0.85rem; margin-bottom:6px;">蜀汉五虎上将之首</div>
+              <div id="hero-growth-bar" style="margin-bottom:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; margin-bottom:4px;">
+                  <strong id="hero-class-badge" style="color:#0284c7;">Lv.1 · 陷阵甲士</strong>
+                  <span id="hero-exp-text" style="color:#64748b; font-size:0.75rem;">0 / 100</span>
+                </div>
+                <div style="width:100%; height:6px; background:#e2e8f0; border-radius:4px; overflow:hidden; margin-bottom:8px;">
+                  <div id="hero-exp-fill" style="width:0%; height:100%; background:linear-gradient(90deg, #38bdf8, #2563eb); transition:width 0.2s;"></div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn-sub-action" id="btn-hero-drill" style="flex:1; background:#fffbeb; border:1px solid #f59e0b; color:#b45309; padding:4px 6px; font-size:0.76rem; font-weight:bold; border-radius:6px; cursor:pointer;">🪙300 演练</button>
+                  <button class="btn-sub-action" id="btn-hero-promote" style="flex:1; background:#eff6ff; border:1px solid #3b82f6; color:#1d4ed8; padding:4px 6px; font-size:0.76rem; font-weight:bold; border-radius:6px; cursor:pointer;">📜 转职</button>
+                </div>
+              </div>
               
               <div class="hero-stats-box" style="background:#f8fafc; border-radius:8px; padding:10px; text-align:left; font-size:0.9rem; line-height:1.8;">
                 <div>❤️ 生命值: <strong id="hero-attr-hp" style="color:#ef4444;">580</strong> <span id="hero-bonus-hp" style="color:#16a34a; font-size:0.8rem;">(+0)</span></div>
@@ -1237,6 +1255,7 @@
             <div>
               <h2 class="gallery-detail-name" id="gal-name">主公刘备</h2>
               <p class="gallery-detail-title" id="gal-title">汉室宗亲 · 仁德之风</p>
+              <div id="gal-growth-line" style="font-size:0.8rem; color:#0284c7; font-weight:bold; margin-top:2px;"></div>
             </div>
             <div class="gallery-cost-tag" id="gal-cost">🪙 出战花费: 180</div>
           </div>
