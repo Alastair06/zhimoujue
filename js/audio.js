@@ -14,6 +14,16 @@ class SoundManager {
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      if (!this._unlockBound && typeof window !== 'undefined') {
+        this._unlockBound = true;
+        const unlock = () => {
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        };
+        window.addEventListener('pointerdown', unlock, { passive: true });
+        window.addEventListener('keydown', unlock, { passive: true });
+      }
     } catch (e) {
       console.warn("AudioContext init failed", e);
     }
@@ -233,7 +243,15 @@ class SoundManager {
       const stepTime = 0.22; // 约 136 BPM
 
       const scheduleStep = () => {
-        if (!this.bgmPlaying || !this.ctx) return;
+        if (!this.bgmPlaying || !this.enabled || !this.ctx) {
+          this.stopBgm();
+          return;
+        }
+        // 页面挂起或浏览器音频尚未交互解锁时不堆积音符
+        if (this.ctx.state !== 'running' || (typeof document !== 'undefined' && document.hidden)) {
+          this.bgmTimer = setTimeout(scheduleStep, stepTime * 1000);
+          return;
+        }
         const now = this.ctx.currentTime;
         const noteIdx = melodyPattern[this.bgmStep % melodyPattern.length];
 
@@ -289,12 +307,28 @@ class SoundManager {
   }
 
   toggleBgm() {
+    if (!this.enabled) {
+      this.stopBgm();
+      return false;
+    }
     if (this.bgmPlaying) {
       this.stopBgm();
       return false;
     } else {
       this.startBgm();
-      return true;
+      return this.bgmPlaying;
+    }
+  }
+
+  playHeroHorn() {
+    this.playHeroDeploy({ camp: 'shu' });
+  }
+
+  playSpawn(type) {
+    if (type === 'archer') {
+      this.playCoin();
+    } else {
+      this.playDrum();
     }
   }
 

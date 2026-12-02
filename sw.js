@@ -1,5 +1,5 @@
 // 《吞食三国传》100% 离线 PWA 缓存引擎 (Service Worker)
-const CACHE_NAME = 'tunshi-sanguo-v1.0.0';
+const CACHE_NAME = 'tunshi-sanguo-v1.1.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -9,12 +9,10 @@ const PRECACHE_ASSETS = [
   './js/main.js',
   './js/game-engine.js',
   './js/story.js',
-  './js/generals-data.js',
   './js/campaigns-data.js',
   './js/synergy.js',
   './js/hero-ultimates.js',
   './js/equipment.js',
-  './js/gacha.js',
   './js/audio.js',
   './js/character-renderer.js',
   './assets/ui/pwa-icon-192.png',
@@ -47,18 +45,34 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  
+
   // 只拦截同源 GET 请求
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) {
     return;
   }
 
+  // HTML 页面导航采用 Network-First，保证线上部署后第一时间获取最新版本
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
+        return networkResponse;
+      }).catch(() => {
+        return caches.match(req, { ignoreSearch: true }).then(res => res || caches.match('./index.html'));
+      })
+    );
+    return;
+  }
+
+  // 静态脚本、样式与资源：Cache-First + ignoreSearch 匹配 + 后台静默刷新
   event.respondWith(
-    caches.match(req).then((cachedResponse) => {
+    caches.match(req, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) {
-        // 缓存命中直接返回，并在后台静默更新
         fetch(req).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
             caches.open(CACHE_NAME).then((cache) => cache.put(req, networkResponse));
           }
         }).catch(() => {
@@ -67,7 +81,6 @@ self.addEventListener('fetch', (event) => {
         return cachedResponse;
       }
 
-      // 未命中缓存，发起网络请求并动态存入缓存
       return fetch(req).then((networkResponse) => {
         if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
           return networkResponse;
@@ -77,11 +90,6 @@ self.addEventListener('fetch', (event) => {
           cache.put(req, responseToCache);
         });
         return networkResponse;
-      }).catch(() => {
-        // 纯离线时如果是导航页面则回退到 index.html
-        if (req.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
       });
     })
   );

@@ -407,7 +407,7 @@
 
           <button class="hud-btn-sound" id="btn-sound-toggle" title="切换音效">
             <img src="assets/ui/btn_circle_gear.png" class="ui-btn-icon" alt="音效" />
-            <span>音效</span>
+            <span id="hud-sound-label">音效</span>
           </button>
         </div>
 
@@ -467,117 +467,7 @@
             <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 90</span>
           </button>
 
-          <!-- 6. 主公刘备 -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-liubei" title="主公刘备，仁德光环增强全军攻击与移速">
-            <span class="card-icon"><img src="assets/generals/liubei_128.png" alt="刘备" class="card-pixel-img" /></span>
-            <span class="card-name">主公刘备</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 180</span>
-            <div class="hero-deployed-overlay" id="deployed-liubei"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 7. 武圣关羽 -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-guanyu" title="武圣关羽，青龙偃月斩破甲刀气横扫">
-            <span class="card-icon"><img src="assets/generals/guanyu_128.png" alt="关羽" class="card-pixel-img" /></span>
-            <span class="card-name">武圣关羽</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 210</span>
-            <div class="hero-deployed-overlay" id="deployed-guanyu"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 8. 万人敌张飞 -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-zhangfei" title="万人敌张飞，当阳燕人咆哮眩晕震退">
-            <span class="card-icon"><img src="assets/generals/zhangfei_128.png" alt="张飞" class="card-pixel-img" /></span>
-            <span class="card-name">万人敌张飞</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 195</span>
-            <div class="hero-deployed-overlay" id="deployed-zhangfei"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 9. 太史慈 (第3章北海解锁) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-taishici" title="太史慈，双戟神射快速连射5支穿云箭">
-            <span class="card-icon"><img src="assets/generals/taishici_128.png" alt="太史慈" class="card-pixel-img" /></span>
-            <span class="card-name">太史慈</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 175</span>
-            <div class="hero-deployed-overlay" id="deployed-taishici"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 10. 常胜赵云 (第10章长坂坡解锁) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-zhaoyun" title="常山赵子龙，龙枪突刺七进七出">
-            <span class="card-icon"><img src="assets/generals/zhaoyun_128.png" alt="赵云" class="card-pixel-img" /></span>
-            <span class="card-name">大将赵云</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 200</span>
-            <div class="hero-deployed-overlay" id="deployed-zhaoyun"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 11. 锦马超 (第12章西川解锁) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-machao" title="西凉锦马超，神威天将狂飙冲撞">
-            <span class="card-icon"><img src="assets/generals/machao_128.png" alt="马超" class="card-pixel-img" /></span>
-            <span class="card-name">锦马超</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 215</span>
-            <div class="hero-deployed-overlay" id="deployed-machao"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 12. 凤雏庞统 (第12章西川解锁) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-pangtong" title="凤雏庞统，铁锁连环传递50%伤害">
-            <span class="card-icon"><img src="assets/generals/zhugeliang_128.png" alt="庞统" class="card-pixel-img" /></span>
-            <span class="card-name">凤雏庞统</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 190</span>
-            <div class="hero-deployed-overlay" id="deployed-pangtong"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 13. 老将黄忠 (第13章定军山解锁) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-huangzhong" title="老将黄忠，宝雕神弓超远百步穿杨狙击">
-            <span class="card-icon"><img src="assets/generals/huangzhong_128.png" alt="黄忠" class="card-pixel-img" /></span>
-            <span class="card-name">老将黄忠</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 185</span>
-            <div class="hero-deployed-overlay" id="deployed-huangzhong"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 14. 狂骨魏延 (第13章汉中解锁) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-weiyan" title="狂骨魏延，嗜血狂斩吸血反击">
-            <span class="card-icon"><img src="assets/generals/weiyan_128.png" alt="魏延" class="card-pixel-img" /></span>
-            <span class="card-name">狂骨魏延</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 190</span>
-            <div class="hero-deployed-overlay" id="deployed-weiyan"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 15. 幼麟姜维 (第17章祁山解锁) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-jiangwei" title="幼麟姜维，文武双全麒麟破阵">
-            <span class="card-icon"><img src="assets/generals/zhaoyun_128.png" alt="姜维" class="card-pixel-img" /></span>
-            <span class="card-name">幼麟姜维</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 205</span>
-            <div class="hero-deployed-overlay" id="deployed-jiangwei"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 16. 战神吕布 (招降收编名将) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-lvbu" title="战神吕布，方天乱舞横扫千军，残血修罗狂暴">
-            <span class="card-icon"><img src="assets/generals/lvbu_128.png" alt="吕布" class="card-pixel-img" /></span>
-            <span class="card-name">战神吕布</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 260</span>
-            <div class="hero-deployed-overlay" id="deployed-lvbu"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 17. 卧龙诸葛亮 (隆中出山招降名臣) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-zhugeliang" title="卧龙诸葛孔明，八卦奇门风火法术，超远范围法术轰炸">
-            <span class="card-icon"><img src="assets/generals/zhugeliang_128.png" alt="诸葛亮" class="card-pixel-img" /></span>
-            <span class="card-name">卧龙诸葛</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 230</span>
-            <div class="hero-deployed-overlay" id="deployed-zhugeliang"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 18. 魏武帝曹操 (收编名将) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-caocao" title="魏武帝曹操，倚天神剑号令千军，霸者威压压制全场">
-            <span class="card-icon"><img src="assets/generals/caocao_128.png" alt="曹操" class="card-pixel-img" /></span>
-            <span class="card-name">魏武曹操</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 240</span>
-            <div class="hero-deployed-overlay" id="deployed-caocao"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
-
-          <!-- 19. 冢虎司马懿 (收编谋士) -->
-          <button class="spawn-card-btn special-hero" id="btn-spawn-simayi" title="冢虎司马懿，鹰视狼顾天命遁甲，雷霆轰击">
-            <span class="card-icon"><img src="assets/generals/simayi_128.png" alt="司马懿" class="card-pixel-img" /></span>
-            <span class="card-name">冢虎司马</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> 235</span>
-            <div class="hero-deployed-overlay" id="deployed-simayi"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
-          </button>
+          <!-- 动态名将卡牌容器将由 updateBattleDeckVisibility 按当前出战编队注入此处 -->
 
           <!-- ================= 📜 三十六计锦囊库 (带严格冷却 CD) ================= -->
           

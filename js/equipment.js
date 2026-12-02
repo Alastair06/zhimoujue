@@ -64,7 +64,7 @@ export const EQUIPMENT_DATABASE = [
       1: { atk: 22, desc: "初阶胚子：攻击力 +22" },
       2: { atk: 45, stunChance: 0.1, desc: "雷霆重击：攻击力 +45，普攻 10% 几率眩晕 1 秒" },
       3: { atk: 80, stunChance: 0.2, skill: "yanren_nu", skillName: "燕人狂怒", desc: "燕人狂怒：攻击力 +80，生命低于50%时攻击力暴增 40%" },
-      4: { atk: 130, stunChance: 0.3, skill: "yanren_nu_plus", desc: "撼地狂澜：攻击力 +130，眩晕几率提升至 30%" },
+      4: { atk: 130, stunChance: 0.3, skill: "yanren_nu_plus", skillName: "撼地狂澜", desc: "撼地狂澜：攻击力 +130，眩晕几率提升至 30%" },
       5: { atk: 190, stunChance: 0.4, skill: "dangyang_lei", skillName: "当阳惊雷", desc: "当阳惊雷：攻击力 +190，每次攻击带雷电震击，大范围退敌！" }
     }
   },
@@ -85,7 +85,7 @@ export const EQUIPMENT_DATABASE = [
       1: { atk: 20, spdBonus: 0.1, desc: "初阶胚子：攻击力 +20，攻速 +10%" },
       2: { atk: 42, spdBonus: 0.15, desc: "银龙穿云：攻击力 +42，攻速 +15%" },
       3: { atk: 75, spdBonus: 0.25, skill: "qijin_qichu", skillName: "疾风龙刺", desc: "疾风龙刺：攻击力 +75，每次攻击附带连续突刺3次" },
-      4: { atk: 120, spdBonus: 0.35, skill: "qijin_qichu_plus", desc: "银龙破阵：攻击力 +120，攻速 +35%，冲锋不可阻挡" },
+      4: { atk: 120, spdBonus: 0.35, skill: "qijin_qichu_plus", skillName: "银龙破阵", desc: "银龙破阵：攻击力 +120，攻速 +35%，冲锋不可阻挡" },
       5: { atk: 180, spdBonus: 0.50, skill: "tianxiang_long", skillName: "天翔龙胆", desc: "天翔龙胆：攻击力 +180，攻速 +50%，击败敌将回血 30%！" }
     }
   },
@@ -213,7 +213,7 @@ export const EQUIPMENT_DATABASE = [
       1: { hp: 150, desc: "初阶胚子：生命值 +150" },
       2: { hp: 320, defRed: 0.15, desc: "重铠生辉：生命值 +320，受到所有伤害减免 15%" },
       3: { hp: 550, defRed: 0.25, skill: "fang_yu_bomb", skillName: "金锁辟火", desc: "金锁辟火：生命值 +550，受到箭矢与敌方火雷伤害减免 40%" },
-      4: { hp: 850, defRed: 0.35, skill: "kuangbao_xue", desc: "战神铁躯：生命值 +850，免伤 35%，生命越低护甲越高" },
+      4: { hp: 850, defRed: 0.35, skill: "kuangbao_xue", skillName: "战神铁躯", desc: "战神铁躯：生命值 +850，免伤 35%，生命越低护甲越高" },
       5: { hp: 1300, defRed: 0.45, skill: "buxiu_zhanhun", skillName: "不朽战魂", desc: "不朽战魂：生命值 +1300，免死一次并获得 3 秒无敌霸体！" }
     }
   },
@@ -354,10 +354,15 @@ export function calculateHeroEquipBonuses(heroLoadout, playerInventory) {
     hp: 0,
     speed: 0,
     crit: 0,
+    critDmg: 0,
     pierce: 0,
     defRed: 0,
     reflect: 0,
     dodge: 0,
+    spdBonus: 0,
+    rangeBonus: 0,
+    stunChance: 0,
+    healOnKill: 0,
     skills: []
   };
 
@@ -373,14 +378,19 @@ export function calculateHeroEquipBonuses(heroLoadout, playerInventory) {
         if (data.stats.hp) result.hp += data.stats.hp;
         if (data.stats.speed) result.speed += data.stats.speed;
         if (data.stats.crit) result.crit += data.stats.crit;
+        if (data.stats.critDmg) result.critDmg += data.stats.critDmg;
         if (data.stats.pierce) result.pierce += data.stats.pierce;
         if (data.stats.defRed) result.defRed += data.stats.defRed;
         if (data.stats.reflect) result.reflect += data.stats.reflect;
         if (data.stats.dodge) result.dodge += data.stats.dodge;
+        if (data.stats.spdBonus) result.spdBonus += data.stats.spdBonus;
+        if (data.stats.rangeBonus) result.rangeBonus += data.stats.rangeBonus;
+        if (data.stats.stunChance) result.stunChance += data.stats.stunChance;
+        if (data.stats.healOnKill) result.healOnKill += data.stats.healOnKill;
         if (data.stats.skill) {
           result.skills.push({
             id: data.stats.skill,
-            name: data.stats.skillName,
+            name: data.stats.skillName || data.name,
             desc: data.stats.desc,
             equipId: data.id,
             equipName: data.name

@@ -1,4 +1,4 @@
-import { sound } from './audio.js';
+import { sound } from './audio.js?v=20260904_1';
 import { CharacterRenderer } from './character-renderer.js';
 import { HERO_CAMP_MAP } from './synergy.js?v=20261001_1';
 import { HERO_ULTIMATES, DEFAULT_HERO_ULTIMATE } from './hero-ultimates.js?v=20261003_1';
@@ -191,9 +191,12 @@ export class Unit {
 
     // 战神狂暴、军略研习与控制抗性属性
     this.defense = options.defense || 0;
+    this.pierce = options.pierce || 0;
     this.attackRoundCount = 0;
     this.defendRoundCount = 0;
     this.stunTimer = 0;
+    this.shieldTimer = options.shieldDuration ? Math.round(options.shieldDuration * 60) : 0;
+    this.defenseStanceTimer = 0;
     this.dodgeRate = options.dodgeRate || 0;
     this.stunResist = options.stunResist || 0;
     this.critRate = options.critRate || 0;
@@ -260,11 +263,19 @@ export class Unit {
 
   update(battle) {
     if (this.isDead) return;
+    if (this.shakeTimer > 0) this.shakeTimer--;
 
     this.lifetime++;
     if (this.hurtTimer > 0) this.hurtTimer--;
     if (this.invulnerableTimer > 0) this.invulnerableTimer--;
     if (this.ultimateCooldown > 0) this.ultimateCooldown--;
+    if (this.defenseStanceTimer > 0) this.defenseStanceTimer--;
+    if (this.shieldTimer > 0) {
+      this.shieldTimer--;
+      if (this.shieldTimer === 0 && this.shield > 0) {
+        this.shield = 0;
+      }
+    }
 
     // 0. 眩晕状态判定：被击晕中，原地停滞无法移动与攻击
     if (this.stunTimer > 0) {
@@ -708,7 +719,7 @@ export class Unit {
       if (terrain && terrain.catapultDamageBonus && (target instanceof Castle)) {
         catapultAtk = Math.floor(catapultAtk * (1 + terrain.catapultDamageBonus));
       }
-      battle.spawnBoulder(this.x, this.y - 25, target.x, catapultAtk);
+      battle.spawnBoulder(this.x, this.y - 25, target.x, catapultAtk, this.team);
       sound.playDrum();
     } else {
       sound.playDrum();
@@ -801,7 +812,7 @@ export class Unit {
           const castleDmg = Math.max(8, Math.floor(damage * 0.35));
           target.takeDamage(castleDmg, battle);
         } else {
-          target.takeDamage(damage, battle, this.type);
+          target.takeDamage(damage, battle, this.type, this.pierce || 0);
         }
 
         if (this.isHero && this.team === 'blue') {
@@ -848,11 +859,19 @@ export class Unit {
     }
   }
 
-  takeDamage(amount, battle, attackType = 'normal') {
+  takeDamage(amount, battle, attackType = 'normal', attackerPierce = 0) {
     if (this.invulnerableTimer > 0) {
       battle.addFloatingText("✨ 金身无敌！免伤！", this.x, this.y - 45, "#facc15", 1.3);
       battle.spawnSpark(this.x, this.y - 20);
       return;
+    }
+
+    // 🌫️ 瞒天过海迷雾闪避飞箭
+    if (this.team === 'blue' && attackType === 'arrow' && battle && battle.fogDodgeTimer > 0) {
+      if (Math.random() < 0.65) {
+        battle.addFloatingText("🌫️ 迷雾避箭！", this.x, this.y - 45, "#94a3b8", 1.1);
+        return;
+      }
     }
 
     let finalDmg = amount;
@@ -860,6 +879,20 @@ export class Unit {
     // ⛰️ 崇山险关地形效果：远程箭矢受到山石阻隔减伤 20%
     if (battle && battle.terrainConfig && battle.terrainConfig.rangedDamageReduction && attackType === 'arrow') {
       finalDmg = Math.max(1, Math.floor(finalDmg * (1 - battle.terrainConfig.rangedDamageReduction)));
+    }
+
+    // 🛡️ 坚盾步兵格挡箭矢 & 弓兵穿甲克骑兵（基于当前 finalDmg 计算，不回读 raw amount）
+    if (this.type === 'infantry' && attackType === 'arrow') {
+      finalDmg = Math.max(4, Math.floor(finalDmg * 0.5));
+      battle.addFloatingText("🛡️ 格挡 -50%", this.x, this.y - 50, "#38bdf8", 1.1);
+    }
+    if (this.type === 'cavalry' && attackType === 'arrow') {
+      finalDmg = Math.floor(finalDmg * 1.25);
+    }
+
+    // 🛡️ 以逸待劳固守减伤 50%
+    if (this.defenseStanceTimer > 0) {
+      finalDmg = Math.max(2, Math.floor(finalDmg * 0.5));
     }
 
     // 🛡️ 临时护盾吸收判定 (如先锋护盾、霸体护盾)
@@ -906,25 +939,16 @@ export class Unit {
       }
     }
 
-    // 坚盾步兵格挡箭矢：远程飞箭伤害减免 50%
-    if (this.type === 'infantry' && attackType === 'arrow') {
-      finalDmg = Math.max(4, Math.floor(amount * 0.5));
-      battle.addFloatingText("🛡️ 格挡 -50%", this.x, this.y - 50, "#38bdf8", 1.1);
-    }
-
-    // 弓兵穿甲对重甲骑兵造成额外伤害
-    if (this.type === 'cavalry' && attackType === 'arrow') {
-      finalDmg = Math.floor(amount * 1.25);
-    }
-
     // 🛡️ 装备特技：宝甲百分比免伤 (如兽面吞头连环铠)
     if (this.defRed > 0) {
       finalDmg = Math.max(2, Math.floor(finalDmg * (1 - this.defRed)));
     }
 
-    // 🛡️ 战神防御力属性抵扣伤害 (抵扣至多 100 点伤害，真实伤害除外，保留保底 2 点伤害)
+    // 🛡️ 战神防御力属性抵扣伤害 (按攻方破甲比例 pierce 缩减有效防御，真实伤害除外，保留保底 2 点伤害)
     if (this.defense > 0 && attackType !== 'true_damage') {
-      const absorbed = Math.min(this.defense, Math.max(0, finalDmg - 2));
+      const pierceRatio = Math.max(0, Math.min(1, attackerPierce || 0));
+      const effectiveDefense = Math.floor(this.defense * (1 - pierceRatio));
+      const absorbed = Math.min(effectiveDefense, Math.max(0, finalDmg - 2));
       finalDmg -= absorbed;
     }
 
@@ -1331,13 +1355,14 @@ export class Arrow {
 
 // 投石巨车掷出的滚石 (3D 旋转青石、岩棱高光、飞沙走石与落地投影)
 export class Boulder {
-  constructor(startX, startY, targetX, damage) {
+  constructor(startX, startY, targetX, damage, team = 'blue') {
     this.startX = startX;
     this.startY = startY;
     this.x = startX;
     this.y = startY;
     this.targetX = targetX;
     this.damage = damage;
+    this.team = team;
     this.progress = 0;
     this.speed = 0.025;
     this.arcHeight = 95;
@@ -1368,7 +1393,7 @@ export class Boulder {
 
     if (this.progress >= 1) {
       this.isFinished = true;
-      battle.triggerBoulderImpact(this.targetX, battle.groundY, this.damage);
+      battle.triggerBoulderImpact(this.targetX, battle.groundY, this.damage, this.team);
     }
   }
 
@@ -1538,6 +1563,7 @@ export class Castle {
 
   update(battle) {
     if (this.isDead) return;
+    if (this.shakeTimer > 0) this.shakeTimer--;
 
     // 城堡箭塔自动防卫射击
     this.towerTimer++;
@@ -1853,6 +1879,17 @@ export class BattleWorld {
     this.battleDurationFrames = 0;
     this.heroUltimateCastCount = 0;
     this.totalCopperEarned = 0;
+    this.bossDefeatRoutTriggered = false;
+    this.bossRoutTimer = 0;
+    this.tripleGoldTimer = 0;
+    this.fogDodgeTimer = 0;
+    this.terrainDotTimer = 0;
+    this.screenShake = 0;
+    this.ultimateCutin = null;
+    if (this._synergyToastTimer) {
+      clearTimeout(this._synergyToastTimer);
+      this._synergyToastTimer = null;
+    }
 
     // 战役目标系统 (攻城破寨 / 斩将夺旗 / 据险固守)
     this.objective = objective || { type: "destroy_castle", label: "攻城破寨", desc: "击溃敌方要塞！" };
@@ -1883,8 +1920,11 @@ export class BattleWorld {
 
     if (this.activeSynergies.length > 0) {
       const synNames = this.activeSynergies.map(s => `【${s.name}】`).join(" ");
-      setTimeout(() => {
-        this.addFloatingText(`✨ 激活羁绊: ${synNames}`, this.canvas.width * 0.45, this.groundY - 110, "#facc15", 2.2);
+      this._synergyToastTimer = setTimeout(() => {
+        this._synergyToastTimer = null;
+        if (!this.isGameOver) {
+          this.addFloatingText(`✨ 激活羁绊: ${synNames}`, this.canvas.width * 0.45, this.groundY - 110, "#facc15", 2.2);
+        }
       }, 500);
     }
   }
@@ -2068,7 +2108,11 @@ export class BattleWorld {
         dongzhuo: { name: "西凉魔王董卓", hp: 850, atk: 65, speed: 0.9, range: 45 },
         pangtong: { name: "凤雏庞统", hp: 600, atk: 62, speed: 1.0, range: 260 },
         machao: { name: "神威马超", hp: 720, atk: 68, speed: 1.3, range: 50 },
-        zhugeliang: { name: "卧龙诸葛亮", hp: 650, atk: 65, speed: 1.0, range: 280 }
+        zhugeliang: { name: "卧龙诸葛亮", hp: 650, atk: 65, speed: 1.0, range: 280 },
+        huaxiong: { name: "华雄", hp: 520, atk: 54, speed: 1.2, range: 48 },
+        zhangxiu: { name: "张绣", hp: 560, atk: 58, speed: 1.3, range: 50 },
+        huangzu: { name: "黄祖", hp: 540, atk: 50, speed: 1.1, range: 240 },
+        luzhi: { name: "卢植", hp: 560, atk: 52, speed: 1.0, range: 50 }
       }[bossType] || { name: "敌方名将", hp: 500, atk: 50, speed: 1.1, range: 45 };
 
       config = {
@@ -2095,7 +2139,7 @@ export class BattleWorld {
       if (spdBonus > 0) config.speed = Number((config.speed * (1 + spdBonus)).toFixed(2));
 
       if (isHero && this.synergyBuffs.heroAtkBonus) {
-        config.atk = Math.round(config.atk + this.synergyBuffs.heroAtkBonus);
+        config.atk = Math.round(config.atk * (1 + this.synergyBuffs.heroAtkBonus));
       }
       if (this.synergyBuffs.armyDefMult) {
         config.defense = (config.defense || 0) + Math.round(this.synergyBuffs.armyDefMult * 60);
@@ -2136,7 +2180,13 @@ export class BattleWorld {
       config.hp = (config.hp || 100) + (b.hp || 0);
       config.atk = (config.atk || 15) + (b.atk || 0);
       config.speed = (config.speed || 1.2) + (b.speed || 0);
-      config.crit = (config.crit || 0) + (b.crit || 0);
+      config.critRate = (config.critRate || 0) + (b.crit || 0);
+      config.dodgeRate = (config.dodgeRate || 0) + (b.dodge || 0);
+      config.pierce = (config.pierce || 0) + (b.pierce || 0);
+      config.range = (config.range || 45) + (b.rangeBonus || 0);
+      if (b.spdBonus && config.atkCooldown) {
+        config.atkCooldown = Math.max(12, Math.round(config.atkCooldown / (1 + b.spdBonus)));
+      }
       config.defRed = (config.defRed || 0) + (b.defRed || 0);
       config.reflect = (config.reflect || 0) + (b.reflect || 0);
       config.equipSkills = b.skills || [];
@@ -2161,8 +2211,8 @@ export class BattleWorld {
     this.arrows.push(new Arrow(startX, startY, target, damage, team));
   }
 
-  spawnBoulder(startX, startY, targetX, damage) {
-    this.boulders.push(new Boulder(startX, startY, targetX, damage));
+  spawnBoulder(startX, startY, targetX, damage, team = 'blue') {
+    this.boulders.push(new Boulder(startX, startY, targetX, damage, team));
   }
 
   throwBombTo(targetX) {
@@ -2245,20 +2295,23 @@ export class BattleWorld {
     }
   }
 
-  triggerBoulderImpact(x, y, damage) {
+  triggerBoulderImpact(x, y, damage, team = 'blue') {
     this.screenShake = 8;
     sound.playDrum();
     this.addFloatingText("🪨 咚！巨石轰击！", x, y - 40, "#b45309", 1.4);
 
-    this.redUnits.forEach(u => {
+    const targetUnits = team === 'red' ? this.blueUnits : this.redUnits;
+    const targetCastle = team === 'red' ? this.blueCastle : this.redCastle;
+
+    targetUnits.forEach(u => {
       if (u.isDead) return;
       if (Math.abs(u.x - x) < 95) {
         u.takeDamage(damage, this, 'boulder');
       }
     });
 
-    if (Math.abs(this.redCastle.x - x) < 100) {
-      this.redCastle.takeDamage(damage * 1.5, this);
+    if (targetCastle && !targetCastle.isDead && Math.abs(targetCastle.x - x) < 100) {
+      targetCastle.takeDamage(damage * 1.5, this);
     }
   }
 
@@ -2308,7 +2361,7 @@ export class BattleWorld {
   castCaochuan(app) {
     sound.playCoin();
     this.addFloatingText("🏹 草船借箭 · 纳箭为饷！", this.canvas.width * 0.35, 75, "#0284c7", 1.6);
-    this.arrows = []; // 清空全场敌方飞箭
+    this.arrows = this.arrows.filter(a => a.team === 'blue'); // 只吸收敌方飞箭，保留我方箭矢
     if (app) app.gold += 150;
   }
 
@@ -2347,7 +2400,7 @@ export class BattleWorld {
     this.addFloatingText("⚡ 擒贼擒王 · 疾雷破空诛敌酋！", this.canvas.width * 0.75, 50, "#eab308", 1.8);
     
     // 优先锁定敌方名将
-    let target = this.redUnits.find(u => !u.isDead && (u.type === 'lvbu' || u.type === 'guanyu' || u.type === 'zhangfei' || u.type === 'zhaoyun'))
+    let target = this.redUnits.find(u => !u.isDead && this.isHeroType(u.type))
                  || this.redUnits.find(u => !u.isDead)
                  || this.redCastle;
 
@@ -2523,6 +2576,8 @@ export class BattleWorld {
     if (this.isGameOver) return;
 
     this.battleDurationFrames++;
+    if (this.tripleGoldTimer > 0) this.tripleGoldTimer--;
+    if (this.fogDodgeTimer > 0) this.fogDodgeTimer--;
 
     // 🌋 烈焰焦土/火山环境地热真实灼烧机制 (全场单位每秒受到微量真实伤害)
     if (this.terrainConfig && this.terrainConfig.dotDamagePerSecond > 0) {

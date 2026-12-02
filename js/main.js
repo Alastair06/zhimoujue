@@ -169,104 +169,96 @@ class SaveManager {
 
   static load(slotId = null) {
     const targetSlot = slotId || SaveManager.getActiveSlot();
+    const slotKey = SaveManager.getSlotKey(targetSlot);
+    const backupKey = `${slotKey}_backup`;
     let raw = null;
+    let recoveredFromBackup = false;
+
+    const tryParseSave = (str) => {
+      if (!str) return null;
+      const parsed = JSON.parse(str);
+      return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : null;
+    };
+
     try {
-      let item = localStorage.getItem(SaveManager.getSlotKey(targetSlot));
+      let item = localStorage.getItem(slotKey);
       // 兼容旧版单一存档：若槽位1为空但存在旧版存档，自动平滑迁移至槽位1
       if (!item && targetSlot === 1) {
         const legacy = localStorage.getItem(SaveManager.LEGACY_KEY);
         if (legacy) {
           item = legacy;
-          localStorage.setItem(SaveManager.getSlotKey(1), legacy);
+          localStorage.setItem(slotKey, legacy);
         }
       }
-      if (item) raw = JSON.parse(item);
+      raw = tryParseSave(item);
+      if (!raw && item) {
+        // 主档 JSON 损坏，尝试从影子备份恢复，绝不静默归零
+        const backupRaw = tryParseSave(localStorage.getItem(backupKey));
+        if (backupRaw) {
+          raw = backupRaw;
+          recoveredFromBackup = true;
+          console.warn("主存档损坏，已从影子备份自动恢复！");
+        } else {
+          // 保留损坏原文以防误覆盖排查
+          try { localStorage.setItem(`${slotKey}_corrupted`, item); } catch (err) {}
+          console.warn("Load save failed: main save corrupted and no valid backup.");
+        }
+      }
     } catch (e) {
       console.warn("Load save failed:", e);
+      try {
+        raw = tryParseSave(localStorage.getItem(backupKey));
+        if (raw) recoveredFromBackup = true;
+      } catch (err) {}
     }
 
     const defaultStars = {};
     for (let i = 1; i <= 18; i++) defaultStars[i] = 0;
 
-    const currentFaction = raw?.currentFaction || 'shu';
-    const factionProgress = raw?.factionProgress || {
-      shu: raw?.unlockedChapter || 1,
-      wei: 1,
-      wu: 1,
-      qun: 1
+    const validFactions = ['shu', 'wei', 'wu', 'qun'];
+    const currentFaction = validFactions.includes(raw?.currentFaction) ? raw.currentFaction : 'shu';
+    const factionProgress = {
+      shu: (raw?.factionProgress?.shu) || raw?.unlockedChapter || 1,
+      wei: (raw?.factionProgress?.wei) || 1,
+      wu: (raw?.factionProgress?.wu) || 1,
+      qun: (raw?.factionProgress?.qun) || 1
     };
-    if (!factionProgress.shu) factionProgress.shu = raw?.unlockedChapter || 1;
-    if (!factionProgress.wei) factionProgress.wei = 1;
-    if (!factionProgress.wu) factionProgress.wu = 1;
-    if (!factionProgress.qun) factionProgress.qun = 1;
 
-    const factionChapterStars = raw?.factionChapterStars || {
-      shu: { ...(raw?.chapterStars || defaultStars) },
-      wei: {},
-      wu: {},
-      qun: {}
+    const factionChapterStars = {
+      shu: { ...defaultStars, ...(raw?.factionChapterStars?.shu || raw?.chapterStars || {}) },
+      wei: { ...(raw?.factionChapterStars?.wei || {}) },
+      wu: { ...(raw?.factionChapterStars?.wu || {}) },
+      qun: { ...(raw?.factionChapterStars?.qun || {}) }
     };
-    if (!factionChapterStars.shu) factionChapterStars.shu = { ...(raw?.chapterStars || defaultStars) };
-    if (!factionChapterStars.wei) factionChapterStars.wei = {};
-    if (!factionChapterStars.wu) factionChapterStars.wu = {};
-    if (!factionChapterStars.qun) factionChapterStars.qun = {};
 
-    let recruited = (raw?.recruitedHeroes && Array.isArray(raw.recruitedHeroes) && raw.recruitedHeroes.length > 0) ? [...raw.recruitedHeroes] : ["liubei", "guanyu", "zhangfei"];
+    let recruited = (raw?.recruitedHeroes && Array.isArray(raw.recruitedHeroes) && raw.recruitedHeroes.length > 0)
+      ? [...new Set(raw.recruitedHeroes.filter(id => typeof id === 'string'))]
+      : ["liubei", "guanyu", "zhangfei"];
     if (!recruited.includes("liubei")) recruited.unshift("liubei");
     if (!recruited.includes("guanyu")) recruited.push("guanyu");
     if (!recruited.includes("zhangfei")) recruited.push("zhangfei");
 
-    let jailed = (raw?.jailedHeroes && Array.isArray(raw.jailedHeroes)) ? [...raw.jailedHeroes] : [];
+    let jailed = (raw?.jailedHeroes && Array.isArray(raw.jailedHeroes))
+      ? [...new Set(raw.jailedHeroes.filter(id => typeof id === 'string' && !recruited.includes(id)))]
+      : [];
 
-    // 关卡通关与战役进度自动纳降关联 (击破章节敌将后收录麾下)
-    const chapterRewardMap = {
-      1: "zhangjiao",     // 第一章击溃黄巾收降张角
-      2: "diaochan",      // 第二章破董卓吕布收降貂蝉
-      3: "taishici",      // 第三章平江东收降太史慈
-      4: "xiahoudun",     // 第四章破曹魏前锋收降夏侯惇
-      5: "jiling",        // 第五章收降纪灵
-      6: "dongzhuo",      // 第六章收降董卓
-      7: "yanliang",      // 第七章收降颜良
-      8: "wenchou",       // 第八章收降文丑
-      9: "zhugeliang",    // 第九章收降卧龙诸葛亮
-      10: "zhaoyun"       // 第十章收降常胜赵云
-    };
-
-    const shuProgress = (factionProgress && factionProgress.shu) || raw?.unlockedChapter || 1;
-    const shuStars = (factionChapterStars && factionChapterStars.shu) || raw?.chapterStars || {};
-    const totalStarsCount = Object.values(shuStars).reduce((sum, v) => sum + (v || 0), 0);
-
-    for (const [chStr, heroId] of Object.entries(chapterRewardMap)) {
-      const chNum = parseInt(chStr, 10);
-      let passed = false;
-      if (shuProgress > chNum) passed = true;
-      if (shuStars[chNum] && shuStars[chNum] > 0) passed = true;
-      if (chNum === 1 && (totalStarsCount >= 3 || shuProgress >= 2)) passed = true;
-      if (chNum === 2 && (totalStarsCount >= 5 || shuProgress >= 3)) passed = true;
-
-      if (passed && !recruited.includes(heroId)) {
-        recruited.push(heroId);
-      }
-    }
-
-    // 确保已收录武将不再保留在天牢列表
-    jailed = jailed.filter(id => !recruited.includes(id));
-
-    let selected = (raw?.selectedHeroes && Array.isArray(raw.selectedHeroes) && raw.selectedHeroes.length > 0) 
-      ? raw.selectedHeroes.filter(h => recruited.includes(h)).slice(0, 3) 
+    let selected = (raw?.selectedHeroes && Array.isArray(raw.selectedHeroes) && raw.selectedHeroes.length > 0)
+      ? raw.selectedHeroes.filter(h => recruited.includes(h)).slice(0, 3)
       : ["liubei", "guanyu", "zhangfei"];
     if (selected.length === 0) selected = recruited.slice(0, 3);
 
-    return {
+    const normalized = {
+      schemaVersion: 2,
       slotId: targetSlot,
       currentFaction: currentFaction,
       factionProgress: factionProgress,
       factionChapterStars: factionChapterStars,
       unlockedChapter: factionProgress[currentFaction] || 1,
       chapterStars: factionChapterStars[currentFaction] || defaultStars,
-      copper: (raw && raw.copper !== undefined) ? raw.copper : 1000,
-      silver: (raw && raw.silver !== undefined) ? raw.silver : 400,
-      goldIngots: (raw && raw.goldIngots !== undefined) ? raw.goldIngots : 50,
+      copper: (raw && typeof raw.copper === 'number' && !Number.isNaN(raw.copper)) ? Math.max(0, raw.copper) : 1000,
+      silver: (raw && typeof raw.silver === 'number' && !Number.isNaN(raw.silver)) ? Math.max(0, raw.silver) : 400,
+      goldIngots: (raw && typeof raw.goldIngots === 'number' && !Number.isNaN(raw.goldIngots)) ? Math.max(0, raw.goldIngots) : 50,
+      maxEndlessWave: (raw && typeof raw.maxEndlessWave === 'number' && !Number.isNaN(raw.maxEndlessWave)) ? Math.max(0, raw.maxEndlessWave) : 0,
       recruitedHeroes: recruited,
       jailedHeroes: jailed,
       selectedHeroes: selected,
@@ -284,45 +276,51 @@ class SaveManager {
         armyCritRank: 0,
         armyLifestealRank: 0,
         armyDefenseRank: 0,
-        ...(raw?.upgrades || {})
+        ...(raw?.upgrades && typeof raw.upgrades === 'object' ? raw.upgrades : {})
       },
-      inventory: raw?.inventory || {
+      inventory: (raw?.inventory && typeof raw.inventory === 'object') ? raw.inventory : {
         jingtiejian: { star: 1 },
         mingguang_kai: { star: 1 },
         huangbiao_ma: { star: 1 }
       },
-      shards: raw?.shards || {
+      shards: (raw?.shards && typeof raw.shards === 'object') ? raw.shards : {
         fangtian_huaji: 0,
         shoumian_kai: 0,
         chitu_ma: 0,
         qinglong_dao: 0
       },
-      generalEquip: raw?.generalEquip || {
-        liubei: { weapon: "jingtiejian", armor: "mingguang_kai", mount: "huangbiao_ma" },
-        guanyu: { weapon: null, armor: null, mount: null },
-        zhangfei: { weapon: null, armor: null, mount: null },
-        zhaoyun: { weapon: null, armor: null, mount: null },
-        huangzhong: { weapon: null, armor: null, mount: null },
-        taishici: { weapon: null, armor: null, mount: null },
-        machao: { weapon: null, armor: null, mount: null },
-        weiyan: { weapon: null, armor: null, mount: null },
-        pangtong: { weapon: null, armor: null, mount: null },
-        jiangwei: { weapon: null, armor: null, mount: null },
-        lvbu: { weapon: null, armor: null, mount: null },
-        zhugeliang: { weapon: null, armor: null, mount: null },
-        caocao: { weapon: null, armor: null, mount: null },
-        simayi: { weapon: null, armor: null, mount: null }
+      generalEquip: (raw?.generalEquip && typeof raw.generalEquip === 'object') ? raw.generalEquip : {
+        liubei: { weapon: "jingtiejian", armor: "mingguang_kai", mount: "huangbiao_ma" }
       },
-      shopStock: (raw?.shopStock && raw.shopStock.length > 0) ? raw.shopStock : generateShopStock(),
+      shopStock: (raw?.shopStock && Array.isArray(raw.shopStock) && raw.shopStock.length > 0) ? raw.shopStock : generateShopStock(),
       claimedStarChests: (raw?.claimedStarChests && Array.isArray(raw.claimedStarChests)) ? [...raw.claimedStarChests] : [],
-      lastSavedTime: raw?.lastSavedTime || new Date().toLocaleTimeString(),
-      saveTimestamp: raw?.saveTimestamp || Date.now()
+      lastSavedTime: typeof raw?.lastSavedTime === 'string' ? raw.lastSavedTime : new Date().toLocaleTimeString(),
+      saveTimestamp: typeof raw?.saveTimestamp === 'number' ? raw.saveTimestamp : Date.now()
     };
+
+    if (recoveredFromBackup) {
+      normalized._recoveredFromBackup = true;
+    }
+    return normalized;
   }
 
   static save(state, slotId = null) {
     const targetSlot = slotId || state.slotId || SaveManager.getActiveSlot();
+    const slotKey = SaveManager.getSlotKey(targetSlot);
+    const backupKey = `${slotKey}_backup`;
     try {
+      // 在覆盖前将上一份合法主档保留为影子备份
+      const prevRaw = localStorage.getItem(slotKey);
+      if (prevRaw) {
+        try {
+          const parsedPrev = JSON.parse(prevRaw);
+          if (parsedPrev && typeof parsedPrev === "object") {
+            localStorage.setItem(backupKey, prevRaw);
+          }
+        } catch (err) {}
+      }
+
+      state.schemaVersion = 2;
       state.slotId = targetSlot;
       state.lastSavedTime = new Date().toLocaleTimeString();
       state.saveTimestamp = Date.now();
@@ -332,15 +330,19 @@ class SaveManager {
       if (state.factionChapterStars && state.currentFaction) {
         state.chapterStars = state.factionChapterStars[state.currentFaction] || {};
       }
-      localStorage.setItem(SaveManager.getSlotKey(targetSlot), JSON.stringify(state));
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(slotKey, serialized);
       // 冗余一份至旧 KEY 保障老版本逻辑
       if (targetSlot === 1) {
-        localStorage.setItem(SaveManager.LEGACY_KEY, JSON.stringify(state));
+        localStorage.setItem(SaveManager.LEGACY_KEY, serialized);
       }
       const timeEl = document.getElementById("archive-last-autosave-time");
       if (timeEl) timeEl.textContent = `最后保存：${state.lastSavedTime}`;
     } catch (e) {
       console.warn("Save failed:", e);
+      if (typeof showToast === "function") {
+        showToast("⚠️ 浏览器本地存储写入失败或空间已满，请及时导出存档码备份！", "error");
+      }
     }
   }
 
@@ -378,7 +380,10 @@ class SaveManager {
 
   static clearSlot(slotId) {
     try {
-      localStorage.removeItem(SaveManager.getSlotKey(slotId));
+      const slotKey = SaveManager.getSlotKey(slotId);
+      localStorage.removeItem(slotKey);
+      localStorage.removeItem(`${slotKey}_backup`);
+      localStorage.removeItem(`${slotKey}_corrupted`);
       if (slotId === 1) localStorage.removeItem(SaveManager.LEGACY_KEY);
     } catch (e) {}
   }
@@ -393,11 +398,11 @@ class SaveManager {
     try {
       const jsonStr = decodeURIComponent(atob(codeStr.trim()));
       const data = JSON.parse(jsonStr);
-      if (!data || typeof data !== "object") throw new Error("无效存档格式");
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("无效存档格式");
       const slot = targetSlot || SaveManager.getActiveSlot();
       data.slotId = slot;
       SaveManager.save(data, slot);
-      return data;
+      return SaveManager.load(slot);
     } catch (e) {
       throw new Error("存档代码解析失败，请检查是否完整复制！");
     }
@@ -409,6 +414,7 @@ class PushWarGameApp {
     this.canvas = document.getElementById("game-canvas");
     this.battle = new BattleWorld(this.canvas);
     this.story = new StoryManager();
+    this._battleTimers = [];
 
     // 战前铜钱军策投资状态
     this.prebattleInvest = {
@@ -531,14 +537,22 @@ class PushWarGameApp {
 
     this.switchView("title");
 
-    // 自动补发保护：若已通关过第2章虎牢关/击败吕布但武库暂无方天画戟，自动补发 1 星方天画戟入库并保存！
-    if (this.saveData && this.saveData.unlockedChapter >= 2 && (!this.saveData.inventory || !this.saveData.inventory["fangtian_huaji"])) {
+    // 自动补发保护：仅依据蜀汉进度，若已破蜀汉第2章虎牢关但武库暂无方天画戟，自动补发 1 星方天画戟入库并保存！
+    const shuProg = this.saveData?.factionProgress?.shu || 1;
+    if (this.saveData && shuProg >= 2 && (!this.saveData.inventory || !this.saveData.inventory["fangtian_huaji"])) {
       if (!this.saveData.inventory) this.saveData.inventory = {};
       this.saveData.inventory["fangtian_huaji"] = { star: 1 };
       SaveManager.save(this.saveData);
       setTimeout(() => {
         showToast("🎁 检测到主公已破虎牢关，战神神兵【方天画戟 (1星)】已补发入库！", "success");
       }, 1200);
+    }
+
+    if (this.saveData?._recoveredFromBackup) {
+      delete this.saveData._recoveredFromBackup;
+      setTimeout(() => {
+        showToast("🛡️ 主存档检测到异常，已自动从影子备份恢复您的历史战绩！", "info");
+      }, 800);
     }
 
     // 启动游戏物理与渲染循环
@@ -631,6 +645,7 @@ class PushWarGameApp {
       try {
         const loaded = SaveManager.importSaveCode(code);
         this.saveData = loaded;
+        this.currentFaction = this.saveData.currentFaction || 'shu';
         this.applyUpgradesToBattle();
         this.updateTitleScreen();
         this.renderCampaignMap();
@@ -648,6 +663,7 @@ class PushWarGameApp {
       if (confirm(`⚠️ 危险操作提示：\n\n确定要清空重置【存档位 ${activeSlot}】的全部进度吗？\n所有战役进度与装备将被归零，主公需重新启程！`)) {
         SaveManager.clearSlot(activeSlot);
         this.saveData = SaveManager.load(activeSlot);
+        this.currentFaction = this.saveData.currentFaction || 'shu';
         this.applyUpgradesToBattle();
         this.updateTitleScreen();
         this.renderCampaignMap();
@@ -702,7 +718,7 @@ class PushWarGameApp {
           ${info ? `
             <div style="font-size:0.9rem; color:#475569; margin-bottom:2px;">
               <span>🚩 进度：<strong>${chapterTitle}</strong></span>
-              <span style="margin-left:10px; color:#d97706;">⭐ 战功: ${info.stars} / 54</span>
+              <span style="margin-left:10px; color:#d97706;">⭐ 战功: ${info.stars} / 132</span>
             </div>
             <div style="font-size:0.85rem; color:#64748b;">
               <span>🪙 ${info.copper}</span>
@@ -728,6 +744,7 @@ class PushWarGameApp {
       card.querySelector('[data-action="load"]')?.addEventListener("click", () => {
         SaveManager.setActiveSlot(slotId);
         this.saveData = SaveManager.load(slotId);
+        this.currentFaction = this.saveData.currentFaction || 'shu';
         this.applyUpgradesToBattle();
         this.updateTitleScreen();
         this.renderCampaignMap();
@@ -749,6 +766,8 @@ class PushWarGameApp {
           SaveManager.clearSlot(slotId);
           if (slotId === activeSlot) {
             this.saveData = SaveManager.load(slotId);
+            this.currentFaction = this.saveData.currentFaction || 'shu';
+            this.applyUpgradesToBattle();
             this.updateTitleScreen();
             this.renderCampaignMap();
           }
@@ -1030,10 +1049,9 @@ class PushWarGameApp {
     this.battle.upgrades.lifestealRate = (this.saveData.upgrades.armyLifestealRank || 0) * 0.03;
     this.battle.upgrades.armyDefense = (this.saveData.upgrades.armyDefenseRank || 0) * 8;
 
-    // 遍历计算所有已解锁名将当前穿戴装备属性
+    // 遍历计算全 40 大名将当前穿戴装备属性
     this.battle.heroEquipBonuses = {};
-    const heroes = ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "taishici", "machao", "weiyan", "pangtong", "jiangwei"];
-    heroes.forEach(hId => {
+    Object.keys(HERO_META).forEach(hId => {
       const loadout = this.saveData.generalEquip[hId];
       this.battle.heroEquipBonuses[hId] = calculateHeroEquipBonuses(loadout, this.saveData.inventory);
     });
@@ -1499,10 +1517,41 @@ class PushWarGameApp {
     }
   }
 
+  addBattleTimer(fn, delayMs) {
+    const id = setTimeout(() => {
+      this._battleTimers = (this._battleTimers || []).filter(t => t !== id);
+      if (this.currentView === "battle" && this.battle && !this.battle.isGameOver) {
+        fn();
+      }
+    }, delayMs);
+    if (!this._battleTimers) this._battleTimers = [];
+    this._battleTimers.push(id);
+    return id;
+  }
+
+  clearBattleTimers() {
+    if (this._battleTimers && this._battleTimers.length > 0) {
+      this._battleTimers.forEach(id => clearTimeout(id));
+      this._battleTimers = [];
+    }
+  }
+
   // 正式开启关卡战役
   startStage(stageId) {
+    this.clearBattleTimers();
     document.getElementById("prebattle-modal")?.classList.remove("open");
     document.getElementById("battle-result-modal")?.classList.remove("open");
+    const storyModalEl = document.getElementById("story-dialog-modal");
+    if (storyModalEl) {
+      storyModalEl.classList.remove("open");
+      storyModalEl.style.display = "none";
+      storyModalEl.style.opacity = "0";
+      storyModalEl.style.pointerEvents = "none";
+    }
+    if (this.story) {
+      this.story.isShowing = false;
+      this.story.onFinishCallback = null;
+    }
 
     this.currentStageId = stageId;
     this.switchView("battle");
@@ -1543,29 +1592,36 @@ class PushWarGameApp {
     }
     this.enemyGoldRate = ch.enemyGoldRate || 12;
 
-    // 结算并应用战前铜钱投资特权
+    // 同步单人养成加成（PvP 下保持基础公平数值，避免工坊/投资干扰双人对决）
+    if (!isPvP) {
+      this.applyUpgradesToBattle();
+    }
+
+    // 结算并应用战前铜钱投资特权（仅限非 PvP，且消费后立即归零以防重开连扣）
     let investCost = 0;
     let extraStartGold = 0;
     let extraFarmRate = 0;
     let spawnStartCatapult = false;
 
-    if (this.prebattleInvest.extraGold && this.saveData.copper >= (investCost + 150)) {
-      investCost += 150;
-      extraStartGold = 150;
+    if (!isPvP) {
+      if (this.prebattleInvest.extraGold && this.saveData.copper >= (investCost + 150)) {
+        investCost += 150;
+        extraStartGold = 150;
+      }
+      if (this.prebattleInvest.fastFarm && this.saveData.copper >= (investCost + 120)) {
+        investCost += 120;
+        extraFarmRate = 6;
+      }
+      if (this.prebattleInvest.startCatapult && this.saveData.copper >= (investCost + 180)) {
+        investCost += 180;
+        spawnStartCatapult = true;
+      }
+      if (investCost > 0) {
+        this.saveData.copper -= investCost;
+        SaveManager.save(this.saveData);
+      }
     }
-    if (this.prebattleInvest.fastFarm && this.saveData.copper >= (investCost + 120)) {
-      investCost += 120;
-      extraFarmRate = 6;
-    }
-    if (this.prebattleInvest.startCatapult && this.saveData.copper >= (investCost + 180)) {
-      investCost += 180;
-      spawnStartCatapult = true;
-    }
-
-    if (investCost > 0) {
-      this.saveData.copper -= investCost;
-      SaveManager.save(this.saveData);
-    }
+    this.prebattleInvest = { extraGold: false, fastFarm: false, startCatapult: false };
 
     const bottomDeck = document.querySelector('.bottom-control-deck');
     const pvpDock = document.getElementById('pvp-control-dock');
@@ -1589,6 +1645,11 @@ class PushWarGameApp {
       this.goldRate = (this.saveData.upgrades.economyRate || 12) + extraFarmRate;
       this.enemyGold = 220;
     }
+    this.goldTimer = 0;
+    this.enemySpawnCooldownTimer = 0;
+    this.enemyBombTimer = 0;
+    this.aimMouseX = null;
+    this.pendingRankPromotion = null;
     this.aiHeroSpawned = false;
     this.aiUnitsSpawnedCount = 0;
     this.playerSpawnHistory = [];
@@ -1658,10 +1719,8 @@ class PushWarGameApp {
     if (terrainBadge && tCfg) {
       terrainBadge.textContent = tCfg.tag;
       terrainBadge.title = tCfg.desc;
-      setTimeout(() => {
-        if (this.battle && !this.battle.isGameOver) {
-          this.battle.addFloatingText(`🗺️【天时地利】${tCfg.desc}`, this.canvas.width * 0.5, this.battle.groundY - 110, "#facc15", 2.2);
-        }
+      this.addBattleTimer(() => {
+        this.battle.addFloatingText(`🗺️【天时地利】${tCfg.desc}`, this.canvas.width * 0.5, this.battle.groundY - 110, "#facc15", 2.2);
       }, 500);
     }
 
@@ -1766,7 +1825,7 @@ class PushWarGameApp {
               spawnedUnit.attackSpeedBuff = (spawnedUnit.attackSpeedBuff || 1) * 1.1;
               spawnedUnit.isFactionBuffed = true;
             }
-            sound.playStratagem();
+            sound.playHeroDeploy(meta);
             this.battle.addFloatingText(meta.shout, 140, this.battle.groundY - 50, meta.color || "#0284c7", 1.6);
             if (isFactionMatch) {
               this.battle.addFloatingText(`🔥 本阵将士亲征！士气高昂攻速+10%！`, 140, this.battle.groundY - 80, "#22c55e", 1.8);
@@ -2071,12 +2130,30 @@ class PushWarGameApp {
       this.switchView("gallery");
     });
 
-    document.getElementById("btn-menu-sound")?.addEventListener("click", () => {
-      sound.enabled = !sound.enabled;
-      document.getElementById("title-sound-text").textContent = sound.enabled ? "音效: 开" : "音效: 关";
+    const syncSoundButtonsUI = () => {
+      const titleSoundText = document.getElementById("title-sound-text");
+      if (titleSoundText) titleSoundText.textContent = sound.enabled ? "音效: 开" : "音效: 关";
+      const hudSoundLabel = document.getElementById("hud-sound-label");
+      if (hudSoundLabel) hudSoundLabel.textContent = sound.enabled ? "音效" : "静音";
       const soundBtn = document.getElementById("btn-sound-toggle");
-      if (soundBtn) soundBtn.textContent = sound.enabled ? "🔊 音效" : "🔇 静音";
-    });
+      if (soundBtn) soundBtn.classList.toggle("muted", !sound.enabled);
+    };
+
+    const toggleAllAudio = () => {
+      sound.enabled = !sound.enabled;
+      if (!sound.enabled) {
+        sound.stopBgm();
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      } else if (this.currentView === "battle" && this.gameState === "battling") {
+        sound.startBgm();
+      }
+      syncSoundButtonsUI();
+    };
+
+    document.getElementById("btn-menu-sound")?.addEventListener("click", toggleAllAudio);
+    document.getElementById("btn-sound-toggle")?.addEventListener("click", toggleAllAudio);
 
     // 各页面返回按钮
     document.getElementById("btn-map-back")?.addEventListener("click", () => this.switchView("title"));
@@ -2084,20 +2161,34 @@ class PushWarGameApp {
     document.getElementById("btn-armory-back")?.addEventListener("click", () => this.switchView("title"));
     document.getElementById("btn-gallery-back")?.addEventListener("click", () => this.switchView("title"));
     document.getElementById("btn-battle-quit-map")?.addEventListener("click", () => {
+      this.clearBattleTimers();
       sound.stopBgm();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
       this.gameState = "idle";
       this.switchView("map");
     });
 
+    // 结算面板操作
+    const handleCloseResultModal = () => {
+      document.getElementById("battle-result-modal")?.classList.remove("open");
+      if (this.pendingRankPromotion) {
+        const promo = this.pendingRankPromotion;
+        this.pendingRankPromotion = null;
+        this.openRankPromotionModal(promo);
+      }
+    };
+
     // 结算面板前往武库
     document.getElementById("btn-res-to-armory")?.addEventListener("click", () => {
-      document.getElementById("battle-result-modal")?.classList.remove("open");
+      handleCloseResultModal();
       this.switchView("armory");
     });
 
     // 结算面板再次挑战刷专属碎片
     document.getElementById("btn-res-farm-again")?.addEventListener("click", () => {
-      document.getElementById("battle-result-modal")?.classList.remove("open");
+      handleCloseResultModal();
       sound.playCoin();
       this.startStage(this.currentStageId);
     });
@@ -2213,25 +2304,7 @@ class PushWarGameApp {
       }
     });
 
-    // 14 大名将召唤绑定 (记录名将出阵并严格限制全场同名武将仅存一员)
-    Object.keys(HERO_META).forEach(heroKey => {
-      const meta = HERO_META[heroKey];
-      document.getElementById(meta.btnId)?.addEventListener("click", () => {
-        if (this.gameState !== "battling") return;
-        if (this.battle.isHeroAlive(heroKey, "blue")) {
-          sound.playDrum();
-          this.battle.addFloatingText(`⚠️【${meta.name}】正在阵中奋战，不可重复出阵！`, 140, this.battle.groundY - 50, "#ef4444", 1.8);
-          return;
-        }
-        if (this.gold >= meta.cost) {
-          this.gold -= meta.cost;
-          this.recordPlayerSpawn("hero");
-          this.battle.spawnUnit(heroKey, "blue");
-          sound.playHeroDeploy(meta);
-          this.battle.addFloatingText(meta.shout, 140, this.battle.groundY - 50, meta.color || "#0284c7", 1.6);
-        }
-      });
-    });
+    // 动态名将召唤与绝技点击统一由 updateBattleDeckVisibility 按选中编队绑定，此处不再重复绑定以免双重触发
 
     // 10 大三十六计锦囊施法绑定 (附带 CD 冷却限制)
     document.getElementById("btn-cast-meirenji")?.addEventListener("click", () => {
@@ -2274,19 +2347,10 @@ class PushWarGameApp {
       this.castStratagem("mantian", () => this.battle.castMantian());
     });
 
-    // 结算面板操作
-    const handleCloseResultModal = () => {
-      document.getElementById("battle-result-modal")?.classList.remove("open");
-      if (this.pendingRankPromotion) {
-        const promo = this.pendingRankPromotion;
-        this.pendingRankPromotion = null;
-        this.openRankPromotionModal(promo);
-      }
-    };
-
+    // 结算面板返回地图/关闭/下一关/重战路由（统一单一监听，不再被 PvP/无尽覆写 onclick）
     const returnToMap = () => {
       handleCloseResultModal();
-      this.switchView("map");
+      this.switchView(this.isPvPMode ? "title" : "map");
     };
 
     document.getElementById("btn-res-return-map")?.addEventListener("click", returnToMap);
@@ -2304,6 +2368,14 @@ class PushWarGameApp {
 
     document.getElementById("btn-res-next-stage")?.addEventListener("click", () => {
       handleCloseResultModal();
+      if (this.isPvPMode) {
+        this.switchView("title");
+        return;
+      }
+      if (this.isEndlessMode) {
+        this.startStage('endless');
+        return;
+      }
       const currentFactionChapters = this.getFactionChapters();
       if (this.currentStageId < currentFactionChapters.length) {
         this.openPreBattleModal(this.currentStageId + 1);
@@ -2314,6 +2386,10 @@ class PushWarGameApp {
 
     document.getElementById("btn-res-retry-battle")?.addEventListener("click", () => {
       handleCloseResultModal();
+      if (this.isPvPMode) {
+        this.startPvP();
+        return;
+      }
       this.startStage(this.currentStageId);
     });
 
@@ -2651,10 +2727,14 @@ class PushWarGameApp {
       document.getElementById("modal-equip-picker")?.classList.remove("open");
     });
 
-    // 升星打造按钮
+    // 升星打造 / 碎片合成统一单一按钮监听
     document.getElementById("btn-forge-upgrade-star")?.addEventListener("click", () => {
-      if (this.selectedEquipForForge) {
+      if (!this.selectedEquipForForge) return;
+      const isOwned = !!(this.saveData.inventory && this.saveData.inventory[this.selectedEquipForForge]);
+      if (isOwned) {
         this.upgradeEquipStar(this.selectedEquipForForge);
+      } else {
+        this.synthesizeEquip(this.selectedEquipForForge);
       }
     });
 
@@ -2965,9 +3045,6 @@ class PushWarGameApp {
         upBtn.textContent = canSynth 
           ? `🔨 消耗 20 碎片 · 立即合成【${curEquip.name} (1星)】！` 
           : `🔒 碎片不足 (还需 ${SYNTHESIS_SHARD_COST - shards} 片，可去集市选购或战役刷取)`;
-        upBtn.onclick = () => {
-          if (canSynth) this.synthesizeEquip(curEquip.id);
-        };
       }
       return;
     }
@@ -2988,7 +3065,6 @@ class PushWarGameApp {
         upBtn.style.borderColor = "#94a3b8";
         upBtn.style.cursor = "not-allowed";
         upBtn.textContent = "🏆 已达神话满星";
-        upBtn.onclick = null;
       }
     } else {
       const nextCost = STAR_UPGRADE_COSTS[curStar + 1];
@@ -3021,9 +3097,6 @@ class PushWarGameApp {
         upBtn.style.borderColor = canAfford ? "#b45309" : "#94a3b8";
         upBtn.style.cursor = canAfford ? "pointer" : "not-allowed";
         upBtn.textContent = canAfford ? `⭐ 消耗材料 · 升至 ${curStar + 1} 星！` : `材料不足 (还需 ${Math.max(0, nextCost.shards - shards)} 碎片)`;
-        upBtn.onclick = () => {
-          if (canAfford) this.upgradeEquipStar(curEquip.id);
-        };
       }
     }
   }
@@ -3404,26 +3477,60 @@ class PushWarGameApp {
       return;
     }
 
-    // 1. 全 18 章专属历史名将配置
-    const CHAPTER_ENEMY_BOSS_MAP = {
-      1: { type: "enemy_boss_chenyuanzhi", name: "程远志", cost: 160, yell: "🦹 黄巾渠帅程远志领兵杀到！踏平涿郡！", color: "#ca8a04" },
-      2: { type: "lvbu_ch2", name: "飞将吕布", cost: 220, yell: "🐯 关东诸侯尽皆鼠辈，谁敢上前与我一战？！", color: "#dc2626" },
-      3: { type: "enemy_boss_guanhai", name: "管亥", cost: 170, yell: "🦹 黄巾大帅管亥在此！受死吧！", color: "#ca8a04" },
-      4: { type: "enemy_boss_caoren", name: "曹仁", cost: 190, yell: "🛡️ 曹子孝在此！铁壁防御坚不可摧！", color: "#2563eb" },
-      5: { type: "enemy_boss_jiling", name: "纪灵", cost: 180, yell: "⚔️ 淮南大将纪灵来也！三尖两刃刀破阵！", color: "#b91c1c" },
-      6: { type: "lvbu", name: "战神狂暴吕布", cost: 230, yell: "🐯 白门楼下，天下无双吕奉先决死一战！", color: "#dc2626" },
-      7: { type: "enemy_boss_yanliang", name: "颜良", cost: 190, yell: "⚔️ 河北名将颜良在此！谁敢插标卖首！", color: "#7f1d1d" },
-      8: { type: "enemy_boss_wenchou", name: "文丑", cost: 190, yell: "⚔️ 河北名将文丑飞马杀到！报仇雪恨！", color: "#7f1d1d" },
-      9: { type: "enemy_boss_caoren", name: "曹仁", cost: 200, yell: "🛡️ 八门金锁大阵起！看诸葛如何破阵！", color: "#2563eb" },
-      10: { type: "enemy_boss_caochun", name: "曹纯", cost: 210, yell: "🐎 虎豹骑统领曹纯引五千铁骑急行突袭！", color: "#1e293b" },
-      11: { type: "enemy_boss_caocao", name: "曹操", cost: 240, yell: "👑 丞相曹操督师八十万大军！顺我者昌！", color: "#991b1b" },
-      12: { type: "enemy_boss_zhangren", name: "张任", cost: 190, yell: "🛡️ 西川名将张任在此！蜀道险关休想前进一步！", color: "#047857" },
-      13: { type: "enemy_boss_xiahouyuan", name: "夏侯渊", cost: 210, yell: "🏹 征西将军妙才夏侯渊在此！定军天险必胜！", color: "#b45309" },
-      14: { type: "enemy_boss_pangde", name: "庞德", cost: 220, yell: "⚔️ 白马将军庞德抬棺死战！誓斩关羽！", color: "#475569" },
-      15: { type: "enemy_boss_luxun", name: "陆逊", cost: 210, yell: "🔥 东吴大都督陆逊传令：火箭齐发，火烧连营！", color: "#ea580c" },
-      16: { type: "enemy_boss_menghuo", name: "孟获", cost: 250, yell: "🐘 南蛮蛮王孟获率藤甲巨象军团冲锋！", color: "#78350f" },
-      17: { type: "enemy_boss_caozhen", name: "曹真", cost: 230, yell: "🛡️ 魏大将军曹真统帅祁山重装虎卫军！", color: "#1e293b" },
-      18: { type: "enemy_boss_simayi", name: "司马懿", cost: 260, yell: "🐺 太尉司马仲达在此！深沟高垒，决一雌雄！", color: "#581c87" }
+    // 1. 四大势力 44 关专属历史敌帅配置（精确对齐每关 enemyName 与 assassinate_boss 目标）
+    const FACTION_ENEMY_BOSS_MAP = {
+      shu: {
+        1: { type: "enemy_boss_chenyuanzhi", name: "程远志", cost: 160, yell: "🦹 黄巾渠帅程远志领兵杀到！踏平涿郡！", color: "#ca8a04" },
+        2: { type: "lvbu_ch2", name: "飞将吕布", cost: 220, yell: "🐯 关东诸侯尽皆鼠辈，谁敢上前与我一战？！", color: "#dc2626" },
+        3: { type: "enemy_boss_guanhai", name: "管亥", cost: 170, yell: "🦹 黄巾大帅管亥在此！受死吧！", color: "#ca8a04" },
+        4: { type: "enemy_boss_caoren", name: "曹仁", cost: 190, yell: "🛡️ 曹子孝在此！铁壁防御坚不可摧！", color: "#2563eb" },
+        5: { type: "enemy_boss_jiling", name: "纪灵", cost: 180, yell: "⚔️ 淮南大将纪灵来也！三尖两刃刀破阵！", color: "#b91c1c" },
+        6: { type: "lvbu", name: "战神狂暴吕布", cost: 230, yell: "🐯 白门楼下，天下无双吕奉先决死一战！", color: "#dc2626" },
+        7: { type: "enemy_boss_yanliang", name: "颜良", cost: 190, yell: "⚔️ 河北名将颜良在此！谁敢插标卖首！", color: "#7f1d1d" },
+        8: { type: "enemy_boss_wenchou", name: "文丑", cost: 190, yell: "⚔️ 河北名将文丑飞马杀到！报仇雪恨！", color: "#7f1d1d" },
+        9: { type: "enemy_boss_caoren", name: "曹仁", cost: 200, yell: "🛡️ 八门金锁大阵起！看诸葛如何破阵！", color: "#2563eb" },
+        10: { type: "enemy_boss_caochun", name: "曹纯", cost: 210, yell: "🐎 虎豹骑统领曹纯引五千铁骑急行突袭！", color: "#1e293b" },
+        11: { type: "enemy_boss_caocao", name: "曹操", cost: 240, yell: "👑 丞相曹操督师八十万大军！顺我者昌！", color: "#991b1b" },
+        12: { type: "enemy_boss_zhangren", name: "张任", cost: 190, yell: "🛡️ 西川名将张任在此！蜀道险关休想前进一步！", color: "#047857" },
+        13: { type: "enemy_boss_xiahouyuan", name: "夏侯渊", cost: 210, yell: "🏹 征西将军妙才夏侯渊在此！定军天险必胜！", color: "#b45309" },
+        14: { type: "enemy_boss_pangde", name: "庞德", cost: 220, yell: "⚔️ 白马将军庞德抬棺死战！誓斩关羽！", color: "#475569" },
+        15: { type: "enemy_boss_luxun", name: "陆逊", cost: 210, yell: "🔥 东吴大都督陆逊传令：火箭齐发，火烧连营！", color: "#ea580c" },
+        16: { type: "enemy_boss_menghuo", name: "孟获", cost: 250, yell: "🐘 南蛮蛮王孟获率藤甲巨象军团冲锋！", color: "#78350f" },
+        17: { type: "enemy_boss_caozhen", name: "曹真", cost: 230, yell: "🛡️ 魏大将军曹真统帅祁山重装虎卫军！", color: "#1e293b" },
+        18: { type: "enemy_boss_simayi", name: "司马懿", cost: 260, yell: "🐺 太尉司马仲达在此！深沟高垒，决一雌雄！", color: "#581c87" }
+      },
+      wei: {
+        1: { type: "enemy_boss_huaxiong", name: "华雄", cost: 165, yell: "🪓 西凉骁将华雄在此！何人敢出城一战？！", color: "#b91c1c" },
+        2: { type: "enemy_boss_zhangjiao", name: "大贤良师张角", cost: 185, yell: "⚡ 苍天已死，黄天当立！太平妖术迎战！", color: "#eab308" },
+        3: { type: "lvbu", name: "飞将吕布", cost: 225, yell: "🐯 曹阿瞒安敢犯我濮阳？！尝尝方天画戟！", color: "#dc2626" },
+        4: { type: "enemy_boss_zhangxiu", name: "张绣", cost: 195, yell: "⚔️ 北地枪王张绣在此！宛城休想留活口！", color: "#7f1d1d" },
+        5: { type: "enemy_boss_wenchou", name: "名将文丑", cost: 205, yell: "⚔️ 河北名将文丑引军来战！白马延津决高下！", color: "#b45309" },
+        6: { type: "enemy_boss_yuanshao", name: "大将军袁绍", cost: 220, yell: "👑 吾乃四世三公袁本初！官渡倾尽精锐碾压曹军！", color: "#ca8a04" },
+        7: { type: "enemy_boss_machao", name: "神威马超", cost: 225, yell: "🐎 西凉锦马超杀到！曹操割须弃袍受死！", color: "#0284c7" },
+        8: { type: "enemy_boss_sunquan", name: "东吴大帝孙权", cost: 240, yell: "👑 紫髯碧眼坐断东南！十万江东兵临合肥！", color: "#1d4ed8" },
+        9: { type: "enemy_boss_zhugeliang", name: "卧龙诸葛亮", cost: 255, yell: "🪶 汉丞相诸葛孔明北伐祁山！司马懿可敢出战？！", color: "#16a34a" }
+      },
+      wu: {
+        1: { type: "enemy_boss_huangzu", name: "黄祖", cost: 165, yell: "🏹 荆州守将黄祖凭江布防！江东竖子休想渡江！", color: "#475569" },
+        2: { type: "enemy_boss_taishici", name: "名将太史慈", cost: 185, yell: "🏹 东莱太史子义在此！大丈夫当带三尺剑立功！", color: "#0284c7" },
+        3: { type: "enemy_boss_jiling", name: "名将纪灵", cost: 195, yell: "⚔️ 仲氏上将纪灵率淮南铁军阻击孙策！", color: "#b91c1c" },
+        4: { type: "enemy_boss_huangzu", name: "宿敌黄祖", cost: 205, yell: "🛡️ 江夏水寨固若金汤！万弩齐发射杀吴兵！", color: "#475569" },
+        5: { type: "enemy_boss_caocao", name: "魏武曹操", cost: 230, yell: "👑 孤率八十万水陆雄师下江南！顺我者昌！", color: "#991b1b" },
+        6: { type: "enemy_boss_caoren", name: "征南大将军曹仁", cost: 220, yell: "🛡️ 征南将军曹仁固守南郡！寸土不让！", color: "#2563eb" },
+        7: { type: "enemy_boss_caocao", name: "魏公曹操", cost: 235, yell: "👑 濡须口再起兵锋！看谁能撼动曹魏铁阵！", color: "#991b1b" },
+        8: { type: "enemy_boss_guanyu", name: "武圣关羽", cost: 245, yell: "🐉 关云长威震华夏！江东鼠辈焉敢偷袭荆州？！", color: "#16a34a" },
+        9: { type: "enemy_boss_liubei", name: "昭烈帝刘备", cost: 255, yell: "👑 朕亲率蜀汉七十万大军东征！誓报弟仇！", color: "#15803d" }
+      },
+      qun: {
+        1: { type: "enemy_boss_luzhi", name: "汉中郎将卢植", cost: 165, yell: "🛡️ 北中郎将卢植奉天子诏讨伐黄巾叛逆！", color: "#2563eb" },
+        2: { type: "enemy_boss_yuanshao", name: "司隶校尉袁绍", cost: 185, yell: "⚔️ 董卓祸乱朝纲！袁本初誓诛国贼！", color: "#ca8a04" },
+        3: { type: "enemy_boss_yuanshao", name: "盟主袁绍", cost: 205, yell: "👑 十八路诸侯会盟虎牢！齐心合围讨伐董卓！", color: "#ca8a04" },
+        4: { type: "enemy_boss_caochun", name: "白马骁将", cost: 210, yell: "🐎 白马义从冲阵而来！界桥一决雌雄！", color: "#475569" },
+        5: { type: "enemy_boss_liubei", name: "徐州牧刘备", cost: 220, yell: "👑 袁公路僭号称尊！刘备率徐州义军讨逆！", color: "#16a34a" },
+        6: { type: "enemy_boss_pangtong", name: "凤雏庞统", cost: 225, yell: "🕊️ 军师庞统率西川先锋强行突进落凤坡！", color: "#7c3aed" },
+        7: { type: "enemy_boss_caocao", name: "司空曹操", cost: 240, yell: "👑 吕布已成瓮中之鳖！全军合围下邳！", color: "#991b1b" },
+        8: { type: "enemy_boss_zhugeliang", name: "武乡侯诸葛亮", cost: 255, yell: "🪶 诸葛孔明挥师南征！蛮王孟获何不早降？！", color: "#16a34a" }
+      }
     };
 
     // 无尽试炼波次狂潮与敌帅刷新
@@ -3442,14 +3549,14 @@ class PushWarGameApp {
         const subEl = document.getElementById("enemy-sub-text");
         if (subEl) subEl.textContent = `第 ${this.endlessWave} 波狂潮`;
         const statusEl = document.getElementById("hud-obj-status");
-        if (statusEl) statusEl.textContent = `波次: ${this.endlessWave}`;
+        if (statusEl) statusEl.textContent = `坚守波次: ${this.endlessWave}`;
 
         // 每 3 波必出三国敌方神将 (从 40 位名将中随机抽取)
         if (this.endlessWave % 3 === 0) {
           const bossList = Object.keys(HERO_META);
           const randHeroId = bossList[Math.floor(Math.random() * bossList.length)];
           const randHeroMeta = HERO_META[randHeroId];
-          setTimeout(() => {
+          this.addBattleTimer(() => {
             this.battle.spawnUnit(randHeroId, "red");
             sound.playHeroDeploy(randHeroMeta);
             this.battle.addFloatingText(`👑 演武大将【${randHeroMeta.name}】亲率精锐冲阵！`, this.canvas.width - 200, this.battle.groundY - 70, randHeroMeta.color, 1.8);
@@ -3468,7 +3575,8 @@ class PushWarGameApp {
         color: "#dc2626"
       };
     } else {
-      currentBoss = CHAPTER_ENEMY_BOSS_MAP[this.currentStageId] || CHAPTER_ENEMY_BOSS_MAP[1];
+      const factionMap = FACTION_ENEMY_BOSS_MAP[this.currentFaction] || FACTION_ENEMY_BOSS_MAP.shu;
+      currentBoss = factionMap[this.currentStageId] || factionMap[1];
     }
 
     // 2. 战场实时态势感知 (蓝方活体与近期出兵记录)
@@ -3606,7 +3714,7 @@ class PushWarGameApp {
         sound.playDrum();
         this.battle.addFloatingText(currentBoss.yell, this.canvas.width - 240, this.battle.groundY - 65, currentBoss.color, 1.6);
         if (currentBoss.type === "lvbu_ch2") {
-          setTimeout(() => {
+          this.addBattleTimer(() => {
             this.battle.addFloatingText("⚠️ 战神凶猛！速用【💃 倾城妙策】魅惑克制！", this.canvas.width * 0.72, this.battle.groundY - 100, "#f59e0b", 1.8);
           }, 800);
         }
@@ -3733,11 +3841,13 @@ class PushWarGameApp {
     setBtn("btn-spawn-catapult", 160);
     setBtn("btn-throw-bomb", 90);
 
-    // 40 大名将按钮状态与“在阵中 / 绝技就绪”动态刷新
+    // 40 大名将按钮状态与“在阵中 / 绝技就绪”动态刷新（带脏值比对，防止每帧重建 innerHTML 破坏脉冲动画）
     Object.keys(HERO_META).forEach(heroType => {
       const meta = HERO_META[heroType];
       const btn = document.getElementById(meta.btnId);
-      if (!btn) return;
+      if (!btn || btn.style.display === "none") return;
+      const isFactionMatch = (this.currentFaction && HERO_CAMP_MAP[heroType] === this.currentFaction);
+      const actualCost = isFactionMatch ? Math.max(50, meta.cost - 15) : meta.cost;
       const isAlive = this.battle && this.battle.isHeroAlive && this.battle.isHeroAlive(heroType, "blue");
       const overlay = document.getElementById(meta.overlayId);
 
@@ -3745,10 +3855,11 @@ class PushWarGameApp {
         const heroUnit = this.battle.blueUnits.find(u => !u.isDead && (u.type === heroType || u.type.startsWith(heroType)));
         const canUlt = heroUnit && heroUnit.canCastUltimate();
         if (canUlt) {
-          btn.disabled = false; // 可点击直接触发无双大招！
+          btn.disabled = false;
           btn.classList.add("ultimate-ready");
           btn.classList.remove("hero-deployed");
-          if (overlay) {
+          if (overlay && overlay.dataset.hudState !== "ready") {
+            overlay.dataset.hudState = "ready";
             overlay.classList.add("active");
             overlay.innerHTML = `<span class="hero-deployed-badge ult-ready-badge">🔥 绝技就绪</span><span class="hero-deployed-text ult-ready-text">点击释放！</span>`;
           }
@@ -3757,24 +3868,34 @@ class PushWarGameApp {
           btn.classList.remove("ultimate-ready");
           btn.classList.add("hero-deployed");
           if (overlay) {
-            overlay.classList.add("active");
             if (heroUnit && heroUnit.ultimateCooldown > 0) {
               const cdSec = Math.ceil(heroUnit.ultimateCooldown / 60);
-              overlay.innerHTML = `<span class="hero-deployed-badge">⌛ 调息</span><span class="hero-deployed-text">${cdSec}秒</span>`;
+              const stateKey = `cd:${cdSec}`;
+              if (overlay.dataset.hudState !== stateKey) {
+                overlay.dataset.hudState = stateKey;
+                overlay.classList.add("active");
+                overlay.innerHTML = `<span class="hero-deployed-badge">⌛ 调息</span><span class="hero-deployed-text">${cdSec}秒</span>`;
+              }
             } else {
               const ragePct = heroUnit ? Math.floor((heroUnit.rage / heroUnit.maxRage) * 100) : 0;
-              overlay.innerHTML = `<span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">怒气 ${ragePct}%</span>`;
+              const stateKey = `rage:${ragePct}`;
+              if (overlay.dataset.hudState !== stateKey) {
+                overlay.dataset.hudState = stateKey;
+                overlay.classList.add("active");
+                overlay.innerHTML = `<span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">怒气 ${ragePct}%</span>`;
+              }
             }
           }
         }
       } else {
         btn.classList.remove("hero-deployed");
         btn.classList.remove("ultimate-ready");
-        if (overlay) {
+        if (overlay && overlay.dataset.hudState !== "idle") {
+          overlay.dataset.hudState = "idle";
           overlay.classList.remove("active");
           overlay.innerHTML = `<span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span>`;
         }
-        btn.disabled = !isBattling || this.gold < meta.cost;
+        btn.disabled = !isBattling || this.gold < actualCost;
       }
     });
 
@@ -3782,7 +3903,10 @@ class PushWarGameApp {
     if (this.battle && this.battle.objective) {
       const objStatus = document.getElementById("hud-obj-status");
       if (objStatus) {
-        if (this.battle.objective.type === 'defend_time') {
+        if (this.battle.objective.type === 'endless') {
+          objStatus.textContent = `🌊 坚守波次: ${this.endlessWave || 1}`;
+          objStatus.style.color = '#f59e0b';
+        } else if (this.battle.objective.type === 'defend_time') {
           const sec = Math.max(0, Math.ceil(this.battle.defendFramesLeft / 60));
           objStatus.textContent = `⏱️ 坚守: ${sec}s`;
           objStatus.style.color = sec <= 10 ? '#ef4444' : '#22c55e';
@@ -3848,9 +3972,26 @@ class PushWarGameApp {
   // 战斗结束结算处理 (发放银两与金元宝)
   handleGameOver() {
     this.gameState = "result";
+    this.clearBattleTimers();
     sound.stopBgm();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
 
     try {
+      const mapBtn = document.getElementById("btn-res-return-map");
+      const equipRow = document.getElementById("res-loot-equip-row");
+      const starRow = document.getElementById("result-star-row");
+      const armoryBtn = document.getElementById("btn-res-to-armory");
+      const workshopBtn = document.getElementById("btn-res-to-workshop");
+
+      // 先恢复常规可见性（避免上一局 PvP/无尽隐藏后残留）
+      if (mapBtn) mapBtn.style.display = "";
+      if (equipRow) equipRow.style.display = "flex";
+      if (starRow) starRow.classList.remove("hidden");
+      if (armoryBtn) armoryBtn.classList.remove("hidden");
+      if (workshopBtn) workshopBtn.classList.remove("hidden");
+
       // 双人同屏对决【双雄会盟 · 同屏对决】专属结算
       if (this.isPvPMode) {
         const p1Won = (this.battle.redCastle && this.battle.redCastle.hp <= 0);
@@ -3859,7 +4000,6 @@ class PushWarGameApp {
         const title = document.getElementById("result-title");
         const nextBtn = document.getElementById("btn-res-next-stage");
         const retryBtn = document.getElementById("btn-res-retry-battle");
-        const mapBtn = document.getElementById("btn-res-return-map");
 
         sound.playVictory();
         modalBox?.classList.remove("defeat");
@@ -3867,12 +4007,11 @@ class PushWarGameApp {
         if (banner) banner.textContent = p1Won ? "🟦 🏆" : "🟥 🏆";
         if (title) title.textContent = p1Won ? "蓝方 (P1) 获胜！" : "红方 (P2) 获胜！";
 
-        const starRow = document.getElementById("result-star-row");
-        if (starRow) starRow.innerHTML = "<span>⚔️ 双人对决已决出胜负</span>";
+        if (starRow) starRow.classList.add("hidden");
         const starLabel = document.getElementById("result-star-label");
         if (starLabel) starLabel.textContent = p1Won 
-          ? "蓝方 (P1) 攻破敌营！" 
-          : "红方 (P2) 攻破敌营！";
+          ? "⚔️ 双雄会盟 · 蓝方 (P1) 攻破敌营！" 
+          : "⚔️ 双雄会盟 · 红方 (P2) 攻破敌营！";
 
         const conditionsEl = document.getElementById("result-star-conditions");
         if (conditionsEl) conditionsEl.innerHTML = "";
@@ -3887,27 +4026,18 @@ class PushWarGameApp {
         const castleHpEl = document.getElementById("res-castle-hp");
         if (castleHpEl) castleHpEl.textContent = p1Won ? "🟦 蓝方获胜" : "🟥 红方获胜";
 
-        const equipRow = document.getElementById("res-loot-equip-row");
         if (equipRow) equipRow.style.display = "none";
 
         if (retryBtn) {
+          retryBtn.classList.remove("hidden");
           retryBtn.textContent = "再决胜负 🔄";
-          retryBtn.onclick = () => {
-            document.getElementById("battle-result-modal")?.classList.remove("open");
-            this.startPvP();
-          };
         }
         if (nextBtn) {
           nextBtn.classList.remove("hidden");
           nextBtn.textContent = "返回主菜单 🏠";
-          nextBtn.onclick = () => {
-            document.getElementById("battle-result-modal")?.classList.remove("open");
-            this.switchView("title");
-          };
         }
-        if (mapBtn) {
-          mapBtn.style.display = "none";
-        }
+        document.getElementById("btn-res-farm-again")?.classList.add("hidden");
+        if (mapBtn) mapBtn.style.display = "none";
 
         document.getElementById("battle-result-modal")?.classList.add("open");
         return;
@@ -3939,10 +4069,12 @@ class PushWarGameApp {
         if (banner) banner.textContent = "🏆";
         if (title) title.textContent = "无尽试炼结算";
 
-        const starRow = document.getElementById("result-star-row");
-        if (starRow) starRow.innerHTML = "<span>🏯 终局试炼</span>";
+        if (starRow) starRow.classList.add("hidden");
         const starLabel = document.getElementById("result-star-label");
-        if (starLabel) starLabel.textContent = `成功坚守 ${waves} 波！(历史纪录: ${best} 波)`;
+        if (starLabel) starLabel.textContent = `🏯 铜雀演武 · 成功坚守 ${waves} 波！(历史纪录: ${best} 波)`;
+        const conditionsEl = document.getElementById("result-star-conditions");
+        if (conditionsEl) conditionsEl.innerHTML = "";
+        document.getElementById("result-three-star-bonus")?.classList.add("hidden");
 
         const lootCopperEl = document.getElementById("res-loot-copper");
         if (lootCopperEl) lootCopperEl.textContent = `+${copperReward} 🪙`;
@@ -3950,12 +4082,10 @@ class PushWarGameApp {
         document.getElementById("res-loot-gold-ingot").textContent = `+${goldReward} 💰`;
         document.getElementById("res-castle-hp").textContent = `${waves} 波`;
 
-        const equipRow = document.getElementById("res-loot-equip-row");
-        const lootEquipEl = document.getElementById("res-loot-equip");
-        if (equipRow && lootEquipEl) {
+        if (equipRow && document.getElementById("res-loot-equip")) {
           if (waves >= 5) {
             equipRow.style.display = "flex";
-            lootEquipEl.textContent = "🎁 演武宝匣";
+            document.getElementById("res-loot-equip").textContent = "🎁 演武宝匣";
           } else {
             equipRow.style.display = "none";
           }
@@ -3964,10 +4094,6 @@ class PushWarGameApp {
         if (nextBtn) {
           nextBtn.classList.remove("hidden");
           nextBtn.textContent = "再战一轮 ⚔️";
-          nextBtn.onclick = () => {
-            document.getElementById("battle-result-modal")?.classList.remove("open");
-            this.startStage('endless');
-          };
         }
         if (retryBtn) retryBtn.classList.add("hidden");
         document.getElementById("btn-res-farm-again")?.classList.add("hidden");
@@ -3984,6 +4110,8 @@ class PushWarGameApp {
       const title = document.getElementById("result-title");
       const nextBtn = document.getElementById("btn-res-next-stage");
       const retryBtn = document.getElementById("btn-res-retry-battle");
+      if (nextBtn) nextBtn.textContent = "🚩 进军下一战役";
+      if (retryBtn) retryBtn.textContent = "🔄 重整旗鼓 · 再次挑战！";
 
       if (isWin) {
         sound.playVictory();
@@ -4192,9 +4320,8 @@ class PushWarGameApp {
         if (banner) banner.textContent = "😭";
         if (title) title.textContent = "战 役 失 利！";
 
-        const starRow = document.getElementById("result-star-row");
-        if (starRow) starRow.innerHTML = "⚪ ⚪ ⚪";
-        document.getElementById("result-star-label").textContent = "战局失利，重整旗鼓再战！";
+        if (starRow) starRow.classList.add("hidden");
+        document.getElementById("result-star-label").textContent = "⚪ ⚪ ⚪  战局失利，重整旗鼓再战！";
 
         // 隐藏满星奖励横幅
         document.getElementById("result-three-star-bonus")?.classList.add("hidden");
@@ -4214,8 +4341,15 @@ class PushWarGameApp {
           `;
         }
 
+        // 战败亦真实保留本场杀敌掠夺的铜钱并存盘
+        const defeatCopper = this.battle.totalCopperEarned || 0;
+        if (defeatCopper > 0) {
+          this.saveData.copper = (this.saveData.copper || 0) + defeatCopper;
+          SaveManager.save(this.saveData);
+        }
+
         const lootCopperEl = document.getElementById("res-loot-copper");
-        if (lootCopperEl) lootCopperEl.textContent = `+${this.battle.totalCopperEarned || 0} 🪙`;
+        if (lootCopperEl) lootCopperEl.textContent = `+${defeatCopper} 🪙`;
 
         document.getElementById("res-loot-silver").textContent = "+0 🥈";
         document.getElementById("res-loot-gold-ingot").textContent = "+0 💰";
@@ -4257,11 +4391,8 @@ class PushWarGameApp {
     document.getElementById("recruit-quote").textContent = cond.dialogue || "“愿为主公赴汤蹈火！”";
     document.getElementById("recruit-specialty-desc").textContent = cond.desc;
 
-    // 计算当前总星级
-    let totalStars = 0;
-    if (this.saveData.chapterStars) {
-      Object.values(this.saveData.chapterStars).forEach(s => totalStars += (s || 0));
-    }
+    // 计算全四大势力累计功勋总星级（解除单势力上限软锁）
+    const totalStars = this.calculateTotalStars();
 
     // 检查各项条件
     const reqs = cond.conditions || {};

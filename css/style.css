@@ -3894,13 +3894,50 @@ button:active, .unit-card:active {
     width: 26px;
     height: 26px;
   }
+}
+
+.modal-dialog-card {
+  position: relative;
+  background: #ffffff;
+  border: 3px solid #d97706;
+  border-radius: 18px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  padding: 20px 24px;
+  width: min(92vw, 560px);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.btn-close-modal {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close-modal:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
 .pwa-guide-card {
-  background: #ffffff !important;
-  border: 3px solid #d97706 !important;
-  border-radius: 18px !important;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45) !important;
-  padding: 24px 28px !important;
-  max-width: 540px !important;
+  background: #ffffff;
+  border: 3px solid #d97706;
+  border-radius: 18px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  padding: 24px 28px;
+  max-width: 540px;
   margin: 0 auto;
 }
 
