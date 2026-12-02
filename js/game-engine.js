@@ -2,6 +2,15 @@ import { sound } from './audio.js?v=20260904_1';
 import { CharacterRenderer } from './character-renderer.js';
 import { HERO_CAMP_MAP } from './synergy.js?v=20261001_1';
 import { HERO_ULTIMATES, DEFAULT_HERO_ULTIMATE } from './hero-ultimates.js?v=20261003_1';
+import {
+  RANGED_UNIT_MODES,
+  hasEquipSkill,
+  tickUnitPeriodicEffects,
+  computeEquipAttackModifiers,
+  triggerEquipPostHitEffects,
+  applyEquipOnDamaged,
+  tryTriggerCheatDeathEquip
+} from './combat-effects.js';
 
 // 战场多维天时地形与特殊兵略配置表
 export const TERRAIN_CONFIGS = {
@@ -146,17 +155,22 @@ export class Unit {
     this.bossName = options.bossName || '';
     this.bossType = options.bossType || '';
     this.x = options.x;
-    this.y = options.y;
+    this.laneOffset = options.laneOffset !== undefined ? options.laneOffset : (Math.random() - 0.5) * 14;
+    this.y = options.y + this.laneOffset;
     this.maxHp = options.hp || 100;
     this.hp = this.maxHp;
     this.shield = options.shield || 0;
-    this.shieldTimer = options.shieldDuration ? options.shieldDuration * 60 : 0;
-    this.burnDmg = options.burnDmg || 0;
+    this.burnDmg = 0;
+    this.burnTimer = 0;
+    this.burnTickAccum = 0;
+    this.arrowBurnDmg = options.arrowBurnDmg || 0;
     this.atk = options.atk || 15;
+    this.baseAtk = this.atk;
     this.speed = options.speed || 1.2;
     this.range = options.range || 35;
     this.atkCooldown = options.atkCooldown || 60;
     this.cooldownTimer = 0;
+    this.cost = options.cost || 200;
 
     this.icon = options.icon || "🛡️";
     this.size = options.size || 32;
@@ -175,10 +189,11 @@ export class Unit {
     this.isFlying = false;
     this.rotation = 0;
 
-    // 武将专属技能冷却 (赵云旋风斩、吕布狂暴)
-    this.skillCooldown = 300; // 5秒
+    // 武将专属技能冷却 (赵云旋风斩、吕布狂暴，支持装备与羁绊减冷却)
+    this.skillCooldown = options.skillCooldown || 300; // 默认5秒
     this.skillTimer = 0;
-    this.isBerserk = false; // 吕布狂暴
+    this.isBerserk = false; // 吕布低血修罗狂暴
+    this.ultBerserkTimer = 0; // 大招无双期间独立狂暴
 
     this.isDead = false;
 
@@ -186,6 +201,10 @@ export class Unit {
     this.defRed = options.defRed || 0;
     this.reflect = options.reflect || 0;
     this.equipSkills = options.equipSkills || [];
+    this.equipCritDmg = options.critDmg || 0;
+    this.equipStunChance = options.stunChance || 0;
+    this.equipHealOnKill = options.healOnKill || 0;
+    this.attackSpeedBuff = options.attackSpeedBuff || 1;
     this.baseSpeed = this.speed;
     this.lifetime = 0;
 
@@ -201,15 +220,77 @@ export class Unit {
     this.stunResist = options.stunResist || 0;
     this.critRate = options.critRate || 0;
     this.lifestealRate = options.lifestealRate || 0;
+    this.timedBuffs = {}; // { [key]: { val, frames } }
 
     // 🔥 名将专属怒气值系统与无双必杀技状态
     const cleanType = (this.type || '').replace(/_ch\d+$/, '');
     this.isHero = !!(BattleWorld.ALL_HERO_STATS && (BattleWorld.ALL_HERO_STATS[this.type] || BattleWorld.ALL_HERO_STATS[cleanType]));
-    this.rage = 0;
+    this.rage = (this.isHero && options.initialMorale) ? Math.min(100, options.initialMorale) : 0;
     this.maxRage = 100;
-    this.ultimateReady = false;
+    this.ultimateReady = this.rage >= this.maxRage;
     this.invulnerableTimer = 0;
     this.ultimateCooldown = 0; // 调息冷却时间（帧数）
+    this.hasCharged = false;
+    this.guanyuArmorBrokenTimer = 0;
+  }
+
+  applyTimedBuff(key, val, frames) {
+    if (!this.timedBuffs) this.timedBuffs = {};
+    this.timedBuffs[key] = { val, frames };
+  }
+
+  applyStun(frames, battle, ignoreResists = false) {
+    if (this.isDead || frames <= 0) return 0;
+    const syn = battle?.synergyBuffs;
+    if (this.team === 'blue' && syn) {
+      if (syn.specialFlags?.firstStunImmunity && !this._firstStunUsed) {
+        this._firstStunUsed = true;
+        battle?.addFloatingText("🛡️ 首控免疫！", this.x, this.y - 50, "#38bdf8", 1.3);
+        return 0;
+      }
+      if (syn.controlDurationReduction > 0) {
+        frames = Math.max(15, Math.round(frames * Math.max(0.25, 1 - syn.controlDurationReduction)));
+      }
+    }
+    if (!ignoreResists && this.stunResist > 0) {
+      if (Math.random() < this.stunResist) {
+        battle?.addFloatingText("🛡️ 铁志抵抗眩晕！", this.x, this.y - 50, "#059669", 1.3);
+        return 0;
+      }
+      frames = Math.max(20, Math.floor(frames * (1 - this.stunResist * 0.8)));
+    }
+    this.stunTimer = Math.max(this.stunTimer || 0, frames);
+    return frames;
+  }
+
+  getSpeedMult() {
+    let mult = 1.0;
+    if (this.timedBuffs?.haste) mult *= this.timedBuffs.haste.val;
+    if (this.timedBuffs?.slow) mult *= this.timedBuffs.slow.val;
+    if (this.timedBuffs?.breakthrough) mult *= this.timedBuffs.breakthrough.val;
+    if (hasEquipSkill(this, 'chitu_chongzhen') && this.lifetime < 240) mult *= 2.0;
+    return Math.max(0.35, Math.min(2.4, mult));
+  }
+
+  getEffectiveAtk() {
+    let mult = 1.0;
+    if (this.timedBuffs?.atkBoost) mult *= this.timedBuffs.atkBoost.val;
+    if (this.ultBerserkTimer > 0) mult *= 1.25;
+    return Math.max(1, Math.round(this.atk * mult));
+  }
+
+  getEffectiveAtkCooldown() {
+    let spdMult = this.attackSpeedBuff || 1.0;
+    if (this.timedBuffs?.atkSpd) spdMult *= this.timedBuffs.atkSpd.val;
+    if (this.timedBuffs?.enrageAtkSpd) spdMult *= this.timedBuffs.enrageAtkSpd.val;
+    return Math.max(10, Math.round(this.atkCooldown / Math.min(2.2, spdMult)));
+  }
+
+  getEffectiveDefense() {
+    let def = this.defense || 0;
+    if (this.timedBuffs?.auraDef) def += Math.round(def * (this.timedBuffs.auraDef.val - 1) + 8);
+    if (this.guanyuArmorBrokenTimer > 0) def = Math.floor(def * 0.75);
+    return Math.max(0, def);
   }
 
   addRage(amount) {
@@ -270,27 +351,30 @@ export class Unit {
     if (this.invulnerableTimer > 0) this.invulnerableTimer--;
     if (this.ultimateCooldown > 0) this.ultimateCooldown--;
     if (this.defenseStanceTimer > 0) this.defenseStanceTimer--;
+    if (this.ultBerserkTimer > 0) this.ultBerserkTimer--;
+    if (this.guanyuArmorBrokenTimer > 0) this.guanyuArmorBrokenTimer--;
     if (this.shieldTimer > 0) {
       this.shieldTimer--;
       if (this.shieldTimer === 0 && this.shield > 0) {
         this.shield = 0;
       }
     }
+    if (this.timedBuffs) {
+      for (const k of Object.keys(this.timedBuffs)) {
+        this.timedBuffs[k].frames--;
+        if (this.timedBuffs[k].frames <= 0) delete this.timedBuffs[k];
+      }
+    }
+
+    // 周期性灼烧 DOT 与装备光环特技
+    tickUnitPeriodicEffects(this, battle);
+    if (this.isDead) return;
 
     // 0. 眩晕状态判定：被击晕中，原地停滞无法移动与攻击
     if (this.stunTimer > 0) {
       this.stunTimer--;
       this.state = "idle";
       return;
-    }
-
-    // 🐎 装备特技：赤兔神驹【飞将冲阵】(前 4 秒移速翻倍且霸体)
-    if (this.equipSkills && this.equipSkills.some(s => s.id === 'chitu_chongzhen')) {
-      if (this.lifetime < 240) {
-        this.speed = this.baseSpeed * 2.0;
-      } else {
-        this.speed = this.baseSpeed;
-      }
     }
 
     // 1. 美人计魅惑中：原地犯花痴并持续掉心碎血量
@@ -396,15 +480,13 @@ export class Unit {
       }
     }
 
-    // 4. 寻找敌军目标与城池门楼物理阻挡
+    // 4. 寻找敌军目标与城池门楼物理阻挡（双向索敌：优先面前目标，若冲刺错身则就近锁敌防互盲）
     const enemies = this.team === 'blue' ? battle.redUnits : battle.blueUnits;
     const enemyCastle = this.team === 'blue' ? battle.redCastle : battle.blueCastle;
 
-    // 严密计算要塞门楼阻挡边界与屏幕边界 (绝对禁止单位越界穿帮)
     const maxBoundX = (battle.redCastle && !battle.redCastle.isDead) ? (battle.redCastle.x - 35) : (battle.canvas.width - 40);
     const minBoundX = (battle.blueCastle && !battle.blueCastle.isDead) ? (battle.blueCastle.x + 35) : 40;
 
-    // 先行对单位自身坐标执行物理硬边界约束
     if (this.team === 'blue') {
       this.x = Math.min(maxBoundX, Math.max(30, this.x));
     } else {
@@ -413,24 +495,33 @@ export class Unit {
 
     let target = null;
     let targetDist = 9999;
+    let fallbackTarget = null;
+    let fallbackDist = 9999;
 
     for (const enemy of enemies) {
       if (enemy.isDead) continue;
-      const dist = this.team === 'blue' ? (enemy.x - this.x) : (this.x - enemy.x);
-      if (dist > 0 && dist < targetDist) {
-        targetDist = dist;
+      const forwardDist = this.team === 'blue' ? (enemy.x - this.x) : (this.x - enemy.x);
+      const absDist = Math.abs(enemy.x - this.x);
+      if (forwardDist >= -18 && absDist < targetDist) {
+        targetDist = absDist;
         target = enemy;
+      } else if (absDist < fallbackDist) {
+        fallbackDist = absDist;
+        fallbackTarget = enemy;
       }
     }
+    if (!target && fallbackTarget) {
+      target = fallbackTarget;
+      targetDist = fallbackDist;
+    }
 
-    // 若无前方敌方小兵，则锁定敌方要塞
+    // 若无敌方单位，则锁定敌方要塞
     if (!target && enemyCastle && !enemyCastle.isDead) {
       const castleDist = this.team === 'blue' ? (enemyCastle.x - this.x) : (this.x - enemyCastle.x);
       targetDist = Math.max(0, castleDist);
       target = enemyCastle;
     }
 
-    // 如果已经在敌方城门前（例如赵云突刺冲锋至门下），且要塞存活，无条件锁定要塞进行攻击，绝不前行越界
     if (enemyCastle && !enemyCastle.isDead) {
       const isAtGate = this.team === 'blue' ? (this.x >= maxBoundX - 5) : (this.x <= minBoundX + 5);
       if (isAtGate && (!target || target === enemyCastle)) {
@@ -439,32 +530,44 @@ export class Unit {
       }
     }
 
-    // 战场天时地形与特殊兵略修正
+    // 战场天时地形与时效状态修正
     const terrain = battle ? battle.terrainConfig : null;
+    const cleanUnitType = (this.bossType || this.type || '').replace(/_ch\d+$/, '');
+    const isRangedUnit = Boolean(RANGED_UNIT_MODES[cleanUnitType]) || this.type === 'catapult';
     let effectiveRange = this.range;
-    let effectiveSpeed = this.speed;
+    let effectiveSpeed = this.speed * this.getSpeedMult();
 
     if (terrain) {
-      // 1. 行军速度修正 (如雪地移速 -25%)
       effectiveSpeed *= (terrain.speedMult || 1.0);
-      if (this.type === 'cavalry') {
+      if (this.type === 'cavalry' || this.type === 'machao' || this.type === 'sunce') {
         if (terrain.cavalrySpeedBonus) effectiveSpeed *= (1 + terrain.cavalrySpeedBonus);
         if (terrain.cavalrySpeedMult) effectiveSpeed *= terrain.cavalrySpeedMult;
       }
-
-      // 2. 射程修正 (如大漠狂沙视线受阻 射程-20%，水泽远程射程+15%)
-      if (this.type === 'archer' || this.type === 'catapult' || this.type === 'zhugeliang') {
+      if (isRangedUnit) {
         if (terrain.rangedRangeBonus) effectiveRange *= (1 + terrain.rangedRangeBonus);
         if (terrain.rangedRangeMult) effectiveRange *= terrain.rangedRangeMult;
       }
     }
 
-    // 5. 攻击或前进
+    // 河北盟主开局弓箭手射程 +15% (前 8 秒) / 曹魏宗亲夏侯渊射程 +15%
+    if (this.team === 'blue' && battle?.synergyBuffs) {
+      if (this.type === 'archer' && battle.synergyBuffs.openingArcherRangeBonus && battle.battleDurationFrames <= 480) {
+        effectiveRange *= (1 + battle.synergyBuffs.openingArcherRangeBonus);
+      }
+      if (this.type === 'xiahouyuan' && battle.synergyBuffs.archerRangeMult) {
+        effectiveRange *= (1 + battle.synergyBuffs.archerRangeMult);
+      }
+      if (this.type === 'jiangwei' && battle.synergyBuffs.jiangweiSkillRangeMult) {
+        effectiveRange *= (1 + battle.synergyBuffs.jiangweiSkillRangeMult);
+      }
+    }
+
+    // 5. 攻击或前进（含轻微同阵营软分散防重影）
     if (target && targetDist <= effectiveRange) {
       this.state = "attack";
       if (this.cooldownTimer <= 0) {
         this.performAttack(target, battle);
-        this.cooldownTimer = this.atkCooldown;
+        this.cooldownTimer = this.getEffectiveAtkCooldown();
         this.attackAnimTimer = 15;
       }
     } else {
@@ -477,7 +580,15 @@ export class Unit {
       }
     }
 
-    // 二次硬校验，杜绝任何位移动画突破屏幕或敌阵
+    // 同阵营近身单位轻量软推力，减少重合叠成一条线
+    const allies = this.team === 'blue' ? battle.blueUnits : battle.redUnits;
+    for (let i = 0; i < allies.length; i++) {
+      const other = allies[i];
+      if (other !== this && !other.isDead && Math.abs(other.x - this.x) < 12 && Math.abs((other.y || 0) - (this.y || 0)) < 8) {
+        this.x += (this.x <= other.x ? -0.35 : 0.35);
+      }
+    }
+
     if (this.team === 'blue') {
       this.x = Math.min(maxBoundX, Math.max(30, this.x));
     } else {
@@ -547,7 +658,8 @@ export class Unit {
     const enemies = this.team === 'blue' ? battle.redUnits : battle.blueUnits;
     enemies.forEach(e => {
       if (!e.isDead && Math.abs(e.x - this.x) < 140) {
-        e.takeDamage(120, battle, 'true_damage');
+        e.takeDamage(120, battle, 'true_damage', 0, this);
+        e.guanyuArmorBrokenTimer = 240; // 关黄刀箭联动破甲标记 (4秒)
         e.vx = this.team === 'blue' ? 6 : -6;
         e.isFlying = true;
         e.vy = -5;
@@ -704,115 +816,173 @@ export class Unit {
   }
 
   performAttack(target, battle) {
-    if (this.type === 'archer') {
-      battle.spawnArrow(this.x, this.y - 15, target, this.atk, this.team);
+    const cleanUnitType = (this.bossType || this.type || '').replace(/_ch\d+$/, '');
+    const rangedCfg = RANGED_UNIT_MODES[cleanUnitType];
+    const effectiveBaseAtk = this.getEffectiveAtk();
+
+    if (rangedCfg) {
+      let dmg = effectiveBaseAtk;
+      const terrain = battle ? battle.terrainConfig : null;
+      // 定军神弓 5★ / 黄忠暴击加成
+      let effectiveCrit = this.team === 'blue' ? (this.critRate || 0) : 0;
+      if (effectiveCrit > 0 && Math.random() < effectiveCrit) {
+        const critMult = hasEquipSkill(this, 'dingjun_shenyong') ? 2.5 : (1.75 + (this.equipCritDmg || 0));
+        dmg = Math.floor(dmg * critMult);
+        battle.addFloatingText("💥 会心神射！", target.x, target.y - 35, "#ea580c", 1.3);
+      }
+      // 关黄刀箭联动：关羽破甲命中后黄忠狙击增伤 15%
+      if (this.team === 'blue' && this.type === 'huangzhong' && battle.synergyBuffs?.crossSkillDmgBonus > 0 && target.guanyuArmorBrokenTimer > 0) {
+        dmg = Math.floor(dmg * (1 + battle.synergyBuffs.crossSkillDmgBonus));
+        battle.addFloatingText("🎯 刀箭合璧 +15%！", target.x, target.y - 52, "#facc15", 1.3);
+      }
+      // 五虎 / 东吴火攻对城池与法术增伤
+      if (this.team === 'blue' && battle.synergyBuffs) {
+        if (rangedCfg.kind === 'magic' && battle.synergyBuffs.fireDmgBonus > 0) {
+          dmg = Math.floor(dmg * (1 + battle.synergyBuffs.fireDmgBonus));
+        }
+        if ((target instanceof Castle) && battle.synergyBuffs.siegeDmgBonus > 0) {
+          dmg = Math.floor(dmg * (1 + battle.synergyBuffs.siegeDmgBonus));
+        }
+      }
+
+      const pierceCount = hasEquipSkill(this, 'chuanyun_gong') ? 1 : 0;
+      battle.spawnArrow(this.x, this.y - 15, target, dmg, this.team, {
+        kind: rangedCfg.kind,
+        color: rangedCfg.color,
+        burnDmg: this.arrowBurnDmg || 0,
+        pierce: this.pierce || 0,
+        pierceCount,
+        attacker: this
+      });
       sound.playCoin();
-    } else if (this.type === 'zhugeliang') {
-      battle.spawnArrow(this.x, this.y - 15, target, this.atk, this.team);
-      sound.playCoin();
-      if (Math.random() < 0.35) {
+
+      if (this.isHero && this.team === 'blue') {
+        this.addRage(4);
+      }
+      if (this.type === 'zhugeliang' && Math.random() < 0.35) {
         battle.triggerInkWashSlash({ type: 'canglan', x: target.x, y: target.y - 15, direction: this.team === 'blue' ? 1 : -1, heroName: '八卦奇门' });
       }
+      // 江东奠基：周瑜普攻带轻微击退
+      if (this.team === 'blue' && this.type === 'zhouyu' && battle.synergyBuffs?.specialFlags?.zhouyuKnockback && !(target instanceof Castle)) {
+        target.x = Math.min((battle.redCastle?.x - 35) || 900, target.x + 12);
+      }
     } else if (this.type === 'catapult') {
-      let catapultAtk = this.atk;
+      let catapultAtk = effectiveBaseAtk;
       const terrain = battle ? battle.terrainConfig : null;
       if (terrain && terrain.catapultDamageBonus && (target instanceof Castle)) {
         catapultAtk = Math.floor(catapultAtk * (1 + terrain.catapultDamageBonus));
+      }
+      if (this.team === 'blue' && (target instanceof Castle) && battle.synergyBuffs?.siegeDmgBonus > 0) {
+        catapultAtk = Math.floor(catapultAtk * (1 + battle.synergyBuffs.siegeDmgBonus));
       }
       battle.spawnBoulder(this.x, this.y - 25, target.x, catapultAtk, this.team);
       sound.playDrum();
     } else {
       sound.playDrum();
       battle.spawnSlashEffect(target.x, target.y - 10);
-      
-      // 兵种克制与攻击类型判定
-      let damage = this.atk;
-      const terrain = battle ? battle.terrainConfig : null;
 
-      // 骑兵冲撞撞击破阵：有几率击退敌方步兵
+      // 兵种克制与攻击类型判定
+      let damage = effectiveBaseAtk;
+      const terrain = battle ? battle.terrainConfig : null;
+      const syn = (this.team === 'blue' && battle.synergyBuffs) ? battle.synergyBuffs : null;
+
+      // 骑兵冲撞撞击破阵：击退敌方步兵 & 曹魏重骑冲击+12% & 五虎首次冲锋击退加强
       if (this.type === 'cavalry' && target.type === 'infantry') {
-        let mult = 1.3;
+        let mult = 1.3 + (syn?.cavalryChargeDmgBonus || 0);
         if (terrain && terrain.cavalryAtkMult) mult *= terrain.cavalryAtkMult;
         damage = Math.floor(damage * mult);
+        const kbMult = (!this.hasCharged && syn?.firstChargeKnockback) ? (1 + syn.firstChargeKnockback) : 1;
         const maxBound = (battle.redCastle && !battle.redCastle.isDead) ? (battle.redCastle.x - 35) : (battle.canvas.width - 40);
         const minBound = (battle.blueCastle && !battle.blueCastle.isDead) ? (battle.blueCastle.x + 35) : 40;
-        target.x = Math.max(minBound, Math.min(maxBound, target.x + (this.team === 'blue' ? 12 : -12)));
+        const kbResist = hasEquipSkill(target, 'wenjian') ? 0.5 : 1.0;
+        target.x = Math.max(minBound, Math.min(maxBound, target.x + (this.team === 'blue' ? 12 : -12) * kbMult * kbResist));
+        if (!this.hasCharged && syn?.knockbackStunDuration > 0 && !(target instanceof Castle)) {
+          target.applyStun(Math.round(syn.knockbackStunDuration * 60), battle);
+        }
+        this.hasCharged = true;
       }
 
-      let totalHits = 1;
-      let isStunProc = false;
-      let isCritProc = false;
-      let isComboProc = false;
-      let isLifestealProc = false;
-
       // 战神吕布狂暴/暴击模式普攻特技判定
+      let totalHits = 1;
+      let isLifestealProc = false;
       if (this.type.startsWith('lvbu')) {
         this.attackRoundCount = (this.attackRoundCount || 0) + 1;
-        if (this.isBerserk) {
-          // 1. 每打 2 回合 5% 概率击晕敌人，且狂暴模式击晕时吕布连出两下攻击 (受敌方铁志抗性减免)
+        if (this.isBerserk || this.ultBerserkTimer > 0) {
           if (this.attackRoundCount % 2 === 0 && Math.random() < 0.05) {
-            isStunProc = true;
             totalHits = Math.max(totalHits, 2);
             if (!(target instanceof Castle)) {
-              if (target.stunResist > 0 && Math.random() < target.stunResist) {
-                battle.addFloatingText("🛡️ 铁志抵抗眩晕！", target.x, target.y - 50, "#059669", 1.4);
-                target.stunTimer = 0;
-              } else {
-                const stunDuration = Math.max(30, Math.floor(180 * (1 - (target.stunResist || 0) * 0.8)));
-                target.stunTimer = stunDuration; // 3 秒基准，依抗性缩减
-              }
+              target.applyStun(180, battle);
             }
             battle.addFloatingText("💫 战神击晕！神速连斩两下！", this.x, this.y - 65, "#facc15", 1.6);
           }
-
-          // 2. 每 3 回合 8% 概率出现连击，最少攻打 2 次，最多打 4 次
           if (this.attackRoundCount % 3 === 0 && Math.random() < 0.08) {
-            isComboProc = true;
-            const comboHits = 2 + Math.floor(Math.random() * 3); // 2, 3, 4
-            totalHits = Math.max(totalHits, comboHits);
+            totalHits = Math.max(totalHits, 2 + Math.floor(Math.random() * 3));
             battle.addFloatingText(`⚡ 狂暴连击 x${totalHits}！`, this.x, this.y - 75, "#ea580c", 1.7);
           }
-
-          // 3. 每打 4 回合 20% 概率出现暴击，对敌伤害乘以 2
           if (this.attackRoundCount % 4 === 0 && Math.random() < 0.20) {
-            isCritProc = true;
             damage = damage * 2;
             battle.screenShake = 12;
             battle.triggerInkWashSlash({ type: 'lvbu', x: this.x, y: this.y, direction: this.team === 'blue' ? 1 : -1, heroName: '吕布' });
             battle.addFloatingText(`💥 战神暴击！伤害 x2！`, target.x, target.y - 45, "#dc2626", 1.8);
           }
-
-          // 4. 每 2 回合 10% 概率吸取敌方生命
           if (this.attackRoundCount % 2 === 0 && Math.random() < 0.10) {
             isLifestealProc = true;
           }
         }
       }
 
-      // ⚔️ 我方全军战术军略：会心暴击与嗜血研习触发 (结合大漠近战暴击天时)
+      // ⚔️ 我方全军战术军略与装备暴击/吸血 (结合大漠近战暴击与马超魏延神威西凉吸血)
       let effectiveCrit = (this.team === 'blue' ? (this.critRate || 0) : 0);
+      if (this.team === 'blue' && this.type === 'ganning' && syn?.ganningCritBonus) effectiveCrit += syn.ganningCritBonus;
       if (terrain && terrain.meleeCritBonus && this.type !== 'archer' && this.type !== 'catapult') {
         effectiveCrit += terrain.meleeCritBonus;
       }
       if (effectiveCrit > 0 && Math.random() < effectiveCrit) {
-        damage = Math.floor(damage * 1.75);
+        damage = Math.floor(damage * (1.75 + (this.equipCritDmg || 0)));
         battle.addFloatingText("💥 会心暴击！", target.x, target.y - 35, "#ea580c", 1.3);
         battle.spawnSpark(target.x, target.y - 15);
       }
-      if (this.team === 'blue' && this.lifestealRate > 0 && Math.random() < this.lifestealRate) {
-        const heal = Math.min(Math.floor(damage * 0.5), 60);
-        this.hp = Math.min(this.maxHp, this.hp + heal);
-        battle.addFloatingText(`🩸 嗜血 +${heal}`, this.x, this.y - 40, "#22c55e", 1.2);
+
+      let effectiveLifesteal = (this.team === 'blue' ? (this.lifestealRate || 0) : 0);
+      if (this.team === 'blue' && (this.type === 'machao' || this.type === 'weiyan') && syn?.heroLifestealBonus) {
+        effectiveLifesteal += syn.heroLifestealBonus;
+      }
+      if (effectiveLifesteal > 0 && (this.type === 'machao' || this.type === 'weiyan' || Math.random() < effectiveLifesteal)) {
+        const heal = Math.min(Math.floor(damage * (this.type === 'machao' || this.type === 'weiyan' ? 0.10 : 0.45)), 60);
+        if (heal > 0) {
+          this.hp = Math.min(this.maxHp, this.hp + heal);
+        }
       }
 
-      // 执行普攻（支持单发、击晕双击或 2~4 次狂暴连击）
+      // 装备攻前修饰 (如 3★ 丈八蛇矛、龙胆枪3连击、倚天破盾、湛金枪踏阵)
+      const mod = computeEquipAttackModifiers(this, target, battle, damage);
+      damage = mod.damage;
+      totalHits = Math.max(totalHits, mod.totalHits);
+      const attackPierce = mod.pierce;
+
+      // 汉末倾覆：吕布攻击破甲减防目标附带 15% 真实伤害
+      if (this.team === 'blue' && this.type === 'lvbu' && syn?.lvbuArmorPierceBonus > 0 && target.charmedTimer > 0) {
+        damage = Math.floor(damage * (1 + syn.lvbuArmorPierceBonus));
+      }
+
+      // 五虎破城 / 黄盖破城加成
+      if ((target instanceof Castle) && syn) {
+        let siegeMult = 1 + (syn.siegeDmgBonus || 0);
+        if (this.type === 'huanggai' && syn.huanggaiSiegeBonus) siegeMult += syn.huanggaiSiegeBonus;
+        damage = Math.floor(damage * siegeMult);
+      }
+
+      // 执行普攻
       for (let h = 0; h < totalHits; h++) {
         if (target.isDead) break;
         if (target instanceof Castle) {
           const castleDmg = Math.max(8, Math.floor(damage * 0.35));
           target.takeDamage(castleDmg, battle);
         } else {
-          target.takeDamage(damage, battle, this.type, this.pierce || 0);
+          target.takeDamage(damage, battle, this.type, attackPierce, this);
+          if (mod.stunSec > 0 && !target.isDead) {
+            target.applyStun(Math.round(mod.stunSec * 60), battle);
+          }
         }
 
         if (this.isHero && this.team === 'blue') {
@@ -823,65 +993,70 @@ export class Unit {
           battle.spawnSlashEffect(target.x + (Math.random() - 0.5) * 20, target.y - 10 + (Math.random() - 0.5) * 15);
         }
 
-        // 嗜血吸心结算 (恢复等额生命值，上限不超过 maxHp)
         if (isLifestealProc && h === 0) {
           const healAmount = Math.min(damage, 140);
           this.hp = Math.min(this.maxHp, this.hp + healAmount);
           battle.addFloatingText(`🩸 战神嗜血 +${healAmount} HP！`, this.x, this.y - 55, "#22c55e", 1.5);
-          for (let p = 0; p < 8; p++) {
-            battle.particles.push({
-              x: target.x,
-              y: target.y - 15,
-              vx: (this.x - target.x) * 0.08 + (Math.random() - 0.5) * 2,
-              vy: -Math.random() * 3 - 1,
-              color: "#22c55e",
-              size: 4,
-              alpha: 1,
-              life: 0.05
-            });
-          }
         }
       }
 
-      // 🗡️ 装备特技：【破军横扫】(方天画戟特技)
-      if (this.equipSkills && this.equipSkills.some(s => s.id === 'pojun' || s.id === 'pojun_plus' || s.id === 'guishenqi')) {
-        if (Math.random() < 0.35) {
-          battle.addFloatingText("✨ 破军横扫！", this.x + 20, this.y - 45, "#f59e0b", 1.4);
-          const enemies = this.team === 'blue' ? battle.redUnits : battle.blueUnits;
-          enemies.forEach(e => {
-            if (!e.isDead && Math.abs(e.x - this.x) < 140) {
-              e.takeDamage(Math.floor(this.atk * 0.75), battle, 'slash');
-              e.x += this.team === 'blue' ? 12 : -12;
-            }
-          });
-        }
+      // 卧龙凤雏：庞统普攻触发 25% 铁锁连环传导伤害
+      if (this.team === 'blue' && this.type === 'pangtong' && syn?.specialFlags?.chainDmgTransfer > 0 && !(target instanceof Castle)) {
+        const chainDmg = Math.max(4, Math.floor(damage * syn.specialFlags.chainDmgTransfer));
+        battle.redUnits.forEach(e => {
+          if (!e.isDead && e !== target && Math.abs(e.x - target.x) < 110) {
+            e.takeDamage(chainDmg, battle, 'chain', 0, this);
+          }
+        });
       }
+
+      // 装备命中后 AoE 与残血收割特技
+      triggerEquipPostHitEffects(this, target, battle, damage);
     }
   }
 
-  takeDamage(amount, battle, attackType = 'normal', attackerPierce = 0) {
+  takeDamage(amount, battle, attackType = 'normal', attackerPierce = 0, attackerUnit = null) {
     if (this.invulnerableTimer > 0) {
       battle.addFloatingText("✨ 金身无敌！免伤！", this.x, this.y - 45, "#facc15", 1.3);
       battle.spawnSpark(this.x, this.y - 20);
       return;
     }
 
-    // 🌫️ 瞒天过海迷雾闪避飞箭
-    if (this.team === 'blue' && attackType === 'arrow' && battle && battle.fogDodgeTimer > 0) {
-      if (Math.random() < 0.65) {
-        battle.addFloatingText("🌫️ 迷雾避箭！", this.x, this.y - 45, "#94a3b8", 1.1);
+    // 🌫️ 瞒天过海 / 东吴大都督周期迷雾闪避判定
+    if (this.team === 'blue' && battle && (battle.fogDodgeTimer > 0 || battle.synergyFogTimer > 0)) {
+      const dodgeChance = (battle.fogDodgeTimer > 0 && attackType === 'arrow') ? 0.65 : (battle.synergyBuffs?.specialFlags?.fog?.dodge || 0);
+      if (dodgeChance > 0 && Math.random() < dodgeChance) {
+        battle.addFloatingText("🌫️ 迷雾避击！", this.x, this.y - 45, "#94a3b8", 1.1);
         return;
       }
     }
 
     let finalDmg = amount;
+    const syn = (this.team === 'blue' && battle?.synergyBuffs) ? battle.synergyBuffs : null;
 
     // ⛰️ 崇山险关地形效果：远程箭矢受到山石阻隔减伤 20%
     if (battle && battle.terrainConfig && battle.terrainConfig.rangedDamageReduction && attackType === 'arrow') {
       finalDmg = Math.max(1, Math.floor(finalDmg * (1 - battle.terrainConfig.rangedDamageReduction)));
     }
 
-    // 🛡️ 坚盾步兵格挡箭矢 & 弓兵穿甲克骑兵（基于当前 finalDmg 计算，不回读 raw amount）
+    // 羁绊专属免伤：郭嘉物理免伤 12% / 孟获法术免伤 15% / 典韦许褚物理免伤 10% / 东吴器械防+15%
+    if (syn) {
+      const isPhys = !['fire', 'lightning', 'magic', 'skill', 'true_damage'].includes(attackType);
+      if (this.type === 'guojia' && isPhys && syn.guojiaPhysDamageReduction) {
+        finalDmg = Math.max(2, Math.floor(finalDmg * (1 - syn.guojiaPhysDamageReduction)));
+      }
+      if (this.type === 'menghuo' && !isPhys && syn.menghuoMagicDef) {
+        finalDmg = Math.max(2, Math.floor(finalDmg * (1 - syn.menghuoMagicDef)));
+      }
+      if ((this.type === 'dianwei' || this.type === 'xuchu') && isPhys && syn.bodyguardPhysDef) {
+        finalDmg = Math.max(2, Math.floor(finalDmg * (1 - syn.bodyguardPhysDef)));
+      }
+      if (this.type === 'catapult' && syn.siegeDefenseBonus) {
+        finalDmg = Math.max(2, Math.floor(finalDmg * (1 - syn.siegeDefenseBonus)));
+      }
+    }
+
+    // 🛡️ 坚盾步兵格挡箭矢 & 弓兵穿甲克骑兵（基于当前 finalDmg 计算）
     if (this.type === 'infantry' && attackType === 'arrow') {
       finalDmg = Math.max(4, Math.floor(finalDmg * 0.5));
       battle.addFloatingText("🛡️ 格挡 -50%", this.x, this.y - 50, "#38bdf8", 1.1);
@@ -910,54 +1085,52 @@ export class Unit {
     }
 
     // 🛡️ 魏武铁壁死卫羁绊：曹操受创 20% 转移给身边存活的典韦/许褚
-    if (this.team === 'blue' && this.type === 'caocao' && battle.synergyBuffs && battle.synergyBuffs.damageShareRatio > 0) {
+    if (this.team === 'blue' && this.type === 'caocao' && syn && syn.damageShareRatio > 0) {
       const bodyguard = battle.blueUnits.find(u => !u.isDead && (u.type === 'dianwei' || u.type === 'xuchu') && Math.abs(u.x - this.x) < 140);
       if (bodyguard) {
-        const shared = Math.floor(finalDmg * battle.synergyBuffs.damageShareRatio);
+        const shared = Math.floor(finalDmg * syn.damageShareRatio);
         finalDmg -= shared;
         bodyguard.takeDamage(shared, battle, 'shared');
         battle.addFloatingText(`🛡️ 死卫分摊 -${shared}`, bodyguard.x, bodyguard.y - 40, "#a855f7", 1.1);
       }
     }
 
-    // 💨 我方全军神行闪避训练：有几率触发身法闪避敌方伤害 (0 扣血)
-    if (this.team === 'blue' && this.dodgeRate > 0) {
-      if (Math.random() < this.dodgeRate) {
-        battle.addFloatingText("💨 灵巧闪避！未受伤害！", this.x, this.y - 45, "#38bdf8", 1.2);
-        battle.spawnSpark(this.x, this.y - 20);
-        return;
-      }
+    // 💨 我方全军神行闪避训练
+    if (this.team === 'blue' && this.dodgeRate > 0 && Math.random() < this.dodgeRate) {
+      battle.addFloatingText("💨 灵巧闪避！", this.x, this.y - 45, "#38bdf8", 1.2);
+      battle.spawnSpark(this.x, this.y - 20);
+      return;
     }
 
-    // 战神狂暴模式受击判定：每 2 回合 10% 概率闪避，完全避开敌方伤害 (0 伤害)
+    // 战神狂暴模式受击闪避判定
     if (this.type.startsWith('lvbu') && this.isBerserk) {
       this.defendRoundCount = (this.defendRoundCount || 0) + 1;
       if (this.defendRoundCount % 2 === 0 && Math.random() < 0.10) {
-        battle.addFloatingText("💨 绝世闪避！未受伤害！", this.x, this.y - 50, "#38bdf8", 1.5);
+        battle.addFloatingText("💨 绝世闪避！", this.x, this.y - 50, "#38bdf8", 1.5);
         battle.spawnSpark(this.x, this.y - 20);
         return;
       }
     }
 
-    // 🛡️ 装备特技：宝甲百分比免伤 (如兽面吞头连环铠)
+    // 🛡️ 装备特技：宝甲百分比免伤 & 金锁/镜面/铜墙
     if (this.defRed > 0) {
       finalDmg = Math.max(2, Math.floor(finalDmg * (1 - this.defRed)));
     }
+    finalDmg = applyEquipOnDamaged(this, battle, finalDmg, attackType);
 
-    // 🛡️ 战神防御力属性抵扣伤害 (按攻方破甲比例 pierce 缩减有效防御，真实伤害除外，保留保底 2 点伤害)
-    if (this.defense > 0 && attackType !== 'true_damage') {
+    // 🛡️ 防御力属性抵扣伤害 (结合姜维光环与破甲比例)
+    const curDef = this.getEffectiveDefense();
+    if (curDef > 0 && attackType !== 'true_damage') {
       const pierceRatio = Math.max(0, Math.min(1, attackerPierce || 0));
-      const effectiveDefense = Math.floor(this.defense * (1 - pierceRatio));
+      const effectiveDefense = Math.floor(curDef * (1 - pierceRatio));
       const absorbed = Math.min(effectiveDefense, Math.max(0, finalDmg - 2));
       finalDmg -= absorbed;
     }
 
-    // 🛡️ 装备特技：铁壁近战反伤 (如玄武铁壁重铠)
-    if (this.reflect > 0 && attackType !== 'reflect' && attackType !== 'arrow' && attackType !== 'bomb') {
-      const reflectDmg = Math.max(4, Math.floor(finalDmg * this.reflect));
-      battle.addFloatingText(`⚡ 反伤 -${reflectDmg}`, this.x, this.y - 55, "#a855f7", 1.1);
-      const enemyCastle = this.team === 'blue' ? battle.redCastle : battle.blueCastle;
-      // 反弹伤害给最近的敌兵
+    // 🛡️ 装备与曹魏宗亲夏侯惇近战反伤
+    const totalReflect = (this.reflect || 0) + ((this.team === 'blue' && this.type === 'xiahoudun' && syn?.reflectDamageRatio) ? syn.reflectDamageRatio : 0);
+    if (totalReflect > 0 && attackType !== 'reflect' && attackType !== 'arrow' && attackType !== 'bomb' && attackType !== 'shared') {
+      const reflectDmg = Math.max(4, Math.floor(finalDmg * totalReflect));
       const enemies = this.team === 'blue' ? battle.redUnits : battle.blueUnits;
       const nearest = enemies.find(e => !e.isDead && Math.abs(e.x - this.x) < 100);
       if (nearest) nearest.takeDamage(reflectDmg, battle, 'reflect');
@@ -967,17 +1140,61 @@ export class Unit {
     this.hurtTimer = 10;
     battle.addFloatingText(`-${finalDmg}`, this.x, this.y - 40, this.team === 'blue' ? "#ef4444" : "#f59e0b");
 
+    // 魏武铁壁死卫：典韦/许褚血量 < 20% 时攻速提高 20% 持续 4 秒
+    if (syn?.bodyguardEnrageAtkSpd > 0 && (this.type === 'dianwei' || this.type === 'xuchu') && this.hp > 0 && this.hp < this.maxHp * 0.20 && !this._enragedTriggered) {
+      this._enragedTriggered = true;
+      this.applyTimedBuff('enrageAtkSpd', 1 + syn.bodyguardEnrageAtkSpd, 240);
+      battle.addFloatingText("🔥 死卫背水 · 攻速+20%！", this.x, this.y - 55, "#dc2626", 1.4);
+    }
+
     if (this.isHero && this.team === 'blue') {
       this.addRage(Math.min(8, Math.max(2, Math.floor(finalDmg * 0.05))));
+    }
+
+    // 5★ 不朽战魂 / 的卢绝处逢生 免死触发
+    if (this.hp <= 0 && !this.isDead && tryTriggerCheatDeathEquip(this, battle)) {
+      return;
     }
 
     if (this.hp <= 0 && !this.isDead) {
       this.isDead = true;
       battle.spawnDeathGhost(this.x, this.y);
 
+      // 攻击方击杀触发：装备回血 + 群雄杀敌+5士气 + 孙策斩将回血周泰 + 倚天双倍铜钱
+      let doubleCopperFromYitian = false;
+      if (attackerUnit && !attackerUnit.isDead) {
+        if (attackerUnit.equipHealOnKill > 0) {
+          attackerUnit.hp = Math.min(attackerUnit.maxHp, attackerUnit.hp + attackerUnit.equipHealOnKill);
+        }
+        if (hasEquipSkill(attackerUnit, 'tianxiang_long') && this.isHero) {
+          attackerUnit.hp = Math.min(attackerUnit.maxHp, attackerUnit.hp + Math.floor(attackerUnit.maxHp * 0.3));
+        }
+        if (hasEquipSkill(attackerUnit, 'yitian_zhenshi')) {
+          doubleCopperFromYitian = true;
+        }
+        if (attackerUnit.team === 'blue' && attackerUnit.isHero && battle.synergyBuffs?.killMoraleGain > 0) {
+          attackerUnit.addRage(battle.synergyBuffs.killMoraleGain);
+        }
+        if (attackerUnit.team === 'blue' && attackerUnit.type === 'sunce' && battle.synergyBuffs?.killHealRatio > 0) {
+          const zt = battle.blueUnits.find(u => !u.isDead && u.type === 'zhoutai');
+          if (zt) {
+            const heal = Math.floor(zt.maxHp * battle.synergyBuffs.killHealRatio);
+            zt.hp = Math.min(zt.maxHp, zt.hp + heal);
+            battle.addFloatingText(`🛡️ 死战血盾 +${heal}`, zt.x, zt.y - 50, "#22c55e", 1.3);
+          }
+        }
+      }
+
+      // 苦肉烈火：黄盖阵亡留存 4 秒火海
+      if (this.team === 'blue' && this.type === 'huanggai' && syn?.huanggaiDeathFireDuration > 0) {
+        if (!battle.groundFires) battle.groundFires = [];
+        battle.groundFires.push({ x: this.x, radius: 110, framesLeft: syn.huanggaiDeathFireDuration * 60, tickAccum: 0, dps: 22 });
+        battle.addFloatingText("🔥 苦肉余烬 · 烈焰燃阵！", this.x, this.y - 60, "#ea580c", 1.6);
+      }
+
       // 蜀汉阵营共鸣抚恤金返还 (出战蜀将阵亡返还20%军资)
-      if (this.team === 'blue' && battle.synergyBuffs && battle.synergyBuffs.deathRefundRatio > 0 && battle.isHeroType(this.type)) {
-        const refund = Math.round((this.cost || 200) * battle.synergyBuffs.deathRefundRatio);
+      if (this.team === 'blue' && syn && syn.deathRefundRatio > 0 && battle.isHeroType(this.type)) {
+        const refund = Math.round((this.cost || 200) * syn.deathRefundRatio);
         if (refund > 0 && battle.mainRef) {
           battle.mainRef.gold += refund;
           battle.addFloatingText(`🪙 蜀汉抚恤 +${refund}`, this.x, this.y - 50, "#22c55e", 1.5);
@@ -996,7 +1213,7 @@ export class Unit {
           catapult: 50
         }[this.type] || 25));
 
-        const multiplier = (battle.tripleGoldTimer > 0) ? 3 : 1;
+        const multiplier = ((battle.tripleGoldTimer > 0) ? 3 : 1) * (doubleCopperFromYitian ? 2 : 1);
         const actualEarn = dropCopper * multiplier;
 
         battle.totalCopperEarned = (battle.totalCopperEarned || 0) + actualEarn;
@@ -1107,8 +1324,8 @@ export class Unit {
       console.warn("Unit draw error", err);
     }
 
-    // 战神狂暴模式红莲修罗煞气光环与头顶印记
-    if (this.type.startsWith('lvbu') && this.isBerserk) {
+    // 战神狂暴模式红莲修罗煞气光环与头顶印记（低血修罗或无双大招期间均展现）
+    if (this.type.startsWith('lvbu') && (this.isBerserk || this.ultBerserkTimer > 0)) {
       const t = (battle.battleDurationFrames || 0) * 0.12;
       ctx.save();
       ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
@@ -1244,9 +1461,9 @@ export class Unit {
   }
 }
 
-// 抛物线实体小箭 (高真度飞箭、倒刺钢簇与风痕气流)
+// 抛物线实体飞箭 / 谋士法术光弹 (支持灼烧、穿甲贯通与不同弹道外观)
 export class Arrow {
-  constructor(startX, startY, target, damage, team) {
+  constructor(startX, startY, target, damage, team, opts = {}) {
     this.startX = startX;
     this.startY = startY;
     this.x = startX;
@@ -1258,9 +1475,15 @@ export class Arrow {
     this.targetY = target.y - 15;
     this.damage = damage;
     this.team = team;
+    this.kind = opts.kind || 'arrow'; // 'arrow' | 'magic'
+    this.color = opts.color || (team === 'blue' ? '#60a5fa' : '#f87171');
+    this.burnDmg = opts.burnDmg || 0;
+    this.pierce = opts.pierce || 0;
+    this.pierceCount = opts.pierceCount || 0; // >0 则穿透命中后方敌军
+    this.attacker = opts.attacker || null;
     this.progress = 0;
-    this.speed = 0.045;
-    this.arcHeight = 40;
+    this.speed = this.kind === 'magic' ? 0.05 : 0.045;
+    this.arcHeight = this.kind === 'magic' ? 22 : 40;
     this.isFinished = false;
     this.angle = team === 'blue' ? 0.3 : -0.3 + Math.PI;
     this.trail = [];
@@ -1285,31 +1508,59 @@ export class Arrow {
 
     if (this.progress >= 1) {
       this.isFinished = true;
+      const dmgType = this.kind === 'magic' ? 'magic' : 'arrow';
       if (this.target && !this.target.isDead) {
-        this.target.takeDamage(this.damage, battle, 'arrow');
+        if (this.target instanceof Castle) {
+          this.target.takeDamage(Math.max(4, Math.floor(this.damage * 0.4)), battle);
+        } else {
+          this.target.takeDamage(this.damage, battle, dmgType, this.pierce, this.attacker);
+          if (this.burnDmg > 0 && !this.target.isDead) {
+            this.target.burnDmg = Math.max(this.target.burnDmg || 0, this.burnDmg);
+            this.target.burnTimer = Math.max(this.target.burnTimer || 0, 180); // 3 秒灼烧
+          }
+        }
+      }
+      // 宝雕弓 3★ 贯日流星：穿透首个目标继续杀伤后排 1 名敌军
+      if (this.pierceCount > 0) {
+        const enemies = this.team === 'blue' ? battle.redUnits : battle.blueUnits;
+        const behind = enemies.find(e => !e.isDead && e !== this.target && Math.abs(e.x - this.targetX) < 120);
+        if (behind) {
+          behind.takeDamage(Math.floor(this.damage * 0.65), battle, dmgType, this.pierce, this.attacker);
+        }
       }
       battle.spawnSpark(this.targetX, this.targetY);
     }
   }
 
-  draw(ctx) {
+  draw(ctx, battle) {
     ctx.save();
 
-    // 飞行动态气流羽痕
     if (this.trail.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = this.team === 'blue' ? "rgba(96, 165, 250, 0.45)" : "rgba(248, 113, 113, 0.45)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = this.kind === 'magic' ? this.color : (this.team === 'blue' ? "rgba(96, 165, 250, 0.45)" : "rgba(248, 113, 113, 0.45)");
+      ctx.lineWidth = this.kind === 'magic' ? 3 : 2;
       ctx.beginPath();
       ctx.moveTo(this.trail[0].x, this.trail[0].y);
       for (let i = 1; i < this.trail.length; i++) {
         ctx.lineTo(this.trail[i].x, this.trail[i].y);
       }
       ctx.stroke();
-      ctx.restore();
     }
 
     ctx.translate(this.x, this.y);
+    if (this.kind === 'magic') {
+      // 谋士法术光弹（无需 rotate 与复杂三角形路径）
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
     ctx.rotate(this.angle);
 
     // 箭杆 (木质实心箭杆)
@@ -1320,7 +1571,7 @@ export class Arrow {
     ctx.lineTo(9, 0);
     ctx.stroke();
 
-    // 锋利精钢箭簇 (破甲三角箭头)
+    // 锋利精钢箭簇
     ctx.fillStyle = "#e2e8f0";
     ctx.strokeStyle = "#334155";
     ctx.lineWidth = 1;
@@ -1333,7 +1584,7 @@ export class Arrow {
     ctx.fill();
     ctx.stroke();
 
-    // 阵营羽翎 (箭羽尾翼)
+    // 阵营羽翎
     ctx.fillStyle = this.team === 'blue' ? "#3b82f6" : "#ef4444";
     ctx.beginPath();
     ctx.moveTo(-11, 0);
@@ -1495,7 +1746,7 @@ export class BombProjectile {
     }
   }
 
-  draw(ctx) {
+  draw(ctx, battle) {
     ctx.save();
     ctx.translate(this.x, this.y);
 
@@ -1529,7 +1780,8 @@ export class BombProjectile {
     ctx.stroke();
 
     // 导火索端头剧烈燃烧火球 (呼吸脉冲)
-    const sparkR = 3.5 + Math.sin(Date.now() * 0.035) * 1.5;
+    const fusePhase = battle ? (battle.battleDurationFrames || 0) * 0.35 : 0;
+    const sparkR = 3.5 + Math.sin(fusePhase) * 1.5;
     ctx.fillStyle = "#fef08a";
     ctx.beginPath();
     ctx.arc(7, -rad - 9, sparkR, 0, Math.PI * 2);
@@ -1633,18 +1885,6 @@ export class BattleWorld {
     this.geeseSpeed = 0.55;
     this.geeseWingTimer = 0;
 
-    // 战场微风飘絮与桃花落英微粒
-    this.ambientPetals = Array.from({ length: 16 }, () => ({
-      x: Math.random() * 1200,
-      y: Math.random() * 300,
-      vx: -(Math.random() * 0.7 + 0.5),
-      vy: Math.random() * 0.4 + 0.25,
-      size: Math.random() * 3 + 2,
-      rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.05,
-      color: Math.random() > 0.4 ? "#fbcfe8" : "#fed7aa"
-    }));
-
     this.blueCastle = null;
     this.redCastle = null;
     this.maxBombRangeX = 800;
@@ -1701,6 +1941,7 @@ export class BattleWorld {
     this.battlefieldTheme = theme || 'plains';
     this.battlefieldWeather = weather || 'sunny';
     this.terrainConfig = TERRAIN_CONFIGS[this.battlefieldTheme] || TERRAIN_CONFIGS.plains;
+    this._backdropDirty = true;
     this.initWeatherParticles();
   }
 
@@ -1883,9 +2124,14 @@ export class BattleWorld {
     this.bossRoutTimer = 0;
     this.tripleGoldTimer = 0;
     this.fogDodgeTimer = 0;
+    this.synergyFogTimer = 0;
+    this.synergyFogCooldown = 0;
+    this.breakthroughTriggered = false;
+    this.groundFires = [];
     this.terrainDotTimer = 0;
     this.screenShake = 0;
     this.ultimateCutin = null;
+    this._backdropDirty = true;
     if (this._synergyToastTimer) {
       clearTimeout(this._synergyToastTimer);
       this._synergyToastTimer = null;
@@ -1937,6 +2183,7 @@ export class BattleWorld {
 
     this.canvas.width = Math.floor(w);
     this.canvas.height = Math.floor(h);
+    this._backdropDirty = true;
 
     this.groundY = Math.max(160, this.canvas.height - 42);
     this.maxBombRangeX = this.canvas.width * 0.85;
@@ -2151,8 +2398,25 @@ export class BattleWorld {
         config.shieldDuration = shieldCfg.duration;
       }
       if (type === 'archer' && this.synergyBuffs.archerBurnDmg) {
-        config.burnDmg = this.synergyBuffs.archerBurnDmg;
+        config.arrowBurnDmg = this.synergyBuffs.archerBurnDmg;
       }
+      if (type === 'dongzhuo' && this.synergyBuffs.dongzhuoHpMult) {
+        config.hp = Math.round(config.hp * (1 + this.synergyBuffs.dongzhuoHpMult));
+      }
+      if (type === 'taishici' && this.synergyBuffs.taishiciAtkSpdBonus) {
+        config.attackSpeedBuff = (config.attackSpeedBuff || 1) * (1 + this.synergyBuffs.taishiciAtkSpdBonus);
+      }
+      if (isHero && this.synergyBuffs.initialHeroMorale) {
+        config.initialMorale = this.synergyBuffs.initialHeroMorale;
+      }
+    }
+
+    // 仁义双锋 (刘备3★) / 精钢寒铁 (5★)：在场友军步兵攻击加成检查
+    if (team === 'blue' && type === 'infantry') {
+      const hasRendeSword = this.blueUnits.some(bu => !bu.isDead && hasEquipSkill(bu, 'rende_jian'));
+      const hasGangjinSpear = this.blueUnits.some(bu => !bu.isDead && hasEquipSkill(bu, 'gangjin'));
+      if (hasRendeSword) config.atk = Math.round(config.atk * 1.15);
+      if (hasGangjinSpear) config.atk += 15;
     }
 
     // 叠加全军军略科技研习加成 (闪避、抗性、暴击、吸血、防御)
@@ -2181,15 +2445,29 @@ export class BattleWorld {
       config.atk = (config.atk || 15) + (b.atk || 0);
       config.speed = (config.speed || 1.2) + (b.speed || 0);
       config.critRate = (config.critRate || 0) + (b.crit || 0);
+      config.critDmg = (config.critDmg || 0) + (b.critDmg || 0);
       config.dodgeRate = (config.dodgeRate || 0) + (b.dodge || 0);
       config.pierce = (config.pierce || 0) + (b.pierce || 0);
       config.range = (config.range || 45) + (b.rangeBonus || 0);
+      config.stunChance = (config.stunChance || 0) + (b.stunChance || 0);
+      config.healOnKill = (config.healOnKill || 0) + (b.healOnKill || 0);
       if (b.spdBonus && config.atkCooldown) {
         config.atkCooldown = Math.max(12, Math.round(config.atkCooldown / (1 + b.spdBonus)));
       }
       config.defRed = (config.defRed || 0) + (b.defRed || 0);
       config.reflect = (config.reflect || 0) + (b.reflect || 0);
       config.equipSkills = b.skills || [];
+      if (hasEquipSkill({ equipSkills: config.equipSkills }, 'tanxi_feiyue')) {
+        config.skillCooldown = 240; // 的卢 3★ 技能冷却缩短 20%
+      }
+    }
+
+    if (team === 'blue' && this.synergyBuffs && this.isHeroType(type)) {
+      let cdRed = this.synergyBuffs.heroCooldownReduction || 0;
+      if (type === 'zhugeliang' && this.synergyBuffs.zhugeCooldownReduction) cdRed += this.synergyBuffs.zhugeCooldownReduction;
+      if (cdRed > 0 && config.skillCooldown) {
+        config.skillCooldown = Math.max(120, Math.round(config.skillCooldown * (1 - cdRed)));
+      }
     }
 
     const u = new Unit(config);
@@ -2207,8 +2485,8 @@ export class BattleWorld {
     return u;
   }
 
-  spawnArrow(startX, startY, target, damage, team) {
-    this.arrows.push(new Arrow(startX, startY, target, damage, team));
+  spawnArrow(startX, startY, target, damage, team, opts = {}) {
+    this.arrows.push(new Arrow(startX, startY, target, damage, team, opts));
   }
 
   spawnBoulder(startX, startY, targetX, damage, team = 'blue') {
@@ -2459,9 +2737,19 @@ export class BattleWorld {
   }
 
   addFloatingText(text, x, y, color = "#ea580c", scale = 1.0) {
+    if (this.floatingTexts.length >= 40) {
+      this.floatingTexts.shift();
+    }
     this.floatingTexts.push({
       text, x, y, vy: -1.2, color, scale, alpha: 1
     });
+  }
+
+  pushParticle(p) {
+    if (this.particles.length >= 180) {
+      this.particles.shift();
+    }
+    this.particles.push(p);
   }
 
   // 结算星级评价 (1~3 星)
@@ -2691,6 +2979,46 @@ export class BattleWorld {
     this.windmillAngle += 0.02;
     this.cloudOffset = (this.cloudOffset + 0.3) % (this.canvas.width + 400);
 
+    // 东吴大都督：每 30 秒升起 4 秒江东迷雾 (+15%闪避)
+    if (this.synergyBuffs?.specialFlags?.fog) {
+      if (this.synergyFogTimer > 0) this.synergyFogTimer--;
+      this.synergyFogCooldown = (this.synergyFogCooldown || 0) + 1;
+      const fogInterval = (this.synergyBuffs.specialFlags.fog.interval || 30) * 60;
+      if (this.synergyFogCooldown >= fogInterval) {
+        this.synergyFogCooldown = 0;
+        this.synergyFogTimer = (this.synergyBuffs.specialFlags.fog.duration || 4) * 60;
+        this.addFloatingText("🌫️【江东迷雾】起雾避险！闪避+15%", this.canvas.width * 0.5, this.groundY - 90, "#38bdf8", 1.7);
+      }
+    }
+
+    // 神威西凉：蓝方突破中线防线时全军移速 +10% 持续 5 秒
+    if (this.synergyBuffs?.breakthroughSpeedBonus > 0 && !this.breakthroughTriggered) {
+      const crossed = this.blueUnits.some(u => !u.isDead && u.x >= this.canvas.width * 0.55);
+      if (crossed) {
+        this.breakthroughTriggered = true;
+        this.blueUnits.forEach(u => !u.isDead && u.applyTimedBuff('breakthrough', 1 + this.synergyBuffs.breakthroughSpeedBonus, 300));
+        this.addFloatingText("🐎【神威西凉】破阵疾驰！全军移速+10%", this.canvas.width * 0.55, this.groundY - 85, "#f59e0b", 1.6);
+      }
+    }
+
+    // 苦肉烈火：黄盖阵亡火海持续灼烧
+    if (this.groundFires && this.groundFires.length > 0) {
+      for (let i = this.groundFires.length - 1; i >= 0; i--) {
+        const gf = this.groundFires[i];
+        gf.framesLeft--;
+        gf.tickAccum++;
+        if (gf.tickAccum >= 60) {
+          gf.tickAccum = 0;
+          this.redUnits.forEach(ru => {
+            if (!ru.isDead && Math.abs(ru.x - gf.x) <= gf.radius) {
+              ru.takeDamage(gf.dps, this, 'fire');
+            }
+          });
+        }
+        if (gf.framesLeft <= 0) this.groundFires.splice(i, 1);
+      }
+    }
+
     // 飞雁苍穹滑翔与振翅
     this.geeseWingTimer += 0.08;
     this.geeseFlockX -= this.geeseSpeed;
@@ -2699,17 +3027,10 @@ export class BattleWorld {
       this.geeseFlockY = 45 + Math.random() * 40;
     }
 
-    // 战场飘絮与桃花微粒
-    this.ambientPetals.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += p.vRot;
-      if (p.x < -20) p.x = this.canvas.width + 20;
-      if (p.y > this.groundY + 20) {
-        p.y = 20 + Math.random() * 80;
-        p.x = this.canvas.width + Math.random() * 40;
-      }
-    });
+    // 粒子上限封顶保护（防止大规模技能卡顿）
+    if (this.particles.length > 180) {
+      this.particles.splice(0, this.particles.length - 180);
+    }
 
     // 特技水墨刀芒生命周期更新
     this.inkSlashes.forEach(ink => ink.frame++);
@@ -2961,6 +3282,8 @@ export class BattleWorld {
       ctx.arc(sunX, sunY, 16, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    if (this._renderingBackdrop) return;
 
     // 绘制苍穹漂浮云雾
     const drawCloud = (cx, cy, scale, color = "rgba(255, 255, 255, 0.85)") => {
@@ -3284,16 +3607,18 @@ export class BattleWorld {
       const millY = gTop - 48;
       ctx.fillStyle = "#78350f";
       ctx.fillRect(millX - 5, millY, 10, 26);
-      ctx.save();
-      ctx.translate(millX, millY);
-      ctx.rotate(this.windmillAngle);
-      ctx.strokeStyle = "#ca8a04";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
-      ctx.moveTo(0, -16); ctx.lineTo(0, 16);
-      ctx.stroke();
-      ctx.restore();
+      if (!this._renderingBackdrop) {
+        ctx.save();
+        ctx.translate(millX, millY);
+        ctx.rotate(this.windmillAngle);
+        ctx.strokeStyle = "#ca8a04";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
+        ctx.moveTo(0, -16); ctx.lineTo(0, 16);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 
@@ -3312,15 +3637,17 @@ export class BattleWorld {
       ctx.fillRect(0, gTop - 10, w, bottomH + 10);
 
       // 江水翻涌浪花
-      ctx.strokeStyle = "rgba(224, 242, 254, 0.45)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let x = 0; x < w; x += 30) {
-        const wy = gTop - 6 + Math.sin(waveT + x * 0.04) * 3;
-        if (x === 0) ctx.moveTo(x, wy);
-        else ctx.lineTo(x, wy);
+      if (!this._renderingBackdrop) {
+        ctx.strokeStyle = "rgba(224, 242, 254, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x < w; x += 30) {
+          const wy = gTop - 6 + Math.sin(waveT + x * 0.04) * 3;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
 
       // 连环战船厚重橡木战板 (Pontoon Warship Deck)
       const deckGrad = ctx.createLinearGradient(0, gTop, 0, this.canvas.height);
@@ -3531,7 +3858,138 @@ export class BattleWorld {
       drawGrassTuft(w * 0.78, gTop + 2);
       drawGrassTuft(w - 180, gTop + 3);
 
-      const reedTime = Date.now() * 0.0025;
+      if (this._renderingBackdrop) return;
+      const reedTime = (this.battleDurationFrames || 0) * 0.04;
+      const drawReedCluster = (rx, ry, count = 5, baseHeight = 26) => {
+        for (let i = 0; i < count; i++) {
+          const rPhase = i * 0.75 + rx * 0.02;
+          const sway = Math.sin(reedTime + rPhase) * (5 + i * 1.2);
+          const h = baseHeight + (i % 3) * 5;
+          ctx.strokeStyle = (i % 2 === 0) ? "#65a30d" : "#84cc16";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(rx + (i - count / 2) * 4, ry);
+          ctx.quadraticCurveTo(rx + (i - count / 2) * 4 + sway * 0.5, ry - h * 0.6, rx + (i - count / 2) * 4 + sway, ry - h);
+          ctx.stroke();
+          ctx.fillStyle = (i % 2 === 0) ? "#fef08a" : "#fef9c3";
+          ctx.beginPath();
+          ctx.ellipse(rx + (i - count / 2) * 4 + sway, ry - h, 2, 4.5, sway * 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+      drawReedCluster(120, gTop - 2, 5, 24);
+      drawReedCluster(260, gTop - 3, 6, 26);
+      drawReedCluster(w * 0.38, gTop - 2, 6, 28);
+      drawReedCluster(w * 0.62, gTop - 3, 5, 25);
+      drawReedCluster(w * 0.84, gTop - 4, 6, 27);
+    }
+  }
+
+  ensureBackdropCache(w, h, gTop) {
+    const theme = this.battlefieldTheme || 'plains';
+    if (!this._backdropCanvas) {
+      this._backdropCanvas = document.createElement('canvas');
+    }
+    if (
+      !this._backdropDirty &&
+      this._backdropTheme === theme &&
+      this._backdropW === w &&
+      this._backdropH === h &&
+      this._backdropGroundY === gTop
+    ) {
+      return;
+    }
+    this._backdropCanvas.width = w;
+    this._backdropCanvas.height = h;
+    const bctx = this._backdropCanvas.getContext('2d');
+    bctx.clearRect(0, 0, w, h);
+    this._renderingBackdrop = true;
+    this.drawBattlefieldSky(bctx, w, gTop);
+    this.drawBattlefieldFarScenery(bctx, w, gTop);
+    this.drawBattlefieldGround(bctx, w, gTop);
+    this._renderingBackdrop = false;
+    this._backdropTheme = theme;
+    this._backdropW = w;
+    this._backdropH = h;
+    this._backdropGroundY = gTop;
+    this._backdropDirty = false;
+  }
+
+  drawBackdropAnimations(ctx, w, gTop) {
+    const theme = this.battlefieldTheme || 'plains';
+    // 1. 漂浮云雾与飞雁
+    const cloudBase = this.cloudOffset || 0;
+    const cloudColor = (theme === 'night_fire') ? "rgba(75, 85, 99, 0.55)" : (theme === 'desert' ? "rgba(253, 230, 138, 0.65)" : "rgba(255, 255, 255, 0.85)");
+    const drawCloud = (cx, cy, scale) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = cloudColor;
+      ctx.beginPath();
+      ctx.arc(0, 6, 20, 0, Math.PI * 2);
+      ctx.arc(18, 8, 16, 0, Math.PI * 2);
+      ctx.arc(-18, 8, 16, 0, Math.PI * 2);
+      ctx.arc(36, 12, 11, 0, Math.PI * 2);
+      ctx.arc(-36, 12, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawCloud(((cloudBase * 0.45 + 180) % (w + 260)) - 130, 42, 0.95);
+    drawCloud(((cloudBase * 0.3 + 520) % (w + 260)) - 130, 65, 0.8);
+    drawCloud(((cloudBase * 0.2 + 860) % (w + 260)) - 130, 36, 1.15);
+
+    if (theme === 'plains' || theme === 'naval') {
+      const wingAngle = Math.sin(this.geeseWingTimer) * 0.45;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+      this.wildGeese.forEach(g => {
+        const gx = this.geeseFlockX + g.relX;
+        const gy = this.geeseFlockY + g.relY;
+        if (gx > -20 && gx < w + 20) {
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.scale(g.scale, g.scale);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(-5, -5 - wingAngle * 6, -11, -3 - wingAngle * 8);
+          ctx.quadraticCurveTo(-5, -2 - wingAngle * 3, 0, 1);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(5, -5 - wingAngle * 6, 11, -3 - wingAngle * 8);
+          ctx.quadraticCurveTo(5, -2 - wingAngle * 3, 0, 1);
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+    }
+
+    // 2. 主题前景动态元素（江浪/风车/芦苇）
+    if (theme === 'naval') {
+      const waveT = (this.battleDurationFrames || 0) * 0.05;
+      ctx.strokeStyle = "rgba(224, 242, 254, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x < w; x += 30) {
+        const wy = gTop - 6 + Math.sin(waveT + x * 0.04) * 3;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    } else if (theme === 'plains') {
+      const millX = w * 0.5;
+      const millY = gTop - 48;
+      ctx.save();
+      ctx.translate(millX, millY);
+      ctx.rotate(this.windmillAngle);
+      ctx.strokeStyle = "#ca8a04";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
+      ctx.moveTo(0, -16); ctx.lineTo(0, 16);
+      ctx.stroke();
+      ctx.restore();
+
+      const reedTime = (this.battleDurationFrames || 0) * 0.04;
       const drawReedCluster = (rx, ry, count = 5, baseHeight = 26) => {
         for (let i = 0; i < count; i++) {
           const rPhase = i * 0.75 + rx * 0.02;
@@ -3560,44 +4018,45 @@ export class BattleWorld {
   drawWeatherParticles(ctx) {
     if (!this.weatherParticles || this.weatherParticles.length === 0) return;
 
-    this.weatherParticles.forEach(p => {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      if (p.rot !== undefined) ctx.rotate(p.rot);
-
-      if (p.type === 'mist') {
+    for (let i = 0; i < this.weatherParticles.length; i++) {
+      const p = this.weatherParticles[i];
+      if (p.type === 'ember') {
+        ctx.fillStyle = "rgba(249, 115, 22, 0.3)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = p.color || "#ef4444";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'snow') {
+        ctx.fillStyle = "rgba(147, 197, 253, 0.32)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'mist') {
         ctx.fillStyle = "rgba(224, 242, 254, 0.28)";
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.size, p.size * 0.45, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.type === 'ember') {
-        ctx.fillStyle = p.color || "#ef4444";
-        ctx.shadowColor = "#f97316";
-        ctx.shadowBlur = 6;
-        ctx.beginPath();
-        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y, p.size, p.size * 0.45, 0, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.type === 'sand') {
         ctx.fillStyle = p.color || "#ca8a04";
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.size * 1.8, p.size * 0.6, -Math.PI / 12, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.type === 'snow') {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-        ctx.shadowColor = "#93c5fd";
-        ctx.shadowBlur = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y, p.size * 1.8, p.size * 0.6, (p.rot || 0) - Math.PI / 12, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        ctx.fillStyle = p.color || "#fbcfe8";
         ctx.globalAlpha = p.alpha || 0.75;
+        ctx.fillStyle = p.color || "#fbcfe8";
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y, p.size, p.size * 0.5, p.rot || 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
-    });
+    }
+    ctx.globalAlpha = 1;
   }
 
   drawUltimateCutin(ctx) {
@@ -3754,19 +4213,34 @@ export class BattleWorld {
 
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     const w = this.canvas.width;
+    const h = this.canvas.height;
     const gTop = this.groundY;
 
-    // 1. 苍穹与日月中天 (依当前主题动态渲染)
-    this.drawBattlefieldSky(this.ctx, w, gTop);
-
-    // 2. 远景地貌与山川要塞 (依当前主题动态渲染)
-    this.drawBattlefieldFarScenery(this.ctx, w, gTop);
-
-    // 3. 战场地面与行军大道 (依当前主题动态渲染)
-    this.drawBattlefieldGround(this.ctx, w, gTop);
+    // 1. 离屏静态背景缓存 + 动态前景层（云朵、飞雁、江浪、风车、芦苇）
+    this.ensureBackdropCache(w, h, gTop);
+    this.ctx.drawImage(this._backdropCanvas, 0, 0);
+    this.drawBackdropAnimations(this.ctx, w, gTop);
 
     // 4. 动态环境天气微粒 (江雾浪花/落英飘絮/火星余烬/狂沙飞石/高山落叶)
     this.drawWeatherParticles(this.ctx);
+
+    // 地面火海（黄盖残焰等）
+    if (this.groundFires && this.groundFires.length > 0) {
+      const firePhase = (this.battleDurationFrames || 0) * 0.22;
+      for (let i = 0; i < this.groundFires.length; i++) {
+        const gf = this.groundFires[i];
+        const alpha = Math.min(0.65, gf.framesLeft / 90);
+        this.ctx.fillStyle = `rgba(249, 115, 22, ${alpha * 0.45})`;
+        this.ctx.beginPath();
+        this.ctx.ellipse(gf.x, gTop + 6, gf.radius, 14, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.fillStyle = `rgba(250, 204, 21, ${alpha * 0.8})`;
+        const pulse = Math.sin(firePhase + i) * 6;
+        this.ctx.beginPath();
+        this.ctx.ellipse(gf.x, gTop + 2, gf.radius * 0.55 + pulse, 8, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+    }
 
     // 4. 城堡 (依关卡定制主题)
     if (this.blueCastle) this.blueCastle.draw(this.ctx, this.stageId);
@@ -3779,7 +4253,7 @@ export class BattleWorld {
     // 6. 投射物 (飞箭/巨石/霹雳火雷)
     this.arrows.forEach(a => a.draw(this.ctx));
     this.boulders.forEach(b => b.draw(this.ctx, this));
-    this.bombs.forEach(b => b.draw(this.ctx));
+    this.bombs.forEach(b => b.draw(this.ctx, this));
 
     // 7. 特技写意水墨飞白大刀芒与泼墨墨滴
     this.inkSlashes.forEach(ink => {
@@ -3831,7 +4305,7 @@ export class BattleWorld {
     if (aimX !== null && aimX >= 100 && aimX <= this.maxBombRangeX) {
       this.ctx.save();
       const reticleY = gTop - 12;
-      const rot = (Date.now() * 0.0025);
+      const rot = (this.battleDurationFrames || 0) * 0.04;
 
       // 外圈金色八卦符文旋转圆环
       this.ctx.save();
@@ -3890,16 +4364,16 @@ export class BattleWorld {
       this.ctx.restore();
     }
 
-    // 8. 粒子与飘字
-    for (const p of this.particles) {
-      this.ctx.save();
+    // 8. 粒子与飘字（粒子批量绘制避免频繁 save/restore）
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       this.ctx.globalAlpha = Math.max(0, p.alpha);
       this.ctx.fillStyle = p.color;
       this.ctx.beginPath();
       this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       this.ctx.fill();
-      this.ctx.restore();
     }
+    this.ctx.globalAlpha = 1;
 
     for (const ft of this.floatingTexts) {
       this.ctx.save();

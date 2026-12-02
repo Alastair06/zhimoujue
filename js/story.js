@@ -307,7 +307,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 17,
     rewardSilver: 420,
     rewardGoldIngot: 45,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "meirenji"], // 正式解锁赵云！
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "meirenji", "jinchan"], // 正式解锁赵云与金蝉脱壳！
     briefing: {
       enemyType: "曹魏精锐虎豹骑、重装冲锋队",
       strategyTip: "长坂坡危急！赵子龙将军自带【七进七出 · 龙枪突刺】群体击飞；配合投石车与坚盾坚守 75 秒抵挡追兵！",
@@ -340,7 +340,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 18,
     rewardSilver: 450,
     rewardGoldIngot: 50,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "zhuge_ult", "meirenji"], // 解锁诸葛火风！
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "zhuge_ult", "meirenji", "caochuan", "jinchan"], // 解锁诸葛火风与草船借箭！
     briefing: {
       enemyType: "水陆重装步兵、巨型铁甲战船",
       strategyTip: "曹军战船铁锁连环！积攒军费施放【🔥 诸葛火风】，东南狂风呼啸而起，全屏烈焰焚烧连环寨，瞬间重创全场敌军！",
@@ -372,7 +372,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 18,
     rewardSilver: 460,
     rewardGoldIngot: 50,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "zhuge_ult", "meirenji"],
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "zhuge_ult", "meirenji", "shengdong", "caochuan"],
     briefing: {
       enemyType: "蜀道险隘守军、连弩强弓营",
       strategyTip: "张任善于设伏。以【大将赵云】突前破阵，【投石巨车】远距离轰破雒城险关！",
@@ -403,7 +403,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 18,
     rewardSilver: 480,
     rewardGoldIngot: 55,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji"], // 解锁黄忠！
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "qinzei", "shengdong"], // 解锁黄忠与擒贼擒王！
     briefing: {
       enemyType: "定军山精锐弓箭营、重甲虎卫",
       strategyTip: "【🏹 老将黄忠】领命出战！黄忠将军拥有 360 超远距离狙击射程，在山头以逸待劳，配合投石巨车轰破要塞！",
@@ -435,7 +435,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 19,
     rewardSilver: 500,
     rewardGoldIngot: 55,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji"],
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "mantian", "caochuan"],
     briefing: {
       enemyType: "曹魏七军重装铠甲军、抬棺死士",
       strategyTip: "第二纪元巅峰！庞德抬棺死战。利用【武圣关羽】青龙偃月刀大范围破甲斩，配合全军推进一举瓦解樊城曹军！",
@@ -467,7 +467,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 19,
     rewardSilver: 520,
     rewardGoldIngot: 60,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji"],
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "chenhuo", "jinchan"],
     briefing: {
       enemyType: "东吴火羽神射营、艨艟突击队",
       strategyTip: "陆逊善用火攻！前排以【坚盾步兵】吸收箭矢，【大将赵云】单骑救驾冲锋突入敌阵！",
@@ -497,7 +497,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 20,
     rewardSilver: 550,
     rewardGoldIngot: 60,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji"],
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "qinzei", "chenhuo"],
     briefing: {
       enemyType: "南蛮藤甲军、巨象冲撞战阵",
       strategyTip: "藤甲兵刀枪不入唯独怕火！使用【🔥 诸葛火风】全屏烈焰焚烧藤甲，再以赵云冲破象兵大营！",
@@ -528,7 +528,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 20,
     rewardSilver: 580,
     rewardGoldIngot: 65,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji"],
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "shengdong", "yiyidailao"],
     briefing: {
       enemyType: "曹魏精锐禁卫虎卫军、重型连弩投石车",
       strategyTip: "祁山天险坚固！利用【老将黄忠】百步穿杨狙击敌方守将，配合【投石巨车】轰碎其重重工事！",
@@ -558,7 +558,7 @@ export const STORY_CHAPTERS = [
     enemyGoldRate: 22,
     rewardSilver: 650,
     rewardGoldIngot: 80,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji"],
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "jinchan", "caochuan", "shengdong", "paizhuan", "yiyidailao", "qinzei", "chenhuo", "mantian"],
     briefing: {
       enemyType: "魏军终极铁甲禁卫军、连环滚石陷阱、神机重炮",
       strategyTip: "终极巅峰决战！司马懿坚壁清野全科技加持！全名将配合【诸葛火风】与【神兵装备】，砸破渭水大营，完成天下一统！",

@@ -87,6 +87,7 @@ export const HERO_ULTIMATES = {
       hero.invulnerableTimer = 150; // 2.5 秒身法闪避
       hero.speed = hero.baseSpeed * 1.6;
       const targets = getFrontlineEnemies(hero, battle, 250);
+      hero.applyTimedBuff?.('haste', 1.6, 150);
       targets.forEach(e => {
         e.takeDamage(130, battle, 'skill');
         e.vx = hero.team === 'blue' ? 7 : -7;
@@ -94,7 +95,6 @@ export const HERO_ULTIMATES = {
         e.isFlying = true;
       });
       damageCastleIfClose(hero, battle, 45);
-      setTimeout(() => { if (hero) hero.speed = hero.baseSpeed; }, 2500);
     }
   },
 
@@ -192,7 +192,7 @@ export const HERO_ULTIMATES = {
       const targets = getFrontlineEnemies(hero, battle, 260);
       targets.forEach(e => {
         e.takeDamage(105, battle, 'skill');
-        e.speed = Math.max(0.6, e.speed * 0.6); // 战线迟滞减速
+        e.applyTimedBuff?.('slow', 0.65, 240); // 4 秒战线迟滞减速，不再永久叠加
       });
       damageCastleIfClose(hero, battle, 35);
     }
@@ -205,11 +205,12 @@ export const HERO_ULTIMATES = {
     soundType: "drum",
     execute: (hero, battle) => {
       battle.triggerScreenShake(16);
-      hero.atk += 18;
+      hero.applyTimedBuff?.('atkBoost', 1.25, 300);
       const targets = getFrontlineEnemies(hero, battle, 220);
       targets.forEach(e => {
         e.takeDamage(125, battle, 'skill');
         e.vx = hero.team === 'blue' ? 7 : -7;
+        e.vy = -4;
         e.isFlying = true;
       });
       damageCastleIfClose(hero, battle, 40);
@@ -223,10 +224,11 @@ export const HERO_ULTIMATES = {
     soundType: "stratagem",
     execute: (hero, battle) => {
       battle.triggerScreenShake(16);
-      // 身周 300 码汉军将士备受激励，攻击提升 20%
-      battle.blueUnits.forEach(u => {
+      // 身周 300 码友军将士备受激励，攻击提升 20% 持续 6 秒
+      const allies = hero.team === 'blue' ? battle.blueUnits : battle.redUnits;
+      allies.forEach(u => {
         if (!u.isDead && Math.abs(u.x - hero.x) <= 300) {
-          u.atk = Math.floor(u.atk * 1.20);
+          u.applyTimedBuff?.('atkBoost', 1.20, 360);
           battle.addFloatingText("⚔️ 汉军昂扬 +20%", u.x, u.y - 40, "#38bdf8", 1.2);
         }
       });
@@ -241,19 +243,20 @@ export const HERO_ULTIMATES = {
     soundType: "stratagem",
     execute: (hero, battle) => {
       battle.triggerScreenShake(18);
-      // 身侧全军鼓舞：攻速提升 25%，移速 +20%
-      battle.blueUnits.forEach(u => {
+      // 身侧全军鼓舞：攻速提升 25%，移速 +20%，持续 6 秒
+      const allies = hero.team === 'blue' ? battle.blueUnits : battle.redUnits;
+      allies.forEach(u => {
         if (!u.isDead && Math.abs(u.x - hero.x) <= 320) {
-          u.atkCooldown = Math.max(12, Math.floor(u.atkCooldown * 0.75));
-          u.speed = u.baseSpeed * 1.2;
+          u.applyTimedBuff?.('atkSpd', 1.25, 360);
+          u.applyTimedBuff?.('haste', 1.20, 360);
           battle.addFloatingText("🔥 魏武天威 攻速+25%！", u.x, u.y - 50, "#ef4444", 1.4);
         }
       });
-      // 阵前敌军受威慑减速
+      // 阵前敌军受威慑减速 4 秒
       const targets = getFrontlineEnemies(hero, battle, 260);
       targets.forEach(e => {
         e.takeDamage(85, battle, 'skill');
-        e.speed = Math.max(0.6, e.speed * 0.75);
+        e.applyTimedBuff?.('slow', 0.75, 240);
       });
       damageCastleIfClose(hero, battle, 40);
     }
@@ -346,6 +349,7 @@ export const HERO_ULTIMATES = {
       targets.forEach(e => {
         e.takeDamage(120, battle, 'skill');
         e.vx = hero.team === 'blue' ? 7 : -7;
+        e.vy = -4;
         e.isFlying = true;
       });
       damageCastleIfClose(hero, battle, 40);
@@ -429,9 +433,11 @@ export const HERO_ULTIMATES = {
       battle.triggerInkWashSlash({ type: 'canglan', x: hero.x + 120, y: battle.groundY - 50, direction: 1, heroName: '周瑜' });
       // 阵前纵火焚烧锋线部队 (范围 280 码)
       const targets = getFrontlineEnemies(hero, battle, 280);
+      const fireBonus = 1 + (hero.team === 'blue' && battle.synergyBuffs?.fireDmgBonus ? battle.synergyBuffs.fireDmgBonus : 0);
       targets.forEach(e => {
-        e.takeDamage(125, battle, 'skill');
-        e.burnDmg = 8; // 持续微弱灼烧
+        e.takeDamage(Math.round(125 * fireBonus), battle, 'skill');
+        e.burnDmg = Math.max(e.burnDmg || 0, Math.round(12 * fireBonus));
+        e.burnTimer = Math.max(e.burnTimer || 0, 300); // 5 秒持续烈火灼烧
       });
       damageCastleIfClose(hero, battle, 50);
 
@@ -458,11 +464,13 @@ export const HERO_ULTIMATES = {
     soundType: "stratagem",
     execute: (hero, battle) => {
       battle.triggerScreenShake(15);
-      battle.blueUnits.forEach(u => {
+      const allies = hero.team === 'blue' ? battle.blueUnits : battle.redUnits;
+      allies.forEach(u => {
         if (!u.isDead && Math.abs(u.x - hero.x) <= 280) {
-          u.atkCooldown = Math.max(12, Math.floor(u.atkCooldown * 0.8));
+          u.applyTimedBuff?.('atkSpd', 1.25, 300);
           u.shield = (u.shield || 0) + 60;
-          battle.addFloatingText("🛡️ 江东奋战 攻速+20%", u.x, u.y - 40, "#38bdf8", 1.2);
+          u.shieldTimer = Math.max(u.shieldTimer || 0, 300);
+          battle.addFloatingText("🛡️ 江东奋战 攻速+25%", u.x, u.y - 40, "#38bdf8", 1.2);
         }
       });
     }
@@ -530,15 +538,15 @@ export const HERO_ULTIMATES = {
     soundType: "drum",
     execute: (hero, battle) => {
       battle.triggerScreenShake(16);
-      hero.speed = hero.baseSpeed * 1.5;
+      hero.applyTimedBuff?.('haste', 1.5, 180);
       const targets = getFrontlineEnemies(hero, battle, 240);
       targets.forEach(e => {
         e.takeDamage(125, battle, 'skill');
         e.vx = hero.team === 'blue' ? 7 : -7;
+        e.vy = -4;
         e.isFlying = true;
       });
       damageCastleIfClose(hero, battle, 45);
-      setTimeout(() => { if (hero) hero.speed = hero.baseSpeed; }, 3000);
     }
   },
 
@@ -616,9 +624,9 @@ export const HERO_ULTIMATES = {
     execute: (hero, battle) => {
       battle.triggerScreenShake(22);
       battle.triggerInkWashSlash({ type: 'lvbu', x: hero.x, y: hero.y, direction: 1, heroName: '吕布' });
-      hero.isBerserk = true;
-      hero.invulnerableTimer = 150; // 2.5 秒霸体护身 (从 5 秒合理下调)
-      hero.atk += 20; // 攻势增幅适度
+      hero.ultBerserkTimer = 240; // 4 秒无双战神状态，保留低血修罗降世被动！
+      hero.invulnerableTimer = 150; // 2.5 秒霸体护身
+      hero.applyTimedBuff?.('atkBoost', 1.25, 240);
       const targets = getFrontlineEnemies(hero, battle, 250);
       targets.forEach(e => {
         e.takeDamage(160, battle, 'skill');
@@ -658,6 +666,7 @@ export const HERO_ULTIMATES = {
       targets.forEach(e => {
         e.takeDamage(130, battle, 'skill');
         e.vx = hero.team === 'blue' ? 7 : -7;
+        e.vy = -4;
         e.isFlying = true;
       });
       damageCastleIfClose(hero, battle, 45);
@@ -745,6 +754,7 @@ export const HERO_ULTIMATES = {
       targets.forEach(e => {
         e.takeDamage(130, battle, 'skill');
         e.vx = hero.team === 'blue' ? 7 : -7;
+        e.vy = -4;
         e.isFlying = true;
       });
       damageCastleIfClose(hero, battle, 40);
@@ -762,6 +772,7 @@ export const HERO_ULTIMATES = {
       targets.forEach(e => {
         e.takeDamage(125, battle, 'skill');
         e.vx = hero.team === 'blue' ? 8 : -8;
+        e.vy = -4;
         e.isFlying = true;
       });
       damageCastleIfClose(hero, battle, 40);
@@ -796,6 +807,7 @@ export const DEFAULT_HERO_ULTIMATE = {
     targets.forEach(e => {
       e.takeDamage(120, battle, 'skill');
       e.vx = hero.team === 'blue' ? 6 : -6;
+      e.vy = -4;
       e.isFlying = true;
     });
     damageCastleIfClose(hero, battle, 40);

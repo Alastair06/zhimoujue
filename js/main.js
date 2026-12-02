@@ -415,6 +415,11 @@ class PushWarGameApp {
     this.battle = new BattleWorld(this.canvas);
     this.story = new StoryManager();
     this._battleTimers = [];
+    this.battleSpeed = 1;
+    this.isBattlePaused = false;
+    this._tickAccumulator = 0;
+    this._lastFrameTime = 0;
+    this._hudVals = {};
 
     // 战前铜钱军策投资状态
     this.prebattleInvest = {
@@ -555,8 +560,8 @@ class PushWarGameApp {
       }, 800);
     }
 
-    // 启动游戏物理与渲染循环
-    this.loop();
+    // 启动游戏定步长物理与渲染循环
+    requestAnimationFrame((ts) => this.loop(ts));
   }
 
   getFactionChapters(faction = this.currentFaction) {
@@ -1584,7 +1589,7 @@ class PushWarGameApp {
         enemyGoldRate: 12,
         enemyName: "诸侯联军",
         enemyTitle: "第 1 波狂潮",
-        allowedGeneralCards: Object.keys(HERO_META),
+        allowedGeneralCards: [...Object.keys(HERO_META), 'meirenji', 'zhuge_ult', 'jinchan', 'caochuan', 'shengdong', 'paizhuan', 'yiyidailao', 'qinzei', 'chenhuo', 'mantian'],
         objective: { type: 'endless', label: '铜雀演武', desc: '抵御无穷敌潮，守卫要塞！' }
       };
     } else {
@@ -1650,6 +1655,14 @@ class PushWarGameApp {
     this.enemyBombTimer = 0;
     this.aimMouseX = null;
     this.pendingRankPromotion = null;
+    this.isBattlePaused = false;
+    this._tickAccumulator = 0;
+    this._lastFrameTime = 0;
+    this._hudVals = {};
+    const pauseTextEl = document.getElementById("btn-pause-text");
+    if (pauseTextEl) pauseTextEl.textContent = "⏸️";
+    const speedTextEl = document.getElementById("btn-speed-text");
+    if (speedTextEl) speedTextEl.textContent = `${this.battleSpeed || 1}x`;
     this.aiHeroSpawned = false;
     this.aiUnitsSpawnedCount = 0;
     this.playerSpawnHistory = [];
@@ -1669,6 +1682,9 @@ class PushWarGameApp {
     const synergyBuffs = aggregateSynergyBuffs(activeSynergies);
     if (this.battle && this.battle.setSynergies) {
       this.battle.setSynergies(activeSynergies, synergyBuffs, this);
+    }
+    if (!isPvP && synergyBuffs && synergyBuffs.enemyInitialDelaySeconds > 0) {
+      this.enemySpawnCooldownTimer = Math.round(synergyBuffs.enemyInitialDelaySeconds * 60);
     }
 
     // 注入武庙官阶全军攻击与护甲属性加成
@@ -2051,7 +2067,7 @@ class PushWarGameApp {
     document.getElementById("btn-bgm-toggle")?.addEventListener("click", () => {
       const playing = sound.toggleBgm();
       const textEl = document.getElementById("btn-bgm-text");
-      if (textEl) textEl.textContent = playing ? "🎵 战歌: 开" : "🔇 战歌: 关";
+      if (textEl) textEl.textContent = playing ? "🎵 开" : "🔇 关";
     });
 
     // 战场快捷按键操控 (单人模式 1~7，双人模式 P1: 1~4/Q/W, P2: 7~0/O/P/小键盘)
@@ -2154,6 +2170,22 @@ class PushWarGameApp {
 
     document.getElementById("btn-menu-sound")?.addEventListener("click", toggleAllAudio);
     document.getElementById("btn-sound-toggle")?.addEventListener("click", toggleAllAudio);
+
+    document.getElementById("btn-battle-pause")?.addEventListener("click", () => {
+      if (this.gameState !== "battling") return;
+      this.isBattlePaused = !this.isBattlePaused;
+      this._tickAccumulator = 0;
+      const pauseTextEl = document.getElementById("btn-pause-text");
+      if (pauseTextEl) pauseTextEl.textContent = this.isBattlePaused ? "▶️" : "⏸️";
+      sound.playCoin();
+    });
+
+    document.getElementById("btn-battle-speed")?.addEventListener("click", () => {
+      this.battleSpeed = this.battleSpeed === 1 ? 2 : 1;
+      const speedTextEl = document.getElementById("btn-speed-text");
+      if (speedTextEl) speedTextEl.textContent = `${this.battleSpeed}x`;
+      sound.playCoin();
+    });
 
     // 各页面返回按钮
     document.getElementById("btn-map-back")?.addEventListener("click", () => this.switchView("title"));
@@ -3739,29 +3771,57 @@ class PushWarGameApp {
     }
   }
 
-  // 主循环
-  loop() {
+  // 单步 60Hz 固定时间步长仿真推进（帧率无关）
+  stepBattleTick() {
+    if (this.gameState !== "battling" || this.isBattlePaused) return;
+    this.goldTimer++;
+    if (this.goldTimer % 60 === 0) {
+      let extraEquipGold = 0;
+      if (this.battle && this.battle.blueUnits) {
+        const hasTuntian = this.battle.blueUnits.some(
+          u => !u.isDead && u.equipSkills && u.equipSkills.some(s => s.id === 'tuntian_zhu')
+        );
+        if (hasTuntian) extraEquipGold += 3;
+      }
+      this.gold += this.goldRate + extraEquipGold;
+      this.enemyGold += this.enemyGoldRate;
+
+      // 每秒递减计谋 CD
+      Object.keys(this.stratagemCD).forEach(k => {
+        if (this.stratagemCD[k] > 0) this.stratagemCD[k]--;
+      });
+    }
+
+    if (!this.isPvPMode) {
+      this.updateEnemyAI();
+    }
+    this.battle.update();
+
+    if (this.battle.isGameOver) {
+      this.handleGameOver();
+    }
+  }
+
+  // 主循环（固定步长 dt 累加器：兼容 60Hz / 120Hz / 144Hz 屏幕及 1x/2x 倍速）
+  loop(timestamp = 0) {
     try {
-      if (this.gameState === "battling") {
-        this.goldTimer++;
-        if (this.goldTimer % 60 === 0) {
-          this.gold += this.goldRate;
-          this.enemyGold += this.enemyGoldRate;
+      const now = timestamp || performance.now();
+      if (!this._lastFrameTime) this._lastFrameTime = now;
+      const rawDt = Math.min(0.1, Math.max(0, (now - this._lastFrameTime) / 1000));
+      this._lastFrameTime = now;
 
-          // 每秒递减计谋 CD
-          Object.keys(this.stratagemCD).forEach(k => {
-            if (this.stratagemCD[k] > 0) this.stratagemCD[k]--;
-          });
+      if (this.gameState === "battling" && !this.isBattlePaused) {
+        const FIXED_DT = 1 / 60;
+        this._tickAccumulator += rawDt * (this.battleSpeed || 1);
+        let steps = 0;
+        while (this._tickAccumulator >= FIXED_DT && steps < 6) {
+          this.stepBattleTick();
+          this._tickAccumulator -= FIXED_DT;
+          steps++;
+          if (this.gameState !== "battling") break;
         }
-
-        if (!this.isPvPMode) {
-          this.updateEnemyAI();
-        }
-        this.battle.update();
-
-        if (this.battle.isGameOver) {
-          this.handleGameOver();
-        }
+      } else {
+        this._tickAccumulator = 0;
       }
 
       if (this.currentView === "battle") {
@@ -3772,31 +3832,50 @@ class PushWarGameApp {
       console.error("Game loop error:", e);
     }
 
-    requestAnimationFrame(() => this.loop());
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  _getHudEl(id) {
+    if (!this._hudEls) this._hudEls = {};
+    let el = this._hudEls[id];
+    if (!el || !el.isConnected) {
+      el = document.getElementById(id);
+      if (el) this._hudEls[id] = el;
+    }
+    return el;
+  }
+
+  _setHudText(id, val) {
+    if (!this._hudVals) this._hudVals = {};
+    if (this._hudVals[id] === val) return;
+    const el = this._getHudEl(id);
+    if (el) {
+      el.textContent = val;
+      this._hudVals[id] = val;
+    }
   }
 
   syncHUD() {
-    const goldDisp = document.getElementById("gold-display");
-    if (goldDisp) goldDisp.textContent = this.gold;
-
-    const goldRate = document.getElementById("gold-rate-text");
-    if (goldRate) goldRate.textContent = "(+" + this.goldRate + "/秒)";
-
-    const enemyGoldDisp = document.getElementById("enemy-gold-display");
-    if (enemyGoldDisp) enemyGoldDisp.textContent = this.enemyGold;
-
-    const enemyGoldRate = document.getElementById("enemy-gold-rate-text");
-    if (enemyGoldRate) enemyGoldRate.textContent = "(+" + this.enemyGoldRate + "/秒)";
+    this._setHudText("gold-display", String(this.gold));
+    this._setHudText("gold-rate-text", `( +${this.goldRate}/秒 )`.replace('( +', '(+').replace(' )', ')'));
+    this._setHudText("enemy-gold-display", String(this.enemyGold));
+    this._setHudText("enemy-gold-rate-text", `(+${this.enemyGoldRate}/秒)`);
 
     if (this.battle.blueCastle && this.battle.redCastle) {
-      const blueRatio = Math.max(0, this.battle.blueCastle.hp / this.battle.blueCastle.maxHp) * 100;
-      const redRatio = Math.max(0, this.battle.redCastle.hp / this.battle.redCastle.maxHp) * 100;
+      if (!this._hudVals) this._hudVals = {};
+      const blueRatio = (Math.max(0, this.battle.blueCastle.hp / this.battle.blueCastle.maxHp) * 100).toFixed(2) + "%";
+      const redRatio = (Math.max(0, this.battle.redCastle.hp / this.battle.redCastle.maxHp) * 100).toFixed(2) + "%";
 
-      const blueBar = document.getElementById("blue-castle-hp");
-      if (blueBar) blueBar.style.width = blueRatio + "%";
-
-      const redBar = document.getElementById("red-castle-hp");
-      if (redBar) redBar.style.width = redRatio + "%";
+      if (this._hudVals._blueBarW !== blueRatio) {
+        const blueBar = this._getHudEl("blue-castle-hp");
+        if (blueBar) blueBar.style.width = blueRatio;
+        this._hudVals._blueBarW = blueRatio;
+      }
+      if (this._hudVals._redBarW !== redRatio) {
+        const redBar = this._getHudEl("red-castle-hp");
+        if (redBar) redBar.style.width = redRatio;
+        this._hudVals._redBarW = redRatio;
+      }
     }
 
     if (this.isPvPMode) {
@@ -3817,22 +3896,24 @@ class PushWarGameApp {
       ];
 
       pvpCardConfigs.forEach(item => {
-        const btn = document.getElementById(item.id);
+        const btn = this._getHudEl(item.id);
         if (!btn) return;
         const curGold = item.team === "blue" ? this.gold : this.enemyGold;
         let canSpawn = (this.gameState === "battling") && (curGold >= item.cost);
         if (item.hero && this.battle.isHeroAlive(item.hero, item.team)) {
           canSpawn = false;
         }
-        btn.disabled = !canSpawn;
+        const dis = !canSpawn;
+        if (btn.disabled !== dis) btn.disabled = dis;
       });
       return;
     }
 
     const isBattling = this.gameState === "battling";
     const setBtn = (id, cost) => {
-      const btn = document.getElementById(id);
-      if (btn) btn.disabled = !isBattling || this.gold < cost;
+      const btn = this._getHudEl(id);
+      const dis = !isBattling || this.gold < cost;
+      if (btn && btn.disabled !== dis) btn.disabled = dis;
     };
 
     setBtn("btn-spawn-infantry", 50);
@@ -3841,32 +3922,34 @@ class PushWarGameApp {
     setBtn("btn-spawn-catapult", 160);
     setBtn("btn-throw-bomb", 90);
 
-    // 40 大名将按钮状态与“在阵中 / 绝技就绪”动态刷新（带脏值比对，防止每帧重建 innerHTML 破坏脉冲动画）
-    Object.keys(HERO_META).forEach(heroType => {
+    // 仅遍历当前编队名将卡（至多3名），结合缓存节点与脏值比对刷新状态
+    const activeHeroKeys = this.saveData?.selectedHeroes || ["liubei", "guanyu", "zhangfei"];
+    activeHeroKeys.forEach(heroType => {
       const meta = HERO_META[heroType];
-      const btn = document.getElementById(meta.btnId);
+      if (!meta) return;
+      const btn = this._getHudEl(meta.btnId);
       if (!btn || btn.style.display === "none") return;
       const isFactionMatch = (this.currentFaction && HERO_CAMP_MAP[heroType] === this.currentFaction);
       const actualCost = isFactionMatch ? Math.max(50, meta.cost - 15) : meta.cost;
       const isAlive = this.battle && this.battle.isHeroAlive && this.battle.isHeroAlive(heroType, "blue");
-      const overlay = document.getElementById(meta.overlayId);
+      const overlay = this._getHudEl(meta.overlayId);
 
       if (isAlive) {
         const heroUnit = this.battle.blueUnits.find(u => !u.isDead && (u.type === heroType || u.type.startsWith(heroType)));
         const canUlt = heroUnit && heroUnit.canCastUltimate();
         if (canUlt) {
-          btn.disabled = false;
-          btn.classList.add("ultimate-ready");
-          btn.classList.remove("hero-deployed");
+          if (btn.disabled) btn.disabled = false;
+          if (!btn.classList.contains("ultimate-ready")) btn.classList.add("ultimate-ready");
+          if (btn.classList.contains("hero-deployed")) btn.classList.remove("hero-deployed");
           if (overlay && overlay.dataset.hudState !== "ready") {
             overlay.dataset.hudState = "ready";
             overlay.classList.add("active");
             overlay.innerHTML = `<span class="hero-deployed-badge ult-ready-badge">🔥 绝技就绪</span><span class="hero-deployed-text ult-ready-text">点击释放！</span>`;
           }
         } else {
-          btn.disabled = true;
-          btn.classList.remove("ultimate-ready");
-          btn.classList.add("hero-deployed");
+          if (!btn.disabled) btn.disabled = true;
+          if (btn.classList.contains("ultimate-ready")) btn.classList.remove("ultimate-ready");
+          if (!btn.classList.contains("hero-deployed")) btn.classList.add("hero-deployed");
           if (overlay) {
             if (heroUnit && heroUnit.ultimateCooldown > 0) {
               const cdSec = Math.ceil(heroUnit.ultimateCooldown / 60);
@@ -3888,50 +3971,61 @@ class PushWarGameApp {
           }
         }
       } else {
-        btn.classList.remove("hero-deployed");
-        btn.classList.remove("ultimate-ready");
+        if (btn.classList.contains("hero-deployed")) btn.classList.remove("hero-deployed");
+        if (btn.classList.contains("ultimate-ready")) btn.classList.remove("ultimate-ready");
         if (overlay && overlay.dataset.hudState !== "idle") {
           overlay.dataset.hudState = "idle";
           overlay.classList.remove("active");
           overlay.innerHTML = `<span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span>`;
         }
-        btn.disabled = !isBattling || this.gold < actualCost;
+        const dis = !isBattling || this.gold < actualCost;
+        if (btn.disabled !== dis) btn.disabled = dis;
       }
     });
 
-    // 战役目标悬浮状态实时同步
+    // 战役目标悬浮状态实时同步（脏值比对）
     if (this.battle && this.battle.objective) {
-      const objStatus = document.getElementById("hud-obj-status");
+      const objStatus = this._getHudEl("hud-obj-status");
       if (objStatus) {
+        let nextText = "";
+        let nextColor = "";
         if (this.battle.objective.type === 'endless') {
-          objStatus.textContent = `🌊 坚守波次: ${this.endlessWave || 1}`;
-          objStatus.style.color = '#f59e0b';
+          nextText = `🌊 坚守波次: ${this.endlessWave || 1}`;
+          nextColor = '#f59e0b';
         } else if (this.battle.objective.type === 'defend_time') {
           const sec = Math.max(0, Math.ceil(this.battle.defendFramesLeft / 60));
-          objStatus.textContent = `⏱️ 坚守: ${sec}s`;
-          objStatus.style.color = sec <= 10 ? '#ef4444' : '#22c55e';
+          nextText = `⏱️ 坚守: ${sec}s`;
+          nextColor = sec <= 10 ? '#ef4444' : '#22c55e';
         } else if (this.battle.objective.type === 'assassinate_boss') {
           if (this.battle.targetBossUnit) {
             if (this.battle.targetBossUnit.isDead) {
-              objStatus.textContent = `🎯 敌帅已诛！`;
-              objStatus.style.color = '#22c55e';
+              nextText = `🎯 敌帅已诛！`;
+              nextColor = '#22c55e';
             } else {
-              objStatus.textContent = `⚔️ 敌帅: ${this.battle.targetBossUnit.hp}/${this.battle.targetBossUnit.maxHp}`;
-              objStatus.style.color = '#ef4444';
+              nextText = `⚔️ 敌帅: ${this.battle.targetBossUnit.hp}/${this.battle.targetBossUnit.maxHp}`;
+              nextColor = '#ef4444';
             }
           } else {
-            objStatus.textContent = `⚔️ 待帅出阵`;
-            objStatus.style.color = '#f59e0b';
+            nextText = `⚔️ 待帅出阵`;
+            nextColor = '#f59e0b';
           }
         } else {
           const rHp = Math.floor(this.battle.redCastle ? this.battle.redCastle.hp : 0);
-          objStatus.textContent = `🏰 要塞: ${rHp}`;
-          objStatus.style.color = '#38bdf8';
+          nextText = `🏰 要塞: ${rHp}`;
+          nextColor = '#38bdf8';
+        }
+        if (this._hudVals._objText !== nextText) {
+          objStatus.textContent = nextText;
+          this._hudVals._objText = nextText;
+        }
+        if (this._hudVals._objColor !== nextColor) {
+          objStatus.style.color = nextColor;
+          this._hudVals._objColor = nextColor;
         }
       }
     }
 
-    // 10 大三十六计锦囊状态与 CD 倒计时遮罩刷新
+    // 10 大三十六计锦囊状态与 CD 倒计时遮罩刷新（按需读取）
     const stratBtnMap = {
       meirenji: "btn-cast-meirenji",
       zhuge_ult: "btn-cast-zhuge-ult",
@@ -3947,25 +4041,29 @@ class PushWarGameApp {
 
     Object.keys(stratBtnMap).forEach(key => {
       const btnId = stratBtnMap[key];
-      const btn = document.getElementById(btnId);
-      const overlay = document.getElementById(`cd-${key}`);
+      const btn = this._getHudEl(btnId);
+      if (!btn || btn.style.display === "none") return;
+      const overlay = this._getHudEl(`cd-${key}`);
       const cd = this.stratagemCD[key] || 0;
       const cost = this.stratagemCost[key] || 100;
 
       if (overlay) {
-        const textEl = overlay.querySelector(".cd-text");
-        if (cd > 0) {
-          overlay.classList.add("active");
-          if (textEl) textEl.textContent = cd + "s";
-        } else {
-          overlay.classList.remove("active");
-          if (textEl) textEl.textContent = "";
+        const textEl = overlay._cdTextEl || (overlay._cdTextEl = overlay.querySelector(".cd-text"));
+        const cdKey = String(cd);
+        if (overlay.dataset.lastCd !== cdKey) {
+          overlay.dataset.lastCd = cdKey;
+          if (cd > 0) {
+            overlay.classList.add("active");
+            if (textEl) textEl.textContent = cd + "s";
+          } else {
+            overlay.classList.remove("active");
+            if (textEl) textEl.textContent = "";
+          }
         }
       }
 
-      if (btn) {
-        btn.disabled = !isBattling || this.gold < cost || cd > 0;
-      }
+      const dis = !isBattling || this.gold < cost || cd > 0;
+      if (btn.disabled !== dis) btn.disabled = dis;
     });
   }
 

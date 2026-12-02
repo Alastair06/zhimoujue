@@ -237,7 +237,7 @@ export const WEI_CHAPTERS = [
     enemyGoldRate: 17,
     rewardSilver: 400,
     rewardGoldIngot: 45,
-    allowedGeneralCards: ["caocao", "guojia", "xuchu", "zhangliao"],
+    allowedGeneralCards: ["caocao", "guojia", "xuchu", "zhangliao", "chenhuo", "shengdong"],
     briefing: {
       enemyType: "河北甲士大军、大黄弩连射阵、袁绍中军",
       strategyTip: "袁绍兵力数倍于我！派遣精锐骑兵突袭其粮道，利用投石巨车压制其箭楼，决胜一击！",
@@ -303,7 +303,7 @@ export const WEI_CHAPTERS = [
     enemyGoldRate: 18,
     rewardSilver: 460,
     rewardGoldIngot: 50,
-    allowedGeneralCards: ["zhangliao", "caoren", "xuchu", "xiahoudun"],
+    allowedGeneralCards: ["zhangliao", "caoren", "xuchu", "xiahoudun", "shengdong", "qinzei"],
     briefing: {
       enemyType: "东吴水陆大军、江东解烦卫、孙权中军",
       strategyTip: "敌众我寡，须先挫其锐！张辽突阵直冲敌主帅，速战速决！",
@@ -507,7 +507,7 @@ export const WU_CHAPTERS = [
     enemyGoldRate: 17,
     rewardSilver: 420,
     rewardGoldIngot: 45,
-    allowedGeneralCards: ["zhouyu", "huanggai", "taishici", "sunquan"],
+    allowedGeneralCards: ["zhouyu", "huanggai", "taishici", "sunquan", "zhuge_ult", "caochuan", "chenhuo"],
     briefing: {
       enemyType: "中原重甲骑兵、虎豹骑、连环水战船、魏武曹操",
       strategyTip: "敌军势大且连锁结船！黄盖施苦肉火攻之策，周瑜引东南狂风，烈火焚尽万重敌！",
@@ -606,7 +606,7 @@ export const WU_CHAPTERS = [
     enemyGoldRate: 19,
     rewardSilver: 480,
     rewardGoldIngot: 50,
-    allowedGeneralCards: ["lvmeng", "luxun", "zhoutai", "sunquan"],
+    allowedGeneralCards: ["lvmeng", "luxun", "zhoutai", "sunquan", "mantian", "qinzei"],
     briefing: {
       enemyType: "荆襄精锐校刀手、赤兔突骑、武圣关羽",
       strategyTip: "武圣关羽青龙刀斩击无双！吕蒙以计策伏击其粮道，陆逊书生妙算弱化其狂暴反击！",
@@ -841,7 +841,7 @@ export const QUN_CHAPTERS = [
     enemyGoldRate: 17,
     rewardSilver: 420,
     rewardGoldIngot: 45,
-    allowedGeneralCards: ["zhangren", "jiling", "wenchou", "yanliang"],
+    allowedGeneralCards: ["zhangren", "jiling", "wenchou", "yanliang", "qinzei", "shengdong"],
     briefing: {
       enemyType: "入川蜀军、白马先锋骑、凤雏庞统",
       strategyTip: "狭路相逢伏弩克敌！张任依托落凤坡险要地形，强弩万发封死道路，专射敌主帅！",
@@ -872,7 +872,7 @@ export const QUN_CHAPTERS = [
     enemyGoldRate: 18,
     rewardSilver: 460,
     rewardGoldIngot: 50,
-    allowedGeneralCards: ["lvbu", "diaochan", "zhangren", "zhangjiao"],
+    allowedGeneralCards: ["lvbu", "diaochan", "zhangren", "zhangjiao", "jinchan", "chenhuo"],
     briefing: {
       enemyType: "中原合围重甲军、投石水攻连营、曹操亲卫",
       strategyTip: "水淹下邳孤立无援！吕布背水一战爆发狂暴战神之力，赤兔马疾驰斩将夺旗！",

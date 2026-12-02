@@ -538,9 +538,37 @@ export function aggregateSynergyBuffs(activeSynergies = []) {
     killMoraleGain: 0,
     heroCooldownReduction: 0,
     firstChargeKnockback: 0,
+    knockbackStunDuration: 0,
     reflectDamageRatio: 0,
     heroLifestealBonus: 0,
     damageShareRatio: 0,
+    // 补全此前被丢弃的大/小羁绊与共鸣属性
+    bodyguardPhysDef: 0,
+    bodyguardEnrageAtkSpd: 0,
+    archerRangeMult: 0,
+    armorShredRatio: 0,
+    lvbuArmorPierceBonus: 0,
+    dongzhuoHpMult: 0,
+    openingArcherRangeBonus: 0,
+    openingShieldDuration: 0,
+    zhugeCooldownReduction: 0,
+    auraArmorBonus: 0,
+    jiangweiSkillRangeMult: 0,
+    huanggaiSiegeBonus: 0,
+    huanggaiDeathFireDuration: 0,
+    ganningCritBonus: 0,
+    taishiciAtkSpdBonus: 0,
+    killHealRatio: 0,
+    enemyInitialDelaySeconds: 0,
+    guojiaPhysDamageReduction: 0,
+    breakthroughSpeedBonus: 0,
+    crossSkillDmgBonus: 0,
+    controlDurationReduction: 0,
+    menghuoMagicDef: 0,
+    elephantLightning: false,
+    siegeDefenseBonus: 0,
+    cavalryChargeDmgBonus: 0,
+    lowHpTriggerHpRatio: 0.30,
     initialShields: [], // Array of { heroId, shield, duration }
     specialFlags: {}
   };
@@ -562,9 +590,37 @@ export function aggregateSynergyBuffs(activeSynergies = []) {
     if (b.killMoraleGain) buffs.killMoraleGain += b.killMoraleGain;
     if (b.heroCooldownReduction) buffs.heroCooldownReduction += b.heroCooldownReduction;
     if (b.firstChargeKnockback) buffs.firstChargeKnockback += b.firstChargeKnockback;
+    if (b.knockbackStunDuration) buffs.knockbackStunDuration = Math.max(buffs.knockbackStunDuration, b.knockbackStunDuration);
     if (b.reflectDamageRatio) buffs.reflectDamageRatio += b.reflectDamageRatio;
     if (b.heroLifestealBonus) buffs.heroLifestealBonus += b.heroLifestealBonus;
     if (b.damageShareRatio) buffs.damageShareRatio += b.damageShareRatio;
+
+    if (b.bodyguardPhysDef) buffs.bodyguardPhysDef += b.bodyguardPhysDef;
+    if (b.bodyguardEnrageAtkSpd) buffs.bodyguardEnrageAtkSpd += b.bodyguardEnrageAtkSpd;
+    if (b.archerRangeMult) buffs.archerRangeMult += b.archerRangeMult;
+    if (b.armorShredRatio) buffs.armorShredRatio += b.armorShredRatio;
+    if (b.lvbuArmorPierceBonus) buffs.lvbuArmorPierceBonus += b.lvbuArmorPierceBonus;
+    if (b.dongzhuoHpMult) buffs.dongzhuoHpMult += b.dongzhuoHpMult;
+    if (b.openingArcherRangeBonus) buffs.openingArcherRangeBonus += b.openingArcherRangeBonus;
+    if (b.openingShieldDuration) buffs.openingShieldDuration = Math.max(buffs.openingShieldDuration, b.openingShieldDuration);
+    if (b.zhugeCooldownReduction) buffs.zhugeCooldownReduction += b.zhugeCooldownReduction;
+    if (b.auraArmorBonus) buffs.auraArmorBonus += b.auraArmorBonus;
+    if (b.jiangweiSkillRangeMult) buffs.jiangweiSkillRangeMult += b.jiangweiSkillRangeMult;
+    if (b.huanggaiSiegeBonus) buffs.huanggaiSiegeBonus += b.huanggaiSiegeBonus;
+    if (b.huanggaiDeathFireDuration) buffs.huanggaiDeathFireDuration = Math.max(buffs.huanggaiDeathFireDuration, b.huanggaiDeathFireDuration);
+    if (b.ganningCritBonus) buffs.ganningCritBonus += b.ganningCritBonus;
+    if (b.taishiciAtkSpdBonus) buffs.taishiciAtkSpdBonus += b.taishiciAtkSpdBonus;
+    if (b.killHealRatio) buffs.killHealRatio += b.killHealRatio;
+    if (b.enemyInitialDelaySeconds) buffs.enemyInitialDelaySeconds += b.enemyInitialDelaySeconds;
+    if (b.guojiaPhysDamageReduction) buffs.guojiaPhysDamageReduction += b.guojiaPhysDamageReduction;
+    if (b.breakthroughSpeedBonus) buffs.breakthroughSpeedBonus += b.breakthroughSpeedBonus;
+    if (b.crossSkillDmgBonus) buffs.crossSkillDmgBonus += b.crossSkillDmgBonus;
+    if (b.controlDurationReduction) buffs.controlDurationReduction += b.controlDurationReduction;
+    if (b.menghuoMagicDef) buffs.menghuoMagicDef += b.menghuoMagicDef;
+    if (b.elephantLightning) buffs.elephantLightning = true;
+    if (b.siegeDefenseBonus) buffs.siegeDefenseBonus += b.siegeDefenseBonus;
+    if (b.cavalryChargeDmgBonus) buffs.cavalryChargeDmgBonus += b.cavalryChargeDmgBonus;
+    if (b.lowHpTriggerHpRatio) buffs.lowHpTriggerHpRatio = b.lowHpTriggerHpRatio;
 
     // 护盾类特殊机制
     if (b.initialHeroShield) {
