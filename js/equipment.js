@@ -11,7 +11,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "legendary",
     icon: "🔱",
-    image: "assets/equipment/fangtian_huaji.png",
+    image: "assets/equipment/fangtian_huaji.webp",
     exclusiveHero: "lvbu",
     exclusiveHeroName: "战神吕布专属",
     sourceBoss: "lvbu",
@@ -32,7 +32,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "legendary",
     icon: "🐉",
-    image: "assets/equipment/qinglong_dao.png",
+    image: "assets/equipment/qinglong_dao.webp",
     exclusiveHero: "guanyu",
     exclusiveHeroName: "武圣关羽专属",
     sourceBoss: "guanyu",
@@ -53,7 +53,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "epic",
     icon: "🐍",
-    image: "assets/equipment/zhangba_shemao.png",
+    image: "assets/equipment/zhangba_shemao.webp",
     exclusiveHero: "zhangfei",
     exclusiveHeroName: "万人敌张飞专属",
     sourceBoss: "zhangfei",
@@ -74,7 +74,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "epic",
     icon: "⚡",
-    image: "assets/equipment/longdan_qiang.png",
+    image: "assets/equipment/longdan_qiang.webp",
     exclusiveHero: "zhaoyun",
     exclusiveHeroName: "大将赵云专属",
     sourceBoss: "zhaoyun",
@@ -95,7 +95,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "epic",
     icon: "⚔️",
-    image: "assets/equipment/shuanggu_jian.png",
+    image: "assets/equipment/shuanggu_jian.webp",
     exclusiveHero: "liubei",
     exclusiveHeroName: "主公刘备专属",
     sourceBoss: "liubei",
@@ -116,7 +116,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "epic",
     icon: "🏹",
-    image: "assets/equipment/baodiao_gong.png",
+    image: "assets/equipment/baodiao_gong.webp",
     exclusiveHero: "huangzhong",
     exclusiveHeroName: "老将黄忠专属",
     sourceBoss: "huangzhong",
@@ -137,7 +137,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "legendary",
     icon: "🔱",
-    image: "assets/equipment/zhanjin_qiang.png",
+    image: "assets/equipment/zhanjin_qiang.webp",
     exclusiveHero: "machao",
     exclusiveHeroName: "锦马超专属",
     sourceBoss: "machao",
@@ -158,7 +158,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "legendary",
     icon: "🗡️",
-    image: "assets/equipment/yitian_jian.png",
+    image: "assets/equipment/yitian_jian.webp",
     exclusiveHero: null,
     exclusiveHeroName: "曹操随身 / 全员通用",
     sourceBoss: "caocao",
@@ -179,7 +179,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "weapon",
     quality: "common",
     icon: "🗡️",
-    image: "assets/equipment/jingtiejian.png",
+    image: "assets/equipment/jingtiejian.webp",
     exclusiveHero: null,
     exclusiveHeroName: "全员通用",
     sourceBoss: null,
@@ -202,7 +202,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "armor",
     quality: "legendary",
     icon: "🦺",
-    image: "assets/equipment/shoumian_kai.png",
+    image: "assets/equipment/shoumian_kai.webp",
     exclusiveHero: "lvbu",
     exclusiveHeroName: "战神吕布专属",
     sourceBoss: "lvbu",
@@ -223,7 +223,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "armor",
     quality: "epic",
     icon: "🛡️",
-    image: "assets/equipment/tiebi_kai.png",
+    image: "assets/equipment/tiebi_kai.webp",
     exclusiveHero: "caoren",
     exclusiveHeroName: "曹仁 / 坚盾专属",
     sourceBoss: "caoren",
@@ -244,7 +244,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "armor",
     quality: "common",
     icon: "🥋",
-    image: "assets/equipment/mingguang_kai.png",
+    image: "assets/equipment/mingguang_kai.webp",
     exclusiveHero: null,
     exclusiveHeroName: "全员通用",
     sourceBoss: null,
@@ -267,7 +267,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "mount",
     quality: "legendary",
     icon: "🐎",
-    image: "assets/equipment/chitu_ma.png",
+    image: "assets/equipment/chitu_ma.webp",
     exclusiveHero: "lvbu",
     exclusiveHeroName: "战神吕布 / 关羽专属",
     sourceBoss: "lvbu",
@@ -288,7 +288,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "mount",
     quality: "epic",
     icon: "🦄",
-    image: "assets/equipment/dilu_ma.png",
+    image: "assets/equipment/dilu_ma.webp",
     exclusiveHero: "liubei",
     exclusiveHeroName: "主公刘备专属",
     sourceBoss: "liubei",
@@ -309,7 +309,7 @@ export const EQUIPMENT_DATABASE = [
     slot: "mount",
     quality: "common",
     icon: "🐴",
-    image: "assets/equipment/huangbiao_ma.png",
+    image: "assets/equipment/huangbiao_ma.webp",
     exclusiveHero: null,
     exclusiveHeroName: "全员通用",
     sourceBoss: null,
@@ -418,7 +418,7 @@ export function generateShopStock() {
       exclusiveHero: "lvbu",
       exclusiveHeroName: "战神吕布专属",
       icon: "🔱",
-      image: "assets/equipment/fangtian_huaji.png",
+      image: "assets/equipment/fangtian_huaji.webp",
       desc: "【战神神兵】天下无双吕奉先之刃，附带破军横扫与鬼神泣！"
     },
     {
@@ -432,7 +432,7 @@ export function generateShopStock() {
       exclusiveHero: "guanyu",
       exclusiveHeroName: "武圣关羽专属",
       icon: "🐉",
-      image: "assets/equipment/qinglong_dao.png",
+      image: "assets/equipment/qinglong_dao.webp",
       desc: "【武圣神装】八十二斤青龙偃月，无视护甲且斩出直线龙芒！"
     },
     {
@@ -446,7 +446,7 @@ export function generateShopStock() {
       exclusiveHero: "zhaoyun",
       exclusiveHeroName: "大将赵云专属",
       icon: "⚡",
-      image: "assets/equipment/longdan_qiang.png",
+      image: "assets/equipment/longdan_qiang.webp",
       desc: "【常胜神枪】攻速疾风暴涨，七进七出突刺击退群敌！"
     },
     {
@@ -460,7 +460,7 @@ export function generateShopStock() {
       exclusiveHero: "zhangfei",
       exclusiveHeroName: "万人敌张飞专属",
       icon: "🐍",
-      image: "assets/equipment/zhangba_shemao.png",
+      image: "assets/equipment/zhangba_shemao.webp",
       desc: "【燕人重矛】普攻带概率眩晕，残血狂暴攻击力飙升！"
     },
     {
@@ -474,7 +474,7 @@ export function generateShopStock() {
       exclusiveHero: "huangzhong",
       exclusiveHeroName: "老将黄忠专属",
       icon: "🏹",
-      image: "assets/equipment/baodiao_gong.png",
+      image: "assets/equipment/baodiao_gong.webp",
       desc: "【百步神弓】射程 +40，暴击穿透敌军前排直轰后排！"
     },
     {
@@ -488,7 +488,7 @@ export function generateShopStock() {
       exclusiveHero: null,
       exclusiveHeroName: "全员通用",
       icon: "🗡️",
-      image: "assets/equipment/jingtiejian.png",
+      image: "assets/equipment/jingtiejian.webp",
       desc: "【平民利器】大汉标准化重矛，结实耐用对盾兵特攻！"
     },
 
@@ -504,7 +504,7 @@ export function generateShopStock() {
       exclusiveHero: "lvbu",
       exclusiveHeroName: "战神吕布专属",
       icon: "🦺",
-      image: "assets/equipment/shoumian_kai.png",
+      image: "assets/equipment/shoumian_kai.webp",
       desc: "【战神重铠】巨额生命与免伤，免死一次并获无敌霸体！"
     },
     {
@@ -518,7 +518,7 @@ export function generateShopStock() {
       exclusiveHero: "caoren",
       exclusiveHeroName: "曹仁 / 坚盾专属",
       icon: "🛡️",
-      image: "assets/equipment/tiebi_kai.png",
+      image: "assets/equipment/tiebi_kai.webp",
       desc: "【反伤神甲】反弹近战重击，受击蓄力触发眩晕冲击波！"
     },
     {
@@ -532,7 +532,7 @@ export function generateShopStock() {
       exclusiveHero: null,
       exclusiveHeroName: "全员通用",
       icon: "🥋",
-      image: "assets/equipment/mingguang_kai.png",
+      image: "assets/equipment/mingguang_kai.webp",
       desc: "【军中精锐】双镜护胸，远程飞箭伤害大幅折减！"
     },
 
@@ -548,7 +548,7 @@ export function generateShopStock() {
       exclusiveHero: "lvbu",
       exclusiveHeroName: "战神吕布 / 关羽专属",
       icon: "🐎",
-      image: "assets/equipment/chitu_ma.png",
+      image: "assets/equipment/chitu_ma.webp",
       desc: "【神驹之首】人中吕布马中赤兔，开局极速冲锋带烈火！"
     },
     {
@@ -562,7 +562,7 @@ export function generateShopStock() {
       exclusiveHero: "liubei",
       exclusiveHeroName: "主公刘备专属",
       icon: "🦄",
-      image: "assets/equipment/dilu_ma.png",
+      image: "assets/equipment/dilu_ma.webp",
       desc: "【绝处逢生】大幅缩短技能冷却，濒死闪避后撤回血！"
     },
     {
@@ -576,7 +576,7 @@ export function generateShopStock() {
       exclusiveHero: null,
       exclusiveHeroName: "全员通用",
       icon: "🐴",
-      image: "assets/equipment/huangbiao_ma.png",
+      image: "assets/equipment/huangbiao_ma.webp",
       desc: "【稳健战马】脚力耐旱，增加行军突进步伐与击退抗性！"
     },
 
@@ -593,7 +593,7 @@ export function generateShopStock() {
       exclusiveHero: "lvbu",
       exclusiveHeroName: "战神吕布专属",
       icon: "🧩",
-      image: "assets/equipment/shard_weapon.png",
+      image: "assets/equipment/shard_weapon.webp",
       desc: "【画戟升星材料】用于【方天画戟】升星打造，20片可合成本体！"
     },
     {
@@ -608,7 +608,7 @@ export function generateShopStock() {
       exclusiveHero: "guanyu",
       exclusiveHeroName: "武圣关羽专属",
       icon: "🧩",
-      image: "assets/equipment/shard_weapon.png",
+      image: "assets/equipment/shard_weapon.webp",
       desc: "【青龙升星材料】用于【青龙偃月刀】升星打造，20片可合成本体！"
     },
     {
@@ -623,7 +623,7 @@ export function generateShopStock() {
       exclusiveHero: "zhaoyun",
       exclusiveHeroName: "大将赵云专属",
       icon: "🧩",
-      image: "assets/equipment/shard_weapon.png",
+      image: "assets/equipment/shard_weapon.webp",
       desc: "【龙胆升星材料】用于【亮银龙胆枪】升星打造，20片可合成本体！"
     },
     {
@@ -638,7 +638,7 @@ export function generateShopStock() {
       exclusiveHero: "lvbu",
       exclusiveHeroName: "战神吕布专属",
       icon: "🧩",
-      image: "assets/equipment/shard_armor.png",
+      image: "assets/equipment/shard_armor.webp",
       desc: "【兽面升星材料】用于【兽面吞头连环铠】升星锻造，20片可合成本体！"
     },
     {
@@ -653,7 +653,7 @@ export function generateShopStock() {
       exclusiveHero: null,
       exclusiveHeroName: "全员通用",
       icon: "🧩",
-      image: "assets/equipment/shard_armor.png",
+      image: "assets/equipment/shard_armor.webp",
       desc: "【普及防具材料】消耗铜钱即可快速批量获得明光铠升星碎片！"
     }
   ];

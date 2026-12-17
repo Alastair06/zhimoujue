@@ -27,115 +27,14 @@ import {
 } from './hero-progression.js';
 
 // 全局 40 大名将元数据表 (四大阵营各10人，支持战前编队选择至多 3 人，严格单实例上阵)
-export const HERO_META = {
-  // ================= 🟢 蜀汉 (10) =================
-  liubei: { id: "liubei", name: "主公刘备", camp: "shu", avatar: "assets/generals/liubei_128.png", btnId: "btn-spawn-liubei", overlayId: "deployed-liubei", cost: 180, job: "蜀汉先主", shout: "仁义定天下！全军随我冲锋！", color: "#16a34a" },
-  guanyu: { id: "guanyu", name: "武圣关羽", camp: "shu", avatar: "assets/generals/guanyu_128.png", btnId: "btn-spawn-guanyu", overlayId: "deployed-guanyu", cost: 210, job: "五虎上将", shout: "青龙偃月，看关某取敌将首级！", color: "#16a34a" },
-  zhangfei: { id: "zhangfei", name: "万人敌张飞", camp: "shu", avatar: "assets/generals/zhangfei_128.png", btnId: "btn-spawn-zhangfei", overlayId: "deployed-zhangfei", cost: 195, job: "燕人狂勇", shout: "燕人张翼德在此！谁敢与我决一死战！", color: "#b45309" },
-  zhaoyun: { id: "zhaoyun", name: "常胜赵云", camp: "shu", avatar: "assets/generals/zhaoyun_128.png", btnId: "btn-spawn-zhaoyun", overlayId: "deployed-zhaoyun", cost: 200, job: "常山赵子龙", shout: "龙枪如龙，七进七出！子龙来也！", color: "#0284c7" },
-  zhugeliang: { id: "zhugeliang", name: "卧龙诸葛亮", camp: "shu", avatar: "assets/generals/zhugeliang_128.png", btnId: "btn-spawn-zhugeliang", overlayId: "deployed-zhugeliang", cost: 220, job: "当世谋圣", shout: "草庐三分运筹帷幄，借天地造化破敌！", color: "#2563eb" },
-  pangtong: { id: "pangtong", name: "凤雏庞统", camp: "shu", avatar: "assets/generals/pangtong_128.png", btnId: "btn-spawn-pangtong", overlayId: "deployed-pangtong", cost: 190, job: "经达纬策", shout: "妙策环生，铁锁连环！破敌就在此时！", color: "#7c3aed" },
-  huangzhong: { id: "huangzhong", name: "老将黄忠", camp: "shu", avatar: "assets/generals/huangzhong_128.png", btnId: "btn-spawn-huangzhong", overlayId: "deployed-huangzhong", cost: 185, job: "宝雕穿杨", shout: "老将虽老，宝雕神弓不老！看箭！", color: "#b45309" },
-  machao: { id: "machao", name: "锦马超", camp: "shu", avatar: "assets/generals/machao_128.png", btnId: "btn-spawn-machao", overlayId: "deployed-machao", cost: 215, job: "神威天将", shout: "西凉锦马超在此！踏破敌阵！", color: "#ea580c" },
-  weiyan: { id: "weiyan", name: "狂骨魏延", camp: "shu", avatar: "assets/generals/weiyan_128.png", btnId: "btn-spawn-weiyan", overlayId: "deployed-weiyan", cost: 190, job: "嗜血狂将", shout: "义阳魏文长在此！狂骨嗜血破敌！", color: "#059669" },
-  jiangwei: { id: "jiangwei", name: "幼麟姜维", camp: "shu", avatar: "assets/generals/jiangwei_128.png", btnId: "btn-spawn-jiangwei", overlayId: "deployed-jiangwei", cost: 205, job: "天水幼麟", shout: "天水姜伯约在此！文武双全破阵！", color: "#0284c7" },
-
-  // ================= 🔵 东吴 (10) =================
-  sunquan: { id: "sunquan", name: "东吴大帝孙权", camp: "wu", avatar: "assets/generals/sunquan_128.png", btnId: "btn-spawn-sunquan", overlayId: "deployed-sunquan", cost: 200, job: "坐断东南", shout: "生子当如孙仲谋！江东将士随孤破敌！", color: "#0284c7" },
-  sunce: { id: "sunce", name: "小霸王孙策", camp: "wu", avatar: "assets/generals/sunce_128.png", btnId: "btn-spawn-sunce", overlayId: "deployed-sunce", cost: 220, job: "勇冠三军", shout: "江东小霸王在此！霸王枪出，所向披靡！", color: "#0284c7" },
-  zhouyu: { id: "zhouyu", name: "美周郎周瑜", camp: "wu", avatar: "assets/generals/zhouyu_128.png", btnId: "btn-spawn-zhouyu", overlayId: "deployed-zhouyu", cost: 230, job: "赤壁都督", shout: "谈笑间樯橹灰飞烟灭！东风既起，烈火燎原！", color: "#ef4444" },
-  lusu: { id: "lusu", name: "谋主鲁肃", camp: "wu", avatar: "assets/generals/lusu_128.png", btnId: "btn-spawn-lusu", overlayId: "deployed-lusu", cost: 180, job: "榻上经纬", shout: "合纵连横，保境安民！将士们坚守阵线！", color: "#0284c7" },
-  lvmeng: { id: "lvmeng", name: "虎威吕蒙", camp: "wu", avatar: "assets/generals/lvmeng_128.png", btnId: "btn-spawn-lvmeng", overlayId: "deployed-lvmeng", cost: 195, job: "白衣渡江", shout: "士别三日当刮目相待！渡江突刺，斩！", color: "#0891b2" },
-  luxun: { id: "luxun", name: "儒将陆逊", camp: "wu", avatar: "assets/generals/luxun_128.png", btnId: "btn-spawn-luxun", overlayId: "deployed-luxun", cost: 210, job: "白面都督", shout: "后发制人，火烧连营！看我妙策定江山！", color: "#f97316" },
-  ganning: { id: "ganning", name: "锦帆甘宁", camp: "wu", avatar: "assets/generals/ganning_128.png", btnId: "btn-spawn-ganning", overlayId: "deployed-ganning", cost: 205, job: "百骑游侠", shout: "锦帆甘兴霸在此！百骑劫营，取敌首级！", color: "#06b6d4" },
-  taishici: { id: "taishici", name: "太史慈", camp: "wu", avatar: "assets/generals/taishici_128.png", btnId: "btn-spawn-taishici", overlayId: "deployed-taishici", cost: 175, job: "东莱名将", shout: "大丈夫生于乱世，当带三尺之剑立不世之功！", color: "#0891b2" },
-  zhoutai: { id: "zhoutai", name: "浴血周泰", camp: "wu", avatar: "assets/generals/zhoutai_128.png", btnId: "btn-spawn-zhoutai", overlayId: "deployed-zhoutai", cost: 190, job: "舍生不屈", shout: "身被数十创犹死战！休想伤我军中半步！", color: "#b45309" },
-  huanggai: { id: "huanggai", name: "赤壁黄盖", camp: "wu", avatar: "assets/generals/huanggai_128.png", btnId: "btn-spawn-huanggai", overlayId: "deployed-huanggai", cost: 170, job: "苦肉先登", shout: "火船敢死，先登破寨！烈火听我号令！", color: "#ea580c" },
-
-  // ================= 🔴 曹魏 (10) =================
-  caocao: { id: "caocao", name: "魏武帝曹操", camp: "wei", avatar: "assets/generals/caocao_128.png", btnId: "btn-spawn-caocao", overlayId: "deployed-caocao", cost: 250, job: "乱世雄主", shout: "宁教我负天下人！倚天既出，谁与争锋！", color: "#7e22ce" },
-  simayi: { id: "simayi", name: "冢虎司马懿", camp: "wei", avatar: "assets/generals/simayi_128.png", btnId: "btn-spawn-simayi", overlayId: "deployed-simayi", cost: 240, job: "鹰视狼顾", shout: "得时无怠，天道幽微！雷霆听我号令！", color: "#475569" },
-  guojia: { id: "guojia", name: "鬼才郭嘉", camp: "wei", avatar: "assets/generals/guojia_128.png", btnId: "btn-spawn-guojia", overlayId: "deployed-guojia", cost: 205, job: "天妒奇佐", shout: "十胜十败，破敌如探囊取物！算无遗策！", color: "#9333ea" },
-  xiahoudun: { id: "xiahoudun", name: "独眼夏侯惇", camp: "wei", avatar: "assets/generals/xiahoudun_128.png", btnId: "btn-spawn-xiahoudun", overlayId: "deployed-xiahoudun", cost: 200, job: "刚烈开国", shout: "拔矢啖睛，勇不可当！夏侯元让在此！", color: "#7e22ce" },
-  xiahouyuan: { id: "xiahouyuan", name: "神速夏侯渊", camp: "wei", avatar: "assets/generals/xiahouyuan_128.png", btnId: "btn-spawn-xiahouyuan", overlayId: "deployed-xiahouyuan", cost: 195, job: "虎步关右", shout: "三日五百，六日一千！千里奔袭看箭！", color: "#a855f7" },
-  zhangliao: { id: "zhangliao", name: "名将张辽", camp: "wei", avatar: "assets/generals/zhangliao_128.png", btnId: "btn-spawn-zhangliao", overlayId: "deployed-zhangliao", cost: 215, job: "古之召虎", shout: "威震逍遥津！张文远在此，破阵突击！", color: "#6b21a8" },
-  caoren: { id: "caoren", name: "征南曹仁", camp: "wei", avatar: "assets/generals/caoren_128.png", btnId: "btn-spawn-caoren", overlayId: "deployed-caoren", cost: 190, job: "金锁铁壁", shout: "八门金锁固若金汤！休想踏过防线！", color: "#581c87" },
-  dianwei: { id: "dianwei", name: "古之恶来典韦", camp: "wei", avatar: "assets/generals/dianwei_128.png", btnId: "btn-spawn-dianwei", overlayId: "deployed-dianwei", cost: 210, job: "舍命死卫", shout: "古之恶来典韦在此！双铁戟出，谁敢上前！", color: "#831843" },
-  xuchu: { id: "xuchu", name: "虎痴许褚", camp: "wei", avatar: "assets/generals/xuchu_128.png", btnId: "btn-spawn-xuchu", overlayId: "deployed-xuchu", cost: 205, job: "虎侯破山", shout: "虎痴许褚在此！裸衣死战，巨锤撼地！", color: "#701a75" },
-  pangde: { id: "pangde", name: "白马庞德", camp: "wei", avatar: "assets/generals/pangde_128.png", btnId: "btn-spawn-pangde", overlayId: "deployed-pangde", cost: 195, job: "抬棺决死", shout: "抬梓决死，白马陷阵！决不后退半步！", color: "#6b21a8" },
-
-  // ================= 🟡 群雄 (10) =================
-  lvbu: { id: "lvbu", name: "战神吕布", camp: "qun", avatar: "assets/generals/lvbu_128.png", btnId: "btn-spawn-lvbu", overlayId: "deployed-lvbu", cost: 260, job: "天下无双", shout: "无双战神吕布出阵！方天画戟，谁敢撄锋！", color: "#dc2626" },
-  diaochan: { id: "diaochan", name: "绝世貂蝉", camp: "qun", avatar: "assets/generals/diaochan_128.png", btnId: "btn-spawn-diaochan", overlayId: "deployed-diaochan", cost: 165, job: "连环倾城", shout: "妾身薄命，愿借倾城月色化干戈！", color: "#ec4899" },
-  dongzhuo: { id: "dongzhuo", name: "西凉董卓", camp: "qun", avatar: "assets/generals/dongzhuo_128.png", btnId: "btn-spawn-dongzhuo", overlayId: "deployed-dongzhuo", cost: 220, job: "西凉魔王", shout: "顺我者昌，逆我者亡！西凉铁甲碾碎敌军！", color: "#991b1b" },
-  yuanshao: { id: "yuanshao", name: "本初袁绍", camp: "qun", avatar: "assets/generals/yuanshao_128.png", btnId: "btn-spawn-yuanshao", overlayId: "deployed-yuanshao", cost: 190, job: "河北盟主", shout: "四世三公号令天下！全军弓弩齐射！", color: "#c2410c" },
-  yanliang: { id: "yanliang", name: "名将颜良", camp: "qun", avatar: "assets/generals/yanliang_128.png", btnId: "btn-spawn-yanliang", overlayId: "deployed-yanliang", cost: 190, job: "河北先锋", shout: "河北名将颜良在此！重刀破甲斩将！", color: "#ea580c" },
-  wenchou: { id: "wenchou", name: "名将文丑", camp: "qun", avatar: "assets/generals/wenchou_128.png", btnId: "btn-spawn-wenchou", overlayId: "deployed-wenchou", cost: 190, job: "铁骑狂突", shout: "河北文丑在此！万军阵中取敌首级！", color: "#d97706" },
-  jiling: { id: "jiling", name: "上将纪灵", camp: "qun", avatar: "assets/generals/jiling_128.png", btnId: "btn-spawn-jiling", overlayId: "deployed-jiling", cost: 175, job: "淮南第一", shout: "谁敢挡我五十斤三尖两刃刀！全军冲阵！", color: "#b45309" },
-  zhangren: { id: "zhangren", name: "忠节张任", camp: "qun", avatar: "assets/generals/zhangren_128.png", btnId: "btn-spawn-zhangren", overlayId: "deployed-zhangren", cost: 185, job: "西川枪王", shout: "忠臣不事二主！伏弩齐发，绝不归降！", color: "#d97706" },
-  menghuo: { id: "menghuo", name: "蛮王孟获", camp: "qun", avatar: "assets/generals/menghuo_128.png", btnId: "btn-spawn-menghuo", overlayId: "deployed-menghuo", cost: 210, job: "南中霸主", shout: "南蛮战象冲锋！让你们尝尝蛮王神力！", color: "#15803d" },
-  zhangjiao: { id: "zhangjiao", name: "天师张角", camp: "qun", avatar: "assets/generals/zhangjiao_128.png", btnId: "btn-spawn-zhangjiao", overlayId: "deployed-zhangjiao", cost: 190, job: "大贤良师", shout: "苍天已死，黄天当立！岁在甲子，天下大吉！", color: "#eab308" }
-};
-
-// ================= 🏛️ 武庙官阶荣誉谱 (8 阶官爵天梯与全军战力加成) =================
-export const MILITARY_RANKS = [
-  { rank: 1, name: "从九品 · 义从伍长", minStars: 0, icon: "🎖️", buffDesc: "全军攻击 +0%, 护甲 +0", atkBonus: 0.00, defBonus: 0, motto: "裹粮从征，初试锋芒于行阵之间。" },
-  { rank: 2, name: "正九品 · 破贼什长", minStars: 10, icon: "🎖️", buffDesc: "全军攻击 +2%, 护甲 +1", atkBonus: 0.02, defBonus: 1, motto: "斩将搴旗，破贼立功。" },
-  { rank: 3, name: "从八品 · 别部司马", minStars: 25, icon: "🏅", buffDesc: "全军攻击 +4%, 护甲 +2", atkBonus: 0.04, defBonus: 2, motto: "引军偏师，分定诸郡。" },
-  { rank: 4, name: "正八品 · 抚军都尉", minStars: 45, icon: "🏅", buffDesc: "全军攻击 +6%, 护甲 +3", atkBonus: 0.06, defBonus: 3, motto: "抚驭士马，严明军令，绥靖戎行。" },
-  { rank: 5, name: "从七品 · 折冲校尉", minStars: 70, icon: "🎖️", buffDesc: "全军攻击 +8%, 护甲 +4", atkBonus: 0.08, defBonus: 4, motto: "折冲千里，勇冠三军。" },
-  { rank: 6, name: "正七品 · 偏将军", minStars: 95, icon: "👑", buffDesc: "全军攻击 +10%, 护甲 +5", atkBonus: 0.10, defBonus: 5, motto: "受命前驱，扫荡群凶。" },
-  { rank: 7, name: "从六品 · 镇军将军", minStars: 115, icon: "👑", buffDesc: "全军攻击 +12%, 护甲 +6", atkBonus: 0.12, defBonus: 6, motto: "受脤出征，威震疆宇，克定祸乱。" },
-  { rank: 8, name: "正一品 · 天下大将军", minStars: 128, icon: "⚔️", buffDesc: "全军攻击 +15%, 护甲 +8", atkBonus: 0.15, defBonus: 8, motto: "节制天下诸军，秉钺总戎，位极人臣！" }
-];
-
-export function getMilitaryRank(totalStars) {
-  let curRank = MILITARY_RANKS[0];
-  let nextRank = null;
-  for (let i = 0; i < MILITARY_RANKS.length; i++) {
-    if (totalStars >= MILITARY_RANKS[i].minStars) {
-      curRank = MILITARY_RANKS[i];
-      nextRank = MILITARY_RANKS[i + 1] || null;
-    } else {
-      if (!nextRank) nextRank = MILITARY_RANKS[i];
-      break;
-    }
-  }
-  const progressRatio = nextRank 
-    ? Math.min(1, Math.max(0, (totalStars - curRank.minStars) / (nextRank.minStars - curRank.minStars)))
-    : 1.0;
-  return { curRank, nextRank, progressRatio, totalStars };
-}
-
-// ================= 🎁 四大势力章节满星宝箱配置表 =================
-export const FACTION_STAR_CHESTS = {
-  shu: [
-    { id: "shu_15", stars: 15, name: "涿鹿初捷 · 犒军锦匣", copper: 1500, silver: 300, goldIngots: 30, equipReward: "tiebi_kai", shardReward: null, desc: "赐铜钱千五百、白银三百两、元宝三十铤，颁玄甲【铁壁重铠】！" },
-    { id: "shu_35", stars: 35, name: "威震华夏 · 赐爵赐印", copper: 4000, silver: 800, goldIngots: 80, equipReward: null, shardReward: { equipId: "qinglong_dao", name: "青龙偃月刀", count: 8 }, desc: "赐铜钱四千、白银八百两、元宝八十铤，拔赐【青龙偃月刀】残卷x8！" },
-    { id: "shu_50", stars: 50, name: "汉中称王 · 御赐王库金匮", copper: 10000, silver: 2000, goldIngots: 200, equipReward: "yitian_jian", shardReward: null, desc: "赐铜钱万贯、白银两千两、元宝两百铤，特赐绝世神兵【倚天剑】！" }
-  ],
-  wei: [
-    { id: "wei_8", stars: 8, name: "陈留义兵 · 奉檄颁赏", copper: 1200, silver: 250, goldIngots: 25, equipReward: "jingtiejian", shardReward: null, desc: "赐铜钱千二百、白银二百五十两、元宝二十五铤，赐配【精铁剑】！" },
-    { id: "wei_18", stars: 18, name: "官渡定鼎 · 孟德犒功匣", copper: 3500, silver: 700, goldIngots: 70, equipReward: null, shardReward: { equipId: "fangtian_huaji", name: "方天画戟", count: 8 }, desc: "赐铜钱三千五百、白银七百两、元宝七十铤，授【方天画戟】残印x8！" },
-    { id: "wei_25", stars: 25, name: "九锡魏王 · 封疆重器", copper: 8000, silver: 1600, goldIngots: 160, equipReward: "chitu_ma", shardReward: null, desc: "赐铜钱八千、白银千六百两、元宝百六十铤，御赐名驹【赤兔神驹】！" }
-  ],
-  wu: [
-    { id: "wu_8", stars: 8, name: "经略江东 · 拔萃策勋匣", copper: 1200, silver: 250, goldIngots: 25, equipReward: "baodiao_gong", shardReward: null, desc: "赐铜钱千二百、白银二百五十两、元宝二十五铤，颁神弓【宝雕金弓】！" },
-    { id: "wu_18", stars: 18, name: "赤壁风云 · 都督犒军匣", copper: 3500, silver: 700, goldIngots: 70, equipReward: null, shardReward: { equipId: "shoumian_kai", name: "兽面吞云铠", count: 8 }, desc: "赐铜钱三千五百、白银七百两、元宝七十铤，赏【兽面吞云铠】秘卷x8！" },
-    { id: "wu_25", stars: 25, name: "鼎立江东 · 至尊御赐金匮", copper: 8000, silver: 1600, goldIngots: 160, equipReward: "yitian_jian", shardReward: null, desc: "赐铜钱八千、白银千六百两、元宝百六十铤，特赐至宝神兵【倚天剑】！" }
-  ],
-  qun: [
-    { id: "qun_6", stars: 6, name: "风云初动 · 戡乱赏金", copper: 1000, silver: 200, goldIngots: 20, equipReward: "tiebi_kai", shardReward: null, desc: "赐铜钱千文、白银两百两、元宝二十铤，赏赐精铠【铁壁重铠】！" },
-    { id: "qun_15", stars: 15, name: "诸侯逐鹿 · 霸府封赏", copper: 3000, silver: 600, goldIngots: 60, equipReward: null, shardReward: { equipId: "zhanjin_qiang", name: "湛金虎头枪", count: 8 }, desc: "赐铜钱三千、白银六百两、元宝六十铤，颁赐【湛金虎头枪】兵符x8！" },
-    { id: "qun_22", stars: 22, name: "裂土分疆 · 问鼎秘匮", copper: 7000, silver: 1400, goldIngots: 140, equipReward: "dilu_ma", shardReward: null, desc: "赐铜钱七千、白银千四百两、元宝百四十铤，赐极品名骏【的卢神骏】！" }
-  ]
-};
-
-if (typeof window !== 'undefined') {
-  window.MILITARY_RANKS = MILITARY_RANKS;
-  window.getMilitaryRank = getMilitaryRank;
-  window.FACTION_STAR_CHESTS = FACTION_STAR_CHESTS;
-}
+import {
+  HERO_META,
+  MILITARY_RANKS,
+  getMilitaryRank,
+  FACTION_STAR_CHESTS
+} from './ui-meta.js';
+import { SaveManager } from './save-manager.js';
+export { HERO_META, MILITARY_RANKS, getMilitaryRank, FACTION_STAR_CHESTS, SaveManager };
 
 // 全局悬浮 Toast 提示体系
 export function showToast(msg, type = "success") {
@@ -153,280 +52,8 @@ export function showToast(msg, type = "success") {
   }, 2400);
 }
 
-// 本地存档管理器 (支持多槽位存档、跨设备代码导出导入、名将装备武库与碎片升星)
-class SaveManager {
-  static KEY_PREFIX = "zhimoujue_save_slot_";
-  static ACTIVE_SLOT_KEY = "zhimoujue_active_slot";
-  static LEGACY_KEY = "zhimoujue_save_v5";
+if (typeof window !== 'undefined') window.showToast = showToast;
 
-  static getActiveSlot() {
-    try {
-      return parseInt(localStorage.getItem(SaveManager.ACTIVE_SLOT_KEY) || "1", 10) || 1;
-    } catch (e) {
-      return 1;
-    }
-  }
-
-  static setActiveSlot(slotId) {
-    try {
-      localStorage.setItem(SaveManager.ACTIVE_SLOT_KEY, String(slotId));
-    } catch (e) {}
-  }
-
-  static getSlotKey(slotId) {
-    return `${SaveManager.KEY_PREFIX}${slotId}`;
-  }
-
-  static load(slotId = null) {
-    const targetSlot = slotId || SaveManager.getActiveSlot();
-    const slotKey = SaveManager.getSlotKey(targetSlot);
-    const backupKey = `${slotKey}_backup`;
-    let raw = null;
-    let recoveredFromBackup = false;
-
-    const tryParseSave = (str) => {
-      if (!str) return null;
-      const parsed = JSON.parse(str);
-      return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : null;
-    };
-
-    try {
-      let item = localStorage.getItem(slotKey);
-      // 兼容旧版单一存档：若槽位1为空但存在旧版存档，自动平滑迁移至槽位1
-      if (!item && targetSlot === 1) {
-        const legacy = localStorage.getItem(SaveManager.LEGACY_KEY);
-        if (legacy) {
-          item = legacy;
-          localStorage.setItem(slotKey, legacy);
-        }
-      }
-      raw = tryParseSave(item);
-      if (!raw && item) {
-        // 主档 JSON 损坏，尝试从影子备份恢复，绝不静默归零
-        const backupRaw = tryParseSave(localStorage.getItem(backupKey));
-        if (backupRaw) {
-          raw = backupRaw;
-          recoveredFromBackup = true;
-          console.warn("主存档损坏，已从影子备份自动恢复！");
-        } else {
-          // 保留损坏原文以防误覆盖排查
-          try { localStorage.setItem(`${slotKey}_corrupted`, item); } catch (err) {}
-          console.warn("Load save failed: main save corrupted and no valid backup.");
-        }
-      }
-    } catch (e) {
-      console.warn("Load save failed:", e);
-      try {
-        raw = tryParseSave(localStorage.getItem(backupKey));
-        if (raw) recoveredFromBackup = true;
-      } catch (err) {}
-    }
-
-    const defaultStars = {};
-    for (let i = 1; i <= 18; i++) defaultStars[i] = 0;
-
-    const validFactions = ['shu', 'wei', 'wu', 'qun'];
-    const currentFaction = validFactions.includes(raw?.currentFaction) ? raw.currentFaction : 'shu';
-    const factionProgress = {
-      shu: (raw?.factionProgress?.shu) || raw?.unlockedChapter || 1,
-      wei: (raw?.factionProgress?.wei) || 1,
-      wu: (raw?.factionProgress?.wu) || 1,
-      qun: (raw?.factionProgress?.qun) || 1
-    };
-
-    const factionChapterStars = {
-      shu: { ...defaultStars, ...(raw?.factionChapterStars?.shu || raw?.chapterStars || {}) },
-      wei: { ...(raw?.factionChapterStars?.wei || {}) },
-      wu: { ...(raw?.factionChapterStars?.wu || {}) },
-      qun: { ...(raw?.factionChapterStars?.qun || {}) }
-    };
-
-    let recruited = (raw?.recruitedHeroes && Array.isArray(raw.recruitedHeroes) && raw.recruitedHeroes.length > 0)
-      ? [...new Set(raw.recruitedHeroes.filter(id => typeof id === 'string'))]
-      : ["liubei", "guanyu", "zhangfei"];
-    if (!recruited.includes("liubei")) recruited.unshift("liubei");
-    if (!recruited.includes("guanyu")) recruited.push("guanyu");
-    if (!recruited.includes("zhangfei")) recruited.push("zhangfei");
-
-    let jailed = (raw?.jailedHeroes && Array.isArray(raw.jailedHeroes))
-      ? [...new Set(raw.jailedHeroes.filter(id => typeof id === 'string' && !recruited.includes(id)))]
-      : [];
-
-    let selected = (raw?.selectedHeroes && Array.isArray(raw.selectedHeroes) && raw.selectedHeroes.length > 0)
-      ? raw.selectedHeroes.filter(h => recruited.includes(h)).slice(0, 3)
-      : ["liubei", "guanyu", "zhangfei"];
-    if (selected.length === 0) selected = recruited.slice(0, 3);
-
-    const normalized = {
-      schemaVersion: 2,
-      slotId: targetSlot,
-      currentFaction: currentFaction,
-      factionProgress: factionProgress,
-      factionChapterStars: factionChapterStars,
-      unlockedChapter: factionProgress[currentFaction] || 1,
-      chapterStars: factionChapterStars[currentFaction] || defaultStars,
-      copper: (raw && typeof raw.copper === 'number' && !Number.isNaN(raw.copper)) ? Math.max(0, raw.copper) : 1000,
-      silver: (raw && typeof raw.silver === 'number' && !Number.isNaN(raw.silver)) ? Math.max(0, raw.silver) : 400,
-      goldIngots: (raw && typeof raw.goldIngots === 'number' && !Number.isNaN(raw.goldIngots)) ? Math.max(0, raw.goldIngots) : 50,
-      maxEndlessWave: (raw && typeof raw.maxEndlessWave === 'number' && !Number.isNaN(raw.maxEndlessWave)) ? Math.max(0, raw.maxEndlessWave) : 0,
-      recruitedHeroes: recruited,
-      jailedHeroes: jailed,
-      selectedHeroes: selected,
-      upgrades: {
-        infantryHp: 0,
-        archerPower: 0,
-        economyRate: 12,
-        bombPower: 0,
-        castleHp: 0,
-        copperWallHp: 0,
-        towerDmg: false,
-        superCharm: false,
-        armyDodgeRank: 0,
-        armyStunResistRank: 0,
-        armyCritRank: 0,
-        armyLifestealRank: 0,
-        armyDefenseRank: 0,
-        ...(raw?.upgrades && typeof raw.upgrades === 'object' ? raw.upgrades : {})
-      },
-      inventory: (raw?.inventory && typeof raw.inventory === 'object') ? raw.inventory : {
-        jingtiejian: { star: 1 },
-        mingguang_kai: { star: 1 },
-        huangbiao_ma: { star: 1 }
-      },
-      shards: (raw?.shards && typeof raw.shards === 'object') ? raw.shards : {
-        fangtian_huaji: 0,
-        shoumian_kai: 0,
-        chitu_ma: 0,
-        qinglong_dao: 0
-      },
-      generalEquip: (raw?.generalEquip && typeof raw.generalEquip === 'object') ? raw.generalEquip : {
-        liubei: { weapon: "jingtiejian", armor: "mingguang_kai", mount: "huangbiao_ma" }
-      },
-      shopStock: (raw?.shopStock && Array.isArray(raw.shopStock) && raw.shopStock.length > 0) ? raw.shopStock : generateShopStock(),
-      claimedStarChests: (raw?.claimedStarChests && Array.isArray(raw.claimedStarChests)) ? [...raw.claimedStarChests] : [],
-      heroProgress: (() => {
-        const map = {};
-        if (raw?.heroProgress && typeof raw.heroProgress === 'object' && !Array.isArray(raw.heroProgress)) {
-          Object.keys(raw.heroProgress).forEach(hId => {
-            map[hId] = normalizeHeroProgressRecord(raw.heroProgress[hId]);
-          });
-        }
-        return map;
-      })(),
-      lastSavedTime: typeof raw?.lastSavedTime === 'string' ? raw.lastSavedTime : new Date().toLocaleTimeString(),
-      saveTimestamp: typeof raw?.saveTimestamp === 'number' ? raw.saveTimestamp : Date.now()
-    };
-
-    if (recoveredFromBackup) {
-      normalized._recoveredFromBackup = true;
-    }
-    return normalized;
-  }
-
-  static save(state, slotId = null) {
-    const targetSlot = slotId || state.slotId || SaveManager.getActiveSlot();
-    const slotKey = SaveManager.getSlotKey(targetSlot);
-    const backupKey = `${slotKey}_backup`;
-    try {
-      // 在覆盖前将上一份合法主档保留为影子备份
-      const prevRaw = localStorage.getItem(slotKey);
-      if (prevRaw) {
-        try {
-          const parsedPrev = JSON.parse(prevRaw);
-          if (parsedPrev && typeof parsedPrev === "object") {
-            localStorage.setItem(backupKey, prevRaw);
-          }
-        } catch (err) {}
-      }
-
-      state.schemaVersion = 2;
-      state.slotId = targetSlot;
-      state.lastSavedTime = new Date().toLocaleTimeString();
-      state.saveTimestamp = Date.now();
-      if (state.factionProgress && state.currentFaction) {
-        state.unlockedChapter = state.factionProgress[state.currentFaction] || 1;
-      }
-      if (state.factionChapterStars && state.currentFaction) {
-        state.chapterStars = state.factionChapterStars[state.currentFaction] || {};
-      }
-      const serialized = JSON.stringify(state);
-      localStorage.setItem(slotKey, serialized);
-      // 冗余一份至旧 KEY 保障老版本逻辑
-      if (targetSlot === 1) {
-        localStorage.setItem(SaveManager.LEGACY_KEY, serialized);
-      }
-      const timeEl = document.getElementById("archive-last-autosave-time");
-      if (timeEl) timeEl.textContent = `最后保存：${state.lastSavedTime}`;
-    } catch (e) {
-      console.warn("Save failed:", e);
-      if (typeof showToast === "function") {
-        showToast("⚠️ 浏览器本地存储写入失败或空间已满，请及时导出存档码备份！", "error");
-      }
-    }
-  }
-
-  static getSlotInfo(slotId) {
-    try {
-      let item = localStorage.getItem(SaveManager.getSlotKey(slotId));
-      if (!item && slotId === 1) {
-        item = localStorage.getItem(SaveManager.LEGACY_KEY);
-      }
-      if (!item) return null;
-      const data = JSON.parse(item);
-      let stars = 0;
-      if (data.factionChapterStars) {
-        Object.values(data.factionChapterStars).forEach(fObj => {
-          if (fObj) Object.values(fObj).forEach(s => stars += (s || 0));
-        });
-      } else if (data.chapterStars) {
-        Object.values(data.chapterStars).forEach(s => stars += (s || 0));
-      }
-      return {
-        slotId,
-        exists: true,
-        currentFaction: data.currentFaction || 'shu',
-        chapter: data.unlockedChapter || 1,
-        stars,
-        copper: data.copper || 0,
-        silver: data.silver || 0,
-        goldIngots: data.goldIngots || 0,
-        lastSavedTime: data.lastSavedTime || "未知时间"
-      };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  static clearSlot(slotId) {
-    try {
-      const slotKey = SaveManager.getSlotKey(slotId);
-      localStorage.removeItem(slotKey);
-      localStorage.removeItem(`${slotKey}_backup`);
-      localStorage.removeItem(`${slotKey}_corrupted`);
-      if (slotId === 1) localStorage.removeItem(SaveManager.LEGACY_KEY);
-    } catch (e) {}
-  }
-
-  static exportSaveCode(slotId = null) {
-    const targetSlot = slotId || SaveManager.getActiveSlot();
-    const data = SaveManager.load(targetSlot);
-    return btoa(encodeURIComponent(JSON.stringify(data)));
-  }
-
-  static importSaveCode(codeStr, targetSlot = null) {
-    try {
-      const jsonStr = decodeURIComponent(atob(codeStr.trim()));
-      const data = JSON.parse(jsonStr);
-      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("无效存档格式");
-      const slot = targetSlot || SaveManager.getActiveSlot();
-      data.slotId = slot;
-      SaveManager.save(data, slot);
-      return SaveManager.load(slot);
-    } catch (e) {
-      throw new Error("存档代码解析失败，请检查是否完整复制！");
-    }
-  }
-}
 
 class PushWarGameApp {
   constructor() {
@@ -1293,7 +920,7 @@ class PushWarGameApp {
         </div>
         <div class="chapter-stars-row">${starStr}</div>
         <div class="chapter-card-bottom">
-          <span class="chapter-reward-tag" style="background:${isEquipOwned ? '#f0fdf4' : '#fffbeb'}; color:${isEquipOwned ? '#166534' : '#b45309'}; border:1px solid ${isEquipOwned ? '#bbf7d0' : '#fde68a'}; font-size:0.75rem; font-weight:bold;">
+          <span class="chapter-reward-tag" style="background:${isEquipOwned ? '#f0fdf4' : '#fffbeb'}; color:${isEquipOwned ? '#166534' : '#b45309'}; border:1px solid ${isEquipOwned ? '#bbf7d0' : '#fde68a'}; font-size:0.8125rem; font-weight:bold;">
             ${dropHintText}
           </span>
           <button class="btn-enter-stage">${btnLabel}</button>
@@ -1427,7 +1054,7 @@ class PushWarGameApp {
           slotCard.innerHTML = `
             <img src="${meta.avatar}" alt="${meta.name}" class="squad-slot-avatar" />
             <div class="squad-slot-name">${tierTag}${meta.name}</div>
-            <div style="font-size:0.7rem; color:#64748b; margin-top:1px;"><span class="squad-camp-badge camp-tag-${camp}">${campName}</span> <span style="color:#0284c7;font-weight:bold;">Lv.${g.lv}</span></div>
+            <div style="font-size:0.8125rem; color:#64748b; margin-top:1px;"><span class="squad-camp-badge camp-tag-${camp}">${campName}</span> <span style="color:#0284c7;font-weight:bold;">Lv.${g.lv}</span></div>
             <div class="squad-slot-remove-tag">换下</div>
           `;
           slotCard.onclick = () => {
@@ -1462,7 +1089,7 @@ class PushWarGameApp {
     if (synEl) {
       synEl.innerHTML = "";
       if (activeSynergies.length === 0) {
-        synEl.innerHTML = `<span style="font-size:0.75rem; color:#94a3b8; padding:2px 0;">暂无羁绊</span>`;
+        synEl.innerHTML = `<span style="font-size:0.8125rem; color:#94a3b8; padding:2px 0;">暂无羁绊</span>`;
       } else {
         activeSynergies.forEach(syn => {
           const badge = document.createElement("div");
@@ -1502,7 +1129,7 @@ class PushWarGameApp {
       });
 
       if (displayList.length === 0) {
-        rosterEl.innerHTML = `<span style="font-size:0.75rem; color:#94a3b8; padding:4px;">暂无待命武将</span>`;
+        rosterEl.innerHTML = `<span style="font-size:0.8125rem; color:#94a3b8; padding:4px;">暂无待命武将</span>`;
       }
 
       displayList.forEach(heroId => {
@@ -1519,7 +1146,7 @@ class PushWarGameApp {
         pillBtn.innerHTML = `
           <img src="${meta.avatar}" alt="${meta.name}" class="squad-roster-pill-img" />
           <span class="squad-camp-badge camp-tag-${camp}">${campName}</span>
-          <span class="squad-roster-pill-name">${tierTag}${meta.name} <small style="color:#0284c7;">Lv.${g.lv}</small></span>
+          <span class="squad-roster-pill-name">${tierTag}${meta.name} <span style="color:#0284c7;" style=\"font-size:0.8125rem;\">Lv.${g.lv}</span></span>
           <span class="squad-roster-pill-badge">${isSelected ? "出战" : "待命"}</span>
         `;
 
@@ -1631,6 +1258,12 @@ class PushWarGameApp {
     } else if (this.battle) {
       this.battle.heroEquipBonuses = {};
       this.battle.heroGrowthBonuses = {};
+      this.battle.rankBuff = { atkBonus: 0, defBonus: 0 };
+      this.battle.upgrades = {
+        infantryHp: 0, archerPower: 0, bombPower: 0, castleHp: 0,
+        towerDmg: false, superCharm: false, dodgeRate: 0, stunResist: 0,
+        critRate: 0, lifestealRate: 0, armyDefense: 0
+      };
     }
 
     // 结算并应用战前铜钱投资特权（仅限非 PvP，且消费后立即归零以防重开连扣）
@@ -1838,7 +1471,7 @@ class PushWarGameApp {
         btn.innerHTML = `
           <span class="card-icon"><img src="${meta.avatar}" alt="${meta.name}" class="card-pixel-img" /></span>
           <span class="card-name">${meta.name}</span>
-          <span class="card-cost-badge"><img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> ${actualCost}${isFactionMatch ? '🔥' : ''}</span>
+          <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> ${actualCost}${isFactionMatch ? '🔥' : ''}</span>
           <div class="hero-deployed-overlay" id="${meta.overlayId}"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
         `;
         const firstStrat = document.getElementById("btn-cast-meirenji");
@@ -1882,7 +1515,7 @@ class PushWarGameApp {
         };
 
         const badge = btn.querySelector(".card-cost-badge");
-        if (badge) badge.innerHTML = `<img src="assets/ui/coin_copper.png" class="ui-icon-nano" /> ${actualCost}${isFactionMatch ? '🔥' : ''}`;
+        if (badge) badge.innerHTML = `<img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> ${actualCost}${isFactionMatch ? '🔥' : ''}`;
         btn.style.display = "flex";
         btn.style.opacity = "1";
       }
@@ -3026,7 +2659,7 @@ class PushWarGameApp {
         <span style="font-size:1.8rem;">🚫</span>
         <div>
           <strong style="color:#ef4444;">卸下当前槽位装备</strong>
-          <div style="font-size:0.8rem; color:#64748b;">空置该装备槽</div>
+          <div style="font-size:0.875rem; color:#64748b;">空置该装备槽</div>
         </div>
       </div>
       <button class="btn-sub-action" style="padding:4px 10px;">确认卸下</button>
@@ -3063,7 +2696,7 @@ class PushWarGameApp {
                 <strong style="color:#1e293b;">${data.name}</strong>
                 <span style="color:#f59e0b; font-size:0.85rem;">${"⭐".repeat(star)}</span>
               </div>
-              <div style="font-size:0.8rem; color:#16a34a;">${data.stats.desc}</div>
+              <div style="font-size:0.875rem; color:#16a34a;">${data.stats.desc}</div>
             </div>
           </div>
           <button class="btn-buy-upgrade" style="padding:6px 14px; font-size:0.85rem; background:#16a34a; border-color:#15803d;">装配上阵</button>
@@ -3116,16 +2749,16 @@ class PushWarGameApp {
         : `<span style="font-size:1.6rem;">${eq.icon}</span>`;
 
       const heroBadge = eq.exclusiveHeroName 
-        ? `<span style="font-size:0.68rem; color:#b45309; background:#fef3c7; padding:1px 4px; border-radius:4px; margin-left:4px; font-weight:normal;">${eq.exclusiveHeroName}</span>` 
+        ? `<span style="font-size:0.8125rem; color:#b45309; background:#fef3c7; padding:1px 4px; border-radius:4px; margin-left:4px; font-weight:normal;">${eq.exclusiveHeroName}</span>` 
         : '';
 
       let statusBadge = "";
       if (isOwned) {
-        statusBadge = canUp ? '<span style="background:#ef4444; color:#fff; font-size:0.75rem; padding:2px 6px; border-radius:10px;">可升星</span>' : `<span style="font-size:0.8rem; color:#64748b;">${shards}片</span>`;
+        statusBadge = canUp ? '<span style="background:#ef4444; color:#fff; font-size:0.8125rem; padding:2px 6px; border-radius:10px;">可升星</span>' : `<span style="font-size:0.875rem; color:#64748b;">${shards}片</span>`;
       } else {
         statusBadge = canSynth 
-          ? `<span style="background:#16a34a; color:#fff; font-size:0.75rem; padding:2px 6px; border-radius:10px; font-weight:bold;">可合成(20/20)</span>` 
-          : `<span style="font-size:0.75rem; color:#94a3b8;">拥有 ${shards}/20片</span>`;
+          ? `<span style="background:#16a34a; color:#fff; font-size:0.8125rem; padding:2px 6px; border-radius:10px; font-weight:bold;">可合成(20/20)</span>` 
+          : `<span style="font-size:0.8125rem; color:#94a3b8;">拥有 ${shards}/20片</span>`;
       }
 
       itemCard.innerHTML = `
@@ -3135,7 +2768,7 @@ class PushWarGameApp {
             <div style="font-weight:bold; font-size:0.9rem; color:${isOwned ? '#1e293b' : '#64748b'}; display:flex; align-items:center;">
               ${eq.name} ${heroBadge}
             </div>
-            <div style="color:#f59e0b; font-size:0.8rem;">${isOwned ? "⭐".repeat(star) : '<span style="color:#94a3b8; font-size:0.75rem;">🔒 未解锁 (拥有碎片: ' + shards + ')</span>'}</div>
+            <div style="color:#f59e0b; font-size:0.875rem;">${isOwned ? "⭐".repeat(star) : '<span style="color:#94a3b8; font-size:0.8125rem;">🔒 未解锁 (拥有碎片: ' + shards + ')</span>'}</div>
           </div>
         </div>
         <div>
@@ -3343,10 +2976,10 @@ class PushWarGameApp {
       }
 
       const heroTag = item.exclusiveHeroName 
-        ? `<span style="font-size:0.75rem; background:#fee2e2; color:#b91c1c; padding:2px 6px; border-radius:6px; font-weight:bold;">【${item.exclusiveHeroName}】</span>`
-        : `<span style="font-size:0.75rem; background:#f1f5f9; color:#475569; padding:2px 6px; border-radius:6px; font-weight:bold;">【全员通用】</span>`;
+        ? `<span style="font-size:0.8125rem; background:#fee2e2; color:#b91c1c; padding:2px 6px; border-radius:6px; font-weight:bold;">【${item.exclusiveHeroName}】</span>`
+        : `<span style="font-size:0.8125rem; background:#f1f5f9; color:#475569; padding:2px 6px; border-radius:6px; font-weight:bold;">【全员通用】</span>`;
 
-      const itemImg = item.image || (item.equipId && EQUIPMENT_DATABASE.find(e => e.id === item.equipId)?.image) || (item.type === 'shard' ? (EQUIPMENT_DATABASE.find(e => e.id === item.equipId)?.slot === 'armor' ? 'assets/equipment/shard_armor.png' : 'assets/equipment/shard_weapon.png') : null);
+      const itemImg = item.image || (item.equipId && EQUIPMENT_DATABASE.find(e => e.id === item.equipId)?.image) || (item.type === 'shard' ? (EQUIPMENT_DATABASE.find(e => e.id === item.equipId)?.slot === 'armor' ? 'assets/equipment/shard_armor.webp' : 'assets/equipment/shard_weapon.webp') : null);
       const iconHtml = itemImg 
         ? `<div style="width:48px; height:48px; background:#f8fafc; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><img src="${itemImg}" class="equip-pixel-icon" style="width:38px; height:38px;"></div>`
         : `<span style="font-size:2.2rem; background:#f8fafc; padding:4px 8px; border-radius:8px;">${item.icon}</span>`;
@@ -3360,17 +2993,17 @@ class PushWarGameApp {
                 <strong style="color:#1e293b; font-size:1.02rem;">${item.name}</strong>
                 <div style="display:flex; align-items:center; gap:4px;">
                   ${heroTag}
-                  ${isOwned ? '<span style="font-size:0.75rem; background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:8px; font-weight:bold;">已拥有</span>' : ''}
+                  ${isOwned ? '<span style="font-size:0.8125rem; background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:8px; font-weight:bold;">已拥有</span>' : ''}
                 </div>
               </div>
               <div style="color:#b45309; font-size:0.85rem; font-weight:bold; margin-top:2px;">
-                ${currencyIcon} ${item.price} <span style="color:#94a3b8; font-weight:normal; font-size:0.8rem;">(我的${currencyName}: ${playerBalance})</span>
+                ${currencyIcon} ${item.price} <span style="color:#94a3b8; font-weight:normal; font-size:0.875rem;">(我的${currencyName}: ${playerBalance})</span>
               </div>
             </div>
           </div>
           <div style="color:#64748b; font-size:0.85rem; line-height:1.5;">${item.desc}</div>
-          ${item.type === 'shard' ? `<div style="font-size:0.8rem; color:#0284c7; margin-top:4px; font-weight:bold;">🧩 我的碎片储备: ${currentShards} 片 (集满 20 片可在铸造台合成 1星神兵)</div>` : ''}
-          ${isOwned ? '<div style="color:#16a34a; font-size:0.8rem; margin-top:4px;">✨ 再次购买将自动折算为 15 枚专属升星碎片</div>' : ''}
+          ${item.type === 'shard' ? `<div style="font-size:0.875rem; color:#0284c7; margin-top:4px; font-weight:bold;">🧩 我的碎片储备: ${currentShards} 片 (集满 20 片可在铸造台合成 1星神兵)</div>` : ''}
+          ${isOwned ? '<div style="color:#16a34a; font-size:0.875rem; margin-top:4px;">✨ 再次购买将自动折算为 15 枚专属升星碎片</div>' : ''}
         </div>
         <button class="btn-buy-upgrade ${autoConvertMode ? 'btn-upgrade-autoconvert' : ''}" style="margin-top:12px; padding:8px; font-size:0.95rem; background:${canBuy ? '#d97706' : '#cbd5e1'}; border-color:${canBuy ? '#b45309' : '#94a3b8'}; cursor:${canBuy ? 'pointer' : 'not-allowed'};" ${canBuy ? '' : 'disabled'}>
           ${btnText}
@@ -3519,7 +3152,7 @@ class PushWarGameApp {
       const gInfo = (isNamedGeneral && isRecruited)
         ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id])
         : null;
-      const lvChip = gInfo ? ` <small style="color:#0284c7;font-weight:bold;">Lv.${gInfo.lv}</small>` : '';
+      const lvChip = gInfo ? ` <span style="color:#0284c7;font-weight:bold;" style=\"font-size:0.8125rem;\">Lv.${gInfo.lv}</span>` : '';
 
       card.innerHTML = `
         <span class="gal-nav-icon">${iconHtml}</span>
@@ -3632,6 +3265,54 @@ class PushWarGameApp {
     }
   }
 
+  // 无尽试炼升波：递增敌方产速、每 3 波轮换战场天时地形并随机遣三国神将压阵
+  advanceEndlessWave(fromCastleBreak = false) {
+    this.endlessWaveTimer = 0;
+    this.endlessWave = (this.endlessWave || 1) + 1;
+    this.aiHeroSpawned = false;
+    this.enemyGoldRate = 12 + Math.min(26, Math.floor(this.endlessWave * 2));
+
+    sound.playDrum();
+    if (!fromCastleBreak) {
+      this.battle.addFloatingText(`🌊 第 ${this.endlessWave} 波敌军狂潮来袭！`, this.canvas.width * 0.65, this.battle.groundY - 100, "#ef4444", 2.2);
+    }
+
+    const subEl = document.getElementById("enemy-sub-text");
+    if (subEl) subEl.textContent = `第 ${this.endlessWave} 波狂潮`;
+    const statusEl = document.getElementById("hud-obj-status");
+    if (statusEl) statusEl.textContent = `🌊 坚守波次: ${this.endlessWave}`;
+
+    // 每 3 波切换天时地形与天气，并遣出随机名将
+    if (this.endlessWave % 3 === 1 || fromCastleBreak) {
+      const endlessTerrains = ['plains', 'snow', 'naval', 'desert', 'volcano', 'mountain'];
+      const waveIdx = Math.floor((this.endlessWave - 1) / 3) % endlessTerrains.length;
+      const nextTheme = endlessTerrains[waveIdx];
+      const nextWeather = nextTheme === 'snow' ? 'snow' : (nextTheme === 'volcano' ? 'fire_embers' : (nextTheme === 'naval' ? 'mist' : (nextTheme === 'desert' ? 'sand' : 'sunny')));
+      if (this.battle.battlefieldTheme !== nextTheme) {
+        this.battle.setBattlefieldTheme(nextTheme, nextWeather);
+        const terrainBadge = document.getElementById("hud-terrain-badge");
+        const tCfg = this.battle.terrainConfig;
+        if (terrainBadge && tCfg) {
+          terrainBadge.textContent = tCfg.tag;
+          terrainBadge.title = tCfg.desc;
+          this.battle.addFloatingText(`🗺️【天时变换】${tCfg.desc}`, this.canvas.width * 0.5, this.battle.groundY - 135, "#facc15", 1.8);
+        }
+      }
+    }
+
+    if (this.endlessWave % 3 === 0) {
+      const bossList = Object.keys(HERO_META);
+      const randHeroId = bossList[Math.floor(Math.random() * bossList.length)];
+      const randHeroMeta = HERO_META[randHeroId];
+      this.addBattleTimer(() => {
+        if (this.gameState !== "battling") return;
+        this.battle.spawnUnit(randHeroId, "red");
+        sound.playHeroDeploy(randHeroMeta);
+        this.battle.addFloatingText(`👑 演武大将【${randHeroMeta.name}】亲率精锐冲阵！`, this.canvas.width - 200, this.battle.groundY - 70, randHeroMeta.color, 1.8);
+      }, 800);
+    }
+  }
+
   // 敌方智能 AI 出兵决策 (战场感知 + 兵种克制 + 智能蓄费 + 全18章历史大将出战)
   updateEnemyAI() {
     if (this.gameState !== "battling") return;
@@ -3703,30 +3384,7 @@ class PushWarGameApp {
       this.endlessWaveTimer = (this.endlessWaveTimer || 0) + 1;
       // 约 22 秒 (1320 帧) 自动提升波次
       if (this.endlessWaveTimer >= 1320) {
-        this.endlessWaveTimer = 0;
-        this.endlessWave = (this.endlessWave || 1) + 1;
-        this.aiHeroSpawned = false; // 每波允许召唤新大将
-        this.enemyGoldRate = 12 + Math.min(26, Math.floor(this.endlessWave * 2));
-
-        sound.playDrum();
-        this.battle.addFloatingText(`🌊 第 ${this.endlessWave} 波敌军狂潮来袭！`, this.canvas.width * 0.65, this.battle.groundY - 100, "#ef4444", 2.2);
-
-        const subEl = document.getElementById("enemy-sub-text");
-        if (subEl) subEl.textContent = `第 ${this.endlessWave} 波狂潮`;
-        const statusEl = document.getElementById("hud-obj-status");
-        if (statusEl) statusEl.textContent = `坚守波次: ${this.endlessWave}`;
-
-        // 每 3 波必出三国敌方神将 (从 40 位名将中随机抽取)
-        if (this.endlessWave % 3 === 0) {
-          const bossList = Object.keys(HERO_META);
-          const randHeroId = bossList[Math.floor(Math.random() * bossList.length)];
-          const randHeroMeta = HERO_META[randHeroId];
-          this.addBattleTimer(() => {
-            this.battle.spawnUnit(randHeroId, "red");
-            sound.playHeroDeploy(randHeroMeta);
-            this.battle.addFloatingText(`👑 演武大将【${randHeroMeta.name}】亲率精锐冲阵！`, this.canvas.width - 200, this.battle.groundY - 70, randHeroMeta.color, 1.8);
-          }, 800);
-        }
+        this.advanceEndlessWave(false);
       }
     }
 

@@ -67,7 +67,7 @@ export const WEI_CHAPTERS = [
     recruitHeroIds: ["xiahoudun", "caoren"],
     enemyName: "西凉前锋华雄",
     enemyTitle: "西凉突骑大营",
-    enemyAvatar: "assets/generals/dianwei_128.png",
+    enemyAvatar: "assets/generals/dianwei_128.webp",
     castleHp: 1400,
     enemyGoldRate: 12,
     rewardSilver: 200,
@@ -80,12 +80,12 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "奋武将军", text: "董贼欺天罔地，祸乱朝纲！孤散尽家资于陈留起兵，誓扫奸邪，以正乾坤！", side: "left" },
-      { speaker: "夏侯惇", avatar: "assets/generals/xiahoudun_128.png", role: "曹魏元勋", text: "孟德！夏侯氏与曹氏子弟誓死相随，定教董贼见识中原雄兵！", side: "left" },
+      { speaker: "夏侯惇", avatar: "assets/generals/xiahoudun_128.webp", role: "曹魏元勋", text: "孟德！夏侯氏与曹氏子弟誓死相随，定教董贼见识中原雄兵！", side: "left" },
       { speaker: "西凉前锋", avatar: "🦹", role: "西凉战将", text: "曹阿瞒！凭你陈留这几千乌合之众，也敢挡我西凉铁骑？！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "奋武将军", text: "初战告捷！斩敌先锋，传檄天下诸侯共讨董卓！全军进发！", side: "left" },
-      { speaker: "夏侯惇", avatar: "assets/generals/xiahoudun_128.png", role: "曹魏元勋", text: "缴获西凉战马军饷，速速犒赏将士！", side: "left" }
+      { speaker: "夏侯惇", avatar: "assets/generals/xiahoudun_128.webp", role: "曹魏元勋", text: "缴获西凉战马军饷，速速犒赏将士！", side: "left" }
     ]
   },
   {
@@ -100,7 +100,7 @@ export const WEI_CHAPTERS = [
     recruitHeroIds: ["dianwei", "xuchu"],
     enemyName: "黄巾大首领张角",
     enemyTitle: "青州黄巾大营",
-    enemyAvatar: "assets/generals/zhangjiao_128.png",
+    enemyAvatar: "assets/generals/zhangjiao_128.webp",
     castleHp: 1800,
     enemyGoldRate: 14,
     rewardSilver: 260,
@@ -113,12 +113,12 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "兖州牧", text: "青州黄巾百万之众犯境！降之可得精兵，纵之则生灵涂炭！众将随孤破贼！", side: "left" },
-      { speaker: "典韦", avatar: "assets/generals/dianwei_128.png", role: "古之恶来", text: "主公放心！俺手提双戟，遇神杀神，定斩贼酋首级来献！", side: "left" },
-      { speaker: "张角", avatar: "assets/generals/zhangjiao_128.png", role: "大贤良师", text: "雷公助我！苍天已死，黄天当立！曹贼休得逆天！", side: "right" }
+      { speaker: "典韦", avatar: "assets/generals/dianwei_128.webp", role: "古之恶来", text: "主公放心！俺手提双戟，遇神杀神，定斩贼酋首级来献！", side: "left" },
+      { speaker: "张角", avatar: "assets/generals/zhangjiao_128.webp", role: "大贤良师", text: "雷公助我！苍天已死，黄天当立！曹贼休得逆天！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "兖州牧", text: "黄巾大败！收得降卒三十余万，男女百余万，精选勇锐号称【青州兵】，霸业始成矣！", side: "left" },
-      { speaker: "荀彧", avatar: "assets/generals/guojia_128.png", role: "首席王佐", text: "恭喜主公！得此强军，坐镇中原，进可攻退可守！", side: "left" }
+      { speaker: "荀彧", avatar: "assets/generals/guojia_128.webp", role: "首席王佐", text: "恭喜主公！得此强军，坐镇中原，进可攻退可守！", side: "left" }
     ]
   },
   {
@@ -146,12 +146,12 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "兖州牧", text: "吕奉先趁孤征陶谦袭我后方！今日濮阳之战，誓夺回根本重地！", side: "left" },
-      { speaker: "典韦", avatar: "assets/generals/dianwei_128.png", role: "古之恶来", text: "主公！贼兵来犯，韦手持十数枝短戟，待敌五步呼我，立教彼毙命！", side: "left" },
+      { speaker: "典韦", avatar: "assets/generals/dianwei_128.webp", role: "古之恶来", text: "主公！贼兵来犯，韦手持十数枝短戟，待敌五步呼我，立教彼毙命！", side: "left" },
       { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "飞将军", text: "曹阿瞒！休要走脱！看某方天画戟取你首级！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "兖州牧", text: "古之恶来，名不虚传！吕布败走下邳，兖州彻底平定！", side: "left" },
-      { speaker: "典韦", avatar: "assets/generals/dianwei_128.png", role: "古之恶来", text: "只要主公安然无恙，典韦万死不辞！", side: "left" }
+      { speaker: "典韦", avatar: "assets/generals/dianwei_128.webp", role: "古之恶来", text: "只要主公安然无恙，典韦万死不辞！", side: "left" }
     ]
   },
   {
@@ -166,7 +166,7 @@ export const WEI_CHAPTERS = [
     recruitHeroIds: ["guojia"],
     enemyName: "宛城枪王张绣",
     enemyTitle: "宛城伏兵连营",
-    enemyAvatar: "assets/generals/zhangren_128.png",
+    enemyAvatar: "assets/generals/zhangren_128.webp",
     castleHp: 2400,
     enemyGoldRate: 15,
     rewardSilver: 320,
@@ -179,12 +179,12 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "大将军", text: "悔不听奉孝之言！张绣叛乱，大营起火！孤之绝影马中箭，如何突围？！", side: "left" },
-      { speaker: "典韦", avatar: "assets/generals/dianwei_128.png", role: "古之恶来", text: "主公快走！韦虽无双戟，徒手夺贼兵刃亦能力战千军！有韦在，贼兵休得前半步！", side: "left" },
-      { speaker: "张绣", avatar: "assets/generals/zhangren_128.png", role: "宛城诸侯", text: "休放走了曹操！万箭齐发，拿下曹贼！", side: "right" }
+      { speaker: "典韦", avatar: "assets/generals/dianwei_128.webp", role: "古之恶来", text: "主公快走！韦虽无双戟，徒手夺贼兵刃亦能力战千军！有韦在，贼兵休得前半步！", side: "left" },
+      { speaker: "张绣", avatar: "assets/generals/zhangren_128.webp", role: "宛城诸侯", text: "休放走了曹操！万箭齐发，拿下曹贼！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "大将军", text: "吾折长子、爱侄，俱无深痛；独泣典韦也！恶来真乃天下无双之忠烈！", side: "left" },
-      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.png", role: "鬼才谋士", text: "主公节哀！整军备战，他日张绣贾诩必来纳降！", side: "left" }
+      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.webp", role: "鬼才谋士", text: "主公节哀！整军备战，他日张绣贾诩必来纳降！", side: "left" }
     ]
   },
   {
@@ -199,7 +199,7 @@ export const WEI_CHAPTERS = [
     recruitHeroIds: ["wenchou", "yanliang"],
     enemyName: "河北名将文丑",
     enemyTitle: "河北铁骑前锋",
-    enemyAvatar: "assets/generals/wenchou_128.png",
+    enemyAvatar: "assets/generals/wenchou_128.webp",
     castleHp: 2600,
     enemyGoldRate: 16,
     rewardSilver: 350,
@@ -212,12 +212,12 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "司空", text: "袁绍遣大将颜良围白马，文丑渡延津！郭奉孝，当用何计破之？", side: "left" },
-      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.png", role: "鬼才谋士", text: "诱其分兵，声东击西！佯攻其后，再遣关云长出其不意，一击破之！", side: "left" },
-      { speaker: "文丑", avatar: "assets/generals/wenchou_128.png", role: "河北四庭柱", text: "曹军粮车已失！全军压上，生擒曹孟德！", side: "right" }
+      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.webp", role: "鬼才谋士", text: "诱其分兵，声东击西！佯攻其后，再遣关云长出其不意，一击破之！", side: "left" },
+      { speaker: "文丑", avatar: "assets/generals/wenchou_128.webp", role: "河北四庭柱", text: "曹军粮车已失！全军压上，生擒曹孟德！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "司空", text: "白马解围，延津大胜！连折袁绍两员虎将，河北军心已动摇矣！", side: "left" },
-      { speaker: "许褚", avatar: "assets/generals/xuchu_128.png", role: "虎痴大将", text: "哈哈！袁绍所谓大将，在主公妙算面前不堪一击！", side: "left" }
+      { speaker: "许褚", avatar: "assets/generals/xuchu_128.webp", role: "虎痴大将", text: "哈哈！袁绍所谓大将，在主公妙算面前不堪一击！", side: "left" }
     ]
   },
   {
@@ -232,7 +232,7 @@ export const WEI_CHAPTERS = [
     recruitHeroIds: ["yuanshao"],
     enemyName: "四世三公袁绍",
     enemyTitle: "河北大将军中军",
-    enemyAvatar: "assets/generals/yuanshao_128.png",
+    enemyAvatar: "assets/generals/yuanshao_128.webp",
     castleHp: 3000,
     enemyGoldRate: 17,
     rewardSilver: 400,
@@ -245,12 +245,12 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "司空", text: "许子远夜投于孤，告以乌巢粮囤之虚实！天赐良机，全军衔枚夜袭乌巢！", side: "left" },
-      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.png", role: "鬼才谋士", text: "主公有十胜，袁绍有十败！此役一胜，北方四州唾手可得！", side: "left" },
-      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.png", role: "大将军", text: "吾拥冀幽青并四州，精兵数十万！曹阿瞒米粒之珠，也敢与日月争辉？！", side: "right" }
+      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.webp", role: "鬼才谋士", text: "主公有十胜，袁绍有十败！此役一胜，北方四州唾手可得！", side: "left" },
+      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.webp", role: "大将军", text: "吾拥冀幽青并四州，精兵数十万！曹阿瞒米粒之珠，也敢与日月争辉？！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "司空", text: "乌巢大火冲天，袁绍全线崩溃！北方一统，指日可待！设使国家无有孤，不知当几人称帝！", side: "left" },
-      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.png", role: "鬼才谋士", text: "恭贺主公！天下大势，尽在我大魏掌握之中！", side: "left" }
+      { speaker: "郭嘉", avatar: "assets/generals/guojia_128.webp", role: "鬼才谋士", text: "恭贺主公！天下大势，尽在我大魏掌握之中！", side: "left" }
     ]
   },
   {
@@ -265,7 +265,7 @@ export const WEI_CHAPTERS = [
     recruitHeroIds: ["machao"],
     enemyName: "神威天将军马超",
     enemyTitle: "西凉神威铁骑",
-    enemyAvatar: "assets/generals/machao_128.png",
+    enemyAvatar: "assets/generals/machao_128.webp",
     castleHp: 3200,
     enemyGoldRate: 18,
     rewardSilver: 420,
@@ -278,12 +278,12 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "魏公", text: "马儿不死，孤无葬地也！西凉骑兵悍勇异常，当依渭水坚壁，用贾诩离间之计！", side: "left" },
-      { speaker: "许褚", avatar: "assets/generals/xuchu_128.png", role: "虎痴大将", text: "主公莫慌！有某在此，马超敢前行一步，立取其首！", side: "left" },
-      { speaker: "马超", avatar: "assets/generals/machao_128.png", role: "神威天将军", text: "曹贼！杀我父兄，纳命来！今日定教你血债血偿！", side: "right" }
+      { speaker: "许褚", avatar: "assets/generals/xuchu_128.webp", role: "虎痴大将", text: "主公莫慌！有某在此，马超敢前行一步，立取其首！", side: "left" },
+      { speaker: "马超", avatar: "assets/generals/machao_128.webp", role: "神威天将军", text: "曹贼！杀我父兄，纳命来！今日定教你血债血偿！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "曹操", avatar: "🦅", role: "魏公", text: "离间计成，马超韩遂反目成仇！西凉全境平定，关陇安宁！", side: "left" },
-      { speaker: "许褚", avatar: "assets/generals/xuchu_128.png", role: "虎痴大将", text: "虎痴战马超，痛快！主公安危永固！", side: "left" }
+      { speaker: "许褚", avatar: "assets/generals/xuchu_128.webp", role: "虎痴大将", text: "虎痴战马超，痛快！主公安危永固！", side: "left" }
     ]
   },
   {
@@ -298,7 +298,7 @@ export const WEI_CHAPTERS = [
     recruitHeroIds: ["zhangliao"],
     enemyName: "东吴大帝孙权",
     enemyTitle: "东吴十万大军中军",
-    enemyAvatar: "assets/generals/sunquan_128.png",
+    enemyAvatar: "assets/generals/sunquan_128.webp",
     castleHp: 3500,
     enemyGoldRate: 18,
     rewardSilver: 460,
@@ -310,12 +310,12 @@ export const WEI_CHAPTERS = [
       recommendedUnits: ["cavalry", "zhangliao", "infantry"]
     },
     introDialogs: [
-      { speaker: "张辽", avatar: "assets/generals/zhangliao_128.png", role: "征东将军", text: "贼众十万，我军仅七千！若等合围则合肥必破！辽愿率八百敢死之士，天明突阵！", side: "left" },
-      { speaker: "李典", avatar: "assets/generals/caoren_128.png", role: "破虏将军", text: "国家大事，何计私怨！曼成愿与文远同生共死！", side: "left" },
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "车骑将军", text: "区区张辽数百骑，竟敢直冲孤之中军？！众将合围，休放走了他！", side: "right" }
+      { speaker: "张辽", avatar: "assets/generals/zhangliao_128.webp", role: "征东将军", text: "贼众十万，我军仅七千！若等合围则合肥必破！辽愿率八百敢死之士，天明突阵！", side: "left" },
+      { speaker: "李典", avatar: "assets/generals/caoren_128.webp", role: "破虏将军", text: "国家大事，何计私怨！曼成愿与文远同生共死！", side: "left" },
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "车骑将军", text: "区区张辽数百骑，竟敢直冲孤之中军？！众将合围，休放走了他！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "张辽", avatar: "assets/generals/zhangliao_128.png", role: "征东将军", text: "八百破十万！连斩吴将两员，孙权仓皇跳飞桥逃窜！江东小儿不敢夜啼矣！", side: "left" },
+      { speaker: "张辽", avatar: "assets/generals/zhangliao_128.webp", role: "征东将军", text: "八百破十万！连斩吴将两员，孙权仓皇跳飞桥逃窜！江东小儿不敢夜啼矣！", side: "left" },
       { speaker: "曹操", avatar: "🦅", role: "魏王", text: "张辽古之名将不过如此也！拜征东将军，天下传颂！", side: "left" }
     ]
   },
@@ -344,7 +344,7 @@ export const WEI_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "司马懿", avatar: "🐺", role: "太尉 · 大都督", text: "诸葛孔明千里来袭，利在速战！孤偏深沟高垒，坚壁清野，使其粮尽自溃！", side: "left" },
-      { speaker: "郭淮", avatar: "assets/generals/xiahoudun_128.png", role: "雍州刺史", text: "大都督神算！蜀军运粮千里，只要守住关陇，蜀人必退！", side: "left" },
+      { speaker: "郭淮", avatar: "assets/generals/xiahoudun_128.webp", role: "雍州刺史", text: "大都督神算！蜀军运粮千里，只要守住关陇，蜀人必退！", side: "left" },
       { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "仲达知我粮尽，故坚守不出……然汉家社稷在此一举，老夫誓死北伐！", side: "right" }
     ],
     victoryDialogs: [
@@ -370,7 +370,7 @@ export const WU_CHAPTERS = [
     recruitHeroIds: ["huanggai"],
     enemyName: "荆州太守黄祖",
     enemyTitle: "江夏水师连营",
-    enemyAvatar: "assets/generals/caoren_128.png",
+    enemyAvatar: "assets/generals/caoren_128.webp",
     castleHp: 1400,
     enemyGoldRate: 12,
     rewardSilver: 200,
@@ -382,13 +382,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["infantry", "archer", "huanggai"]
     },
     introDialogs: [
-      { speaker: "孙策", avatar: "assets/generals/sunquan_128.png", role: "少将军", text: "江东儿郎！父亲领破虏之师跨江北伐，誓荡平荆襄，立不世之功！", side: "left" },
-      { speaker: "黄盖", avatar: "assets/generals/huanggai_128.png", role: "江东老将", text: "老夫愿为少主前锋！江表健儿，随我登岸破营！", side: "left" },
-      { speaker: "黄祖", avatar: "assets/generals/caoren_128.png", role: "江夏太守", text: "江东孙氏小儿，休想过我江夏水寨半步！放箭！", side: "right" }
+      { speaker: "孙策", avatar: "assets/generals/sunquan_128.webp", role: "少将军", text: "江东儿郎！父亲领破虏之师跨江北伐，誓荡平荆襄，立不世之功！", side: "left" },
+      { speaker: "黄盖", avatar: "assets/generals/huanggai_128.webp", role: "江东老将", text: "老夫愿为少主前锋！江表健儿，随我登岸破营！", side: "left" },
+      { speaker: "黄祖", avatar: "assets/generals/caoren_128.webp", role: "江夏太守", text: "江东孙氏小儿，休想过我江夏水寨半步！放箭！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "孙策", avatar: "assets/generals/sunquan_128.png", role: "少将军", text: "大破江夏水军！江东威名远扬天下，渡江北望，天下谁人可敌！", side: "left" },
-      { speaker: "黄盖", avatar: "assets/generals/huanggai_128.png", role: "江东老将", text: "缴获战船辎重，少将军之威不下乌程侯矣！", side: "left" }
+      { speaker: "孙策", avatar: "assets/generals/sunquan_128.webp", role: "少将军", text: "大破江夏水军！江东威名远扬天下，渡江北望，天下谁人可敌！", side: "left" },
+      { speaker: "黄盖", avatar: "assets/generals/huanggai_128.webp", role: "江东老将", text: "缴获战船辎重，少将军之威不下乌程侯矣！", side: "left" }
     ]
   },
   {
@@ -403,7 +403,7 @@ export const WU_CHAPTERS = [
     recruitHeroIds: ["taishici"],
     enemyName: "东莱名将太史慈",
     enemyTitle: "神亭岭神射营",
-    enemyAvatar: "assets/generals/taishici_128.png",
+    enemyAvatar: "assets/generals/taishici_128.webp",
     castleHp: 1800,
     enemyGoldRate: 13,
     rewardSilver: 260,
@@ -415,13 +415,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["cavalry", "zhouyu", "zhoutai"]
     },
     introDialogs: [
-      { speaker: "孙策", avatar: "assets/generals/sunquan_128.png", role: "小霸王", text: "神亭岭前何人挺枪跃马？某乃江东孙伯符是也！特来会你！", side: "left" },
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "中郎将", text: "伯符小心！此人便是东莱太史慈，箭不虚发，乃真勇将也！", side: "left" },
-      { speaker: "太史慈", avatar: "assets/generals/taishici_128.png", role: "东莱名将", text: "大丈夫生于乱世，当带三尺剑立不世之功！来战！", side: "right" }
+      { speaker: "孙策", avatar: "assets/generals/sunquan_128.webp", role: "小霸王", text: "神亭岭前何人挺枪跃马？某乃江东孙伯符是也！特来会你！", side: "left" },
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "中郎将", text: "伯符小心！此人便是东莱太史慈，箭不虚发，乃真勇将也！", side: "left" },
+      { speaker: "太史慈", avatar: "assets/generals/taishici_128.webp", role: "东莱名将", text: "大丈夫生于乱世，当带三尺剑立不世之功！来战！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "孙策", avatar: "assets/generals/sunquan_128.png", role: "小霸王", text: "好武艺！子义，天下大乱，正当与吾同心开创江东万世基业！", side: "left" },
-      { speaker: "太史慈", avatar: "assets/generals/taishici_128.png", role: "名将太史慈", text: "使君胸襟宽广，太史慈愿领江东健儿，誓死追随！", side: "left" }
+      { speaker: "孙策", avatar: "assets/generals/sunquan_128.webp", role: "小霸王", text: "好武艺！子义，天下大乱，正当与吾同心开创江东万世基业！", side: "left" },
+      { speaker: "太史慈", avatar: "assets/generals/taishici_128.webp", role: "名将太史慈", text: "使君胸襟宽广，太史慈愿领江东健儿，誓死追随！", side: "left" }
     ]
   },
   {
@@ -436,7 +436,7 @@ export const WU_CHAPTERS = [
     recruitHeroIds: ["jiling"],
     enemyName: "三尖刀将纪灵",
     enemyTitle: "仲氏伪帝前锋",
-    enemyAvatar: "assets/generals/jiling_128.png",
+    enemyAvatar: "assets/generals/jiling_128.webp",
     castleHp: 2200,
     enemyGoldRate: 14,
     rewardSilver: 300,
@@ -448,13 +448,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["infantry", "zhouyu", "archer"]
     },
     introDialogs: [
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "大都督", text: "袁术倒行逆施，自取灭亡！我军顺天应民，今日一战拔除扬州残党！", side: "left" },
-      { speaker: "太史慈", avatar: "assets/generals/taishici_128.png", role: "折冲将军", text: "太史慈愿为前驱，取纪灵三尖刀来献！", side: "left" },
-      { speaker: "纪灵", avatar: "assets/generals/jiling_128.png", role: "仲氏大将军", text: "江东小儿休得狂妄！看某三尖两刃刀斩尔等下马！", side: "right" }
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "大都督", text: "袁术倒行逆施，自取灭亡！我军顺天应民，今日一战拔除扬州残党！", side: "left" },
+      { speaker: "太史慈", avatar: "assets/generals/taishici_128.webp", role: "折冲将军", text: "太史慈愿为前驱，取纪灵三尖刀来献！", side: "left" },
+      { speaker: "纪灵", avatar: "assets/generals/jiling_128.webp", role: "仲氏大将军", text: "江东小儿休得狂妄！看某三尖两刃刀斩尔等下马！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "孙策", avatar: "assets/generals/sunquan_128.png", role: "吴侯", text: "江东六郡八十一州尽入掌握！民殷国富，大业基石已固！", side: "left" },
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "大都督", text: "抚循百越，结纳名流，江东自此不可撼动矣！", side: "left" }
+      { speaker: "孙策", avatar: "assets/generals/sunquan_128.webp", role: "吴侯", text: "江东六郡八十一州尽入掌握！民殷国富，大业基石已固！", side: "left" },
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "大都督", text: "抚循百越，结纳名流，江东自此不可撼动矣！", side: "left" }
     ]
   },
   {
@@ -469,7 +469,7 @@ export const WU_CHAPTERS = [
     recruitHeroIds: ["zhoutai"],
     enemyName: "江夏宿敌黄祖",
     enemyTitle: "江夏水陆要塞",
-    enemyAvatar: "assets/generals/caoren_128.png",
+    enemyAvatar: "assets/generals/caoren_128.webp",
     castleHp: 2500,
     enemyGoldRate: 15,
     rewardSilver: 340,
@@ -481,13 +481,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["catapult", "zhoutai", "infantry"]
     },
     introDialogs: [
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "讨虏将军", text: "黄祖杀我先父，仇深似海！今日江东全军缟素，誓拔江夏，告慰父魂！", side: "left" },
-      { speaker: "周泰", avatar: "assets/generals/zhoutai_128.png", role: "虎臣周泰", text: "主公！泰一身受数十创亦不足惜，愿为主公先登破城！", side: "left" },
-      { speaker: "黄祖", avatar: "assets/generals/caoren_128.png", role: "江夏太守", text: "孙氏鼠辈，纠缠不休！凭尔等也想破我坚城？！", side: "right" }
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "讨虏将军", text: "黄祖杀我先父，仇深似海！今日江东全军缟素，誓拔江夏，告慰父魂！", side: "left" },
+      { speaker: "周泰", avatar: "assets/generals/zhoutai_128.webp", role: "虎臣周泰", text: "主公！泰一身受数十创亦不足惜，愿为主公先登破城！", side: "left" },
+      { speaker: "黄祖", avatar: "assets/generals/caoren_128.webp", role: "江夏太守", text: "孙氏鼠辈，纠缠不休！凭尔等也想破我坚城？！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "讨虏将军", text: "大仇得报！黄祖伏诛！长江上游门户尽入孤之掌握！全军痛饮庆功！", side: "left" },
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "大都督", text: "上游既定，江东可图天下矣！", side: "left" }
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "讨虏将军", text: "大仇得报！黄祖伏诛！长江上游门户尽入孤之掌握！全军痛饮庆功！", side: "left" },
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "大都督", text: "上游既定，江东可图天下矣！", side: "left" }
     ]
   },
   {
@@ -502,7 +502,7 @@ export const WU_CHAPTERS = [
     recruitHeroIds: ["lvmeng"],
     enemyName: "魏王曹操",
     enemyTitle: "曹魏南征八十万水陆大军",
-    enemyAvatar: "assets/generals/caocao_128.png",
+    enemyAvatar: "assets/generals/caocao_128.webp",
     castleHp: 3200,
     enemyGoldRate: 17,
     rewardSilver: 420,
@@ -514,13 +514,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["zhouyu", "huanggai", "catapult"]
     },
     introDialogs: [
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "大都督", text: "曹操驱北军犯顺，锁战船于赤壁！黄公覆，诈降火攻正在今夜！", side: "left" },
-      { speaker: "黄盖", avatar: "assets/generals/huanggai_128.png", role: "丹阳太守", text: "老夫愿乘蒙冲斗舰，满载膏油，直冲敌水寨！烈火焚天！", side: "left" },
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "大都督", text: "曹操驱北军犯顺，锁战船于赤壁！黄公覆，诈降火攻正在今夜！", side: "left" },
+      { speaker: "黄盖", avatar: "assets/generals/huanggai_128.webp", role: "丹阳太守", text: "老夫愿乘蒙冲斗舰，满载膏油，直冲敌水寨！烈火焚天！", side: "left" },
       { speaker: "曹操", avatar: "🦅", role: "丞相", text: "孤统八十万雄兵南下，江南指日可定！黄盖来降，天助大魏！……慢着，船后何来烈焰？！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "大都督", text: "烈火燎原，赤壁映红半边天！曹贼仓皇北逃，天下自此三分！", side: "left" },
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "会稽太守", text: "公瑾之功，千秋无双！江东万年！🎉", side: "left" }
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "大都督", text: "烈火燎原，赤壁映红半边天！曹贼仓皇北逃，天下自此三分！", side: "left" },
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "会稽太守", text: "公瑾之功，千秋无双！江东万年！🎉", side: "left" }
     ]
   },
   {
@@ -535,7 +535,7 @@ export const WU_CHAPTERS = [
     recruitHeroIds: ["caoren"],
     enemyName: "征南大将曹仁",
     enemyTitle: "曹魏南郡重镇",
-    enemyAvatar: "assets/generals/caoren_128.png",
+    enemyAvatar: "assets/generals/caoren_128.webp",
     castleHp: 2800,
     enemyGoldRate: 16,
     rewardSilver: 380,
@@ -547,13 +547,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["infantry", "zhouyu", "catapult"]
     },
     introDialogs: [
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "大都督", text: "南郡乃荆襄咽喉！不拔南郡，江东无以自立！全军攻城！", side: "left" },
-      { speaker: "吕蒙", avatar: "assets/generals/lvmeng_128.png", role: "虎威将军", text: "末将愿分兵断曹仁后路，合围南郡！", side: "left" },
-      { speaker: "曹仁", avatar: "assets/generals/caoren_128.png", role: "征南大将军", text: "曹子孝在此！南郡城如生铁，周瑜小儿有来无回！", side: "right" }
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "大都督", text: "南郡乃荆襄咽喉！不拔南郡，江东无以自立！全军攻城！", side: "left" },
+      { speaker: "吕蒙", avatar: "assets/generals/lvmeng_128.webp", role: "虎威将军", text: "末将愿分兵断曹仁后路，合围南郡！", side: "left" },
+      { speaker: "曹仁", avatar: "assets/generals/caoren_128.webp", role: "征南大将军", text: "曹子孝在此！南郡城如生铁，周瑜小儿有来无回！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.png", role: "大都督", text: "南郡克复！曹仁弃城北遁！荆州重镇尽入江东版图！", side: "left" },
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "车骑将军", text: "都督神威！江东基业再上层楼！", side: "left" }
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "大都督", text: "南郡克复！曹仁弃城北遁！荆州重镇尽入江东版图！", side: "left" },
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "车骑将军", text: "都督神威！江东基业再上层楼！", side: "left" }
     ]
   },
   {
@@ -568,7 +568,7 @@ export const WU_CHAPTERS = [
     recruitHeroIds: ["luxun"],
     enemyName: "魏公曹操",
     enemyTitle: "曹魏南征御营",
-    enemyAvatar: "assets/generals/caocao_128.png",
+    enemyAvatar: "assets/generals/caocao_128.webp",
     castleHp: 3300,
     enemyGoldRate: 18,
     rewardSilver: 430,
@@ -580,13 +580,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["zhoutai", "sunquan", "infantry"]
     },
     introDialogs: [
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "车骑将军", text: "曹操再提步骑四十万犯境！孤亲乘战船临阵，江东子弟岂有畏战之理？！", side: "left" },
-      { speaker: "周泰", avatar: "assets/generals/zhoutai_128.png", role: "平虏将军", text: "有臣在，主公尽管观阵！贼箭敢近者立碎！", side: "left" },
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "车骑将军", text: "曹操再提步骑四十万犯境！孤亲乘战船临阵，江东子弟岂有畏战之理？！", side: "left" },
+      { speaker: "周泰", avatar: "assets/generals/zhoutai_128.webp", role: "平虏将军", text: "有臣在，主公尽管观阵！贼箭敢近者立碎！", side: "left" },
       { speaker: "曹操", avatar: "🦅", role: "魏公", text: "生子当如孙仲谋！若刘景升儿子，豚犬耳！全军进击濡须坞！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "车骑将军", text: "曹操遣使退军！江东六郡金汤永固！", side: "left" },
-      { speaker: "陆逊", avatar: "assets/generals/luxun_128.png", role: "海昌屯田都尉", text: "主公威震长江，大魏亦无可奈何矣！", side: "left" }
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "车骑将军", text: "曹操遣使退军！江东六郡金汤永固！", side: "left" },
+      { speaker: "陆逊", avatar: "assets/generals/luxun_128.webp", role: "海昌屯田都尉", text: "主公威震长江，大魏亦无可奈何矣！", side: "left" }
     ]
   },
   {
@@ -613,13 +613,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["lvmeng", "luxun", "infantry"]
     },
     introDialogs: [
-      { speaker: "吕蒙", avatar: "assets/generals/lvmeng_128.png", role: "南郡太守", text: "关羽水淹七军威震华夏，自以为江防无虞！令士卒化作商贾，白衣渡江巧拔烽火台！", side: "left" },
-      { speaker: "陆逊", avatar: "assets/generals/luxun_128.png", role: "右部督", text: "关云长骄兵必败！江陵公安已克，关羽进退失据矣！", side: "left" },
+      { speaker: "吕蒙", avatar: "assets/generals/lvmeng_128.webp", role: "南郡太守", text: "关羽水淹七军威震华夏，自以为江防无虞！令士卒化作商贾，白衣渡江巧拔烽火台！", side: "left" },
+      { speaker: "陆逊", avatar: "assets/generals/luxun_128.webp", role: "右部督", text: "关云长骄兵必败！江陵公安已克，关羽进退失据矣！", side: "left" },
       { speaker: "关羽", avatar: "assets/generals/guanyu_128.png", role: "前将军 · 汉寿亭侯", text: "碧眼儿！吕蒙鼠辈！安敢背信弃义袭我荆州？！看关某青龙偃月刀！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "吕蒙", avatar: "assets/generals/lvmeng_128.png", role: "南郡太守", text: "麦城既破，荆州全境收复！了却父兄三代夙愿！", side: "left" },
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "吴王", text: "荆襄九郡尽入大吴版图！吕子明天下奇功！", side: "left" }
+      { speaker: "吕蒙", avatar: "assets/generals/lvmeng_128.webp", role: "南郡太守", text: "麦城既破，荆州全境收复！了却父兄三代夙愿！", side: "left" },
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "吴王", text: "荆襄九郡尽入大吴版图！吕子明天下奇功！", side: "left" }
     ]
   },
   {
@@ -646,13 +646,13 @@ export const WU_CHAPTERS = [
       recommendedUnits: ["luxun", "zhoutai", "bomb"]
     },
     introDialogs: [
-      { speaker: "陆逊", avatar: "assets/generals/luxun_128.png", role: "大都督 · 镇西将军", text: "刘备盛怒而来，结营七百里！今盛夏燥热，木石丛生，正当顺风纵火！", side: "left" },
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "吴王", text: "孤以大吴国运托付伯言！众将听令，凡不遵大都督号令者斩！", side: "left" },
+      { speaker: "陆逊", avatar: "assets/generals/luxun_128.webp", role: "大都督 · 镇西将军", text: "刘备盛怒而来，结营七百里！今盛夏燥热，木石丛生，正当顺风纵火！", side: "left" },
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "吴王", text: "孤以大吴国运托付伯言！众将听令，凡不遵大都督号令者斩！", side: "left" },
       { speaker: "刘备", avatar: "👑", role: "蜀汉皇帝", text: "陆逊黄口孺子，安知兵法！朕征战半生……不好！营中四面火起！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "陆逊", avatar: "assets/generals/luxun_128.png", role: "大都督", text: "火烧夷陵连营七百里！蜀军土崩瓦解！大吴基业千秋鼎盛！🎉", side: "left" },
-      { speaker: "孙权", avatar: "assets/generals/sunquan_128.png", role: "吴大帝", text: "伯言真乃国家柱石！江东山河永固，天下称帝称尊！", side: "left" }
+      { speaker: "陆逊", avatar: "assets/generals/luxun_128.webp", role: "大都督", text: "火烧夷陵连营七百里！蜀军土崩瓦解！大吴基业千秋鼎盛！🎉", side: "left" },
+      { speaker: "孙权", avatar: "assets/generals/sunquan_128.webp", role: "吴大帝", text: "伯言真乃国家柱石！江东山河永固，天下称帝称尊！", side: "left" }
     ]
   }
 ];
@@ -673,7 +673,7 @@ export const QUN_CHAPTERS = [
     recruitHeroIds: ["zhangjiao"],
     enemyName: "汉中郎将卢植",
     enemyTitle: "大汉禁卫中军",
-    enemyAvatar: "assets/generals/dianwei_128.png",
+    enemyAvatar: "assets/generals/dianwei_128.webp",
     castleHp: 1300,
     enemyGoldRate: 12,
     rewardSilver: 200,
@@ -685,12 +685,12 @@ export const QUN_CHAPTERS = [
       recommendedUnits: ["infantry", "archer", "zhangjiao"]
     },
     introDialogs: [
-      { speaker: "张角", avatar: "assets/generals/zhangjiao_128.png", role: "天公将军", text: "苍天已死，黄天当立！岁在甲子，天下大吉！贫道以天公将军之名，救万民于水火！", side: "left" },
+      { speaker: "张角", avatar: "assets/generals/zhangjiao_128.webp", role: "天公将军", text: "苍天已死，黄天当立！岁在甲子，天下大吉！贫道以天公将军之名，救万民于水火！", side: "left" },
       { speaker: "黄巾信徒", avatar: "🦹", role: "太平道众", text: "神仙保佑，刀枪不入！追随天公将军，打倒贪官污吏！", side: "left" },
       { speaker: "汉军中郎将", avatar: "⚔️", role: "朝廷命官", text: "妖道妖术惑众，朝廷大军在此，尔等逆贼速速受死！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "张角", avatar: "assets/generals/zhangjiao_128.png", role: "天公将军", text: "黄巾大旗插遍九州！天下震荡，大汉气数尽矣！", side: "left" },
+      { speaker: "张角", avatar: "assets/generals/zhangjiao_128.webp", role: "天公将军", text: "黄巾大旗插遍九州！天下震荡，大汉气数尽矣！", side: "left" },
       { speaker: "黄巾信徒", avatar: "🦹", role: "太平道众", text: "天公将军神威！天下英雄当自立称王！", side: "left" }
     ]
   },
@@ -706,7 +706,7 @@ export const QUN_CHAPTERS = [
     recruitHeroIds: ["dongzhuo"],
     enemyName: "司隶校尉袁绍",
     enemyTitle: "关东世家精锐",
-    enemyAvatar: "assets/generals/yuanshao_128.png",
+    enemyAvatar: "assets/generals/yuanshao_128.webp",
     castleHp: 1800,
     enemyGoldRate: 14,
     rewardSilver: 260,
@@ -718,12 +718,12 @@ export const QUN_CHAPTERS = [
       recommendedUnits: ["cavalry", "dongzhuo", "lvbu"]
     },
     introDialogs: [
-      { speaker: "董卓", avatar: "assets/generals/dongzhuo_128.png", role: "西凉霸主", text: "天子暗弱，不可奉宗庙！某引西凉虎狼之师进京，天下大事尽操于我手！谁敢不服？！", side: "left" },
+      { speaker: "董卓", avatar: "assets/generals/dongzhuo_128.webp", role: "西凉霸主", text: "天子暗弱，不可奉宗庙！某引西凉虎狼之师进京，天下大事尽操于我手！谁敢不服？！", side: "left" },
       { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "中郎将", text: "义父放心！有布在，朝中文武哪个敢有二心，立斩无赦！", side: "left" },
-      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.png", role: "司隶校尉", text: "董贼！天下健者，岂唯董公！吾剑亦未尝不利！", side: "right" }
+      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.webp", role: "司隶校尉", text: "董贼！天下健者，岂唯董公！吾剑亦未尝不利！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "董卓", avatar: "assets/generals/dongzhuo_128.png", role: "相国", text: "哈哈！满朝公卿尽皆俯首！封孤为相国，剑履上殿，入朝不趋！", side: "left" },
+      { speaker: "董卓", avatar: "assets/generals/dongzhuo_128.webp", role: "相国", text: "哈哈！满朝公卿尽皆俯首！封孤为相国，剑履上殿，入朝不趋！", side: "left" },
       { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "温侯", text: "义父神威盖世，天下莫敢不从！", side: "left" }
     ]
   },
@@ -739,7 +739,7 @@ export const QUN_CHAPTERS = [
     recruitHeroIds: ["diaochan"],
     enemyName: "关东盟主袁绍",
     enemyTitle: "十八路诸侯联军大寨",
-    enemyAvatar: "assets/generals/yuanshao_128.png",
+    enemyAvatar: "assets/generals/yuanshao_128.webp",
     castleHp: 2200,
     enemyGoldRate: 15,
     rewardSilver: 300,
@@ -752,12 +752,12 @@ export const QUN_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "飞将军 · 温侯", text: "关东十八路鼠辈诸侯，也敢聚众犯关？！某手中方天画戟，正欲饮血！", side: "left" },
-      { speaker: "貂蝉", avatar: "assets/generals/diaochan_128.png", role: "绝代佳人", text: "奉先将军天下无敌，妾身在关楼抚琴助威！", side: "left" },
-      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.png", role: "关东盟主", text: "诸位诸侯！斩得吕布者，赏千金封万户侯！全军合围！", side: "right" }
+      { speaker: "貂蝉", avatar: "assets/generals/diaochan_128.webp", role: "绝代佳人", text: "奉先将军天下无敌，妾身在关楼抚琴助威！", side: "left" },
+      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.webp", role: "关东盟主", text: "诸位诸侯！斩得吕布者，赏千金封万户侯！全军合围！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "飞将军 · 温侯", text: "哈哈！十八路诸侯皆抱头鼠窜！谁敢言天下第一？！唯我吕奉先！", side: "left" },
-      { speaker: "董卓", avatar: "assets/generals/dongzhuo_128.png", role: "相国", text: "吾儿奉先真乃天神下凡！虎牢雄关固若金汤！", side: "left" }
+      { speaker: "董卓", avatar: "assets/generals/dongzhuo_128.webp", role: "相国", text: "吾儿奉先真乃天神下凡！虎牢雄关固若金汤！", side: "left" }
     ]
   },
   {
@@ -772,7 +772,7 @@ export const QUN_CHAPTERS = [
     recruitHeroIds: ["yanliang", "wenchou"],
     enemyName: "白马统领公孙瓒",
     enemyTitle: "幽州白马义从突骑",
-    enemyAvatar: "assets/generals/wenchou_128.png",
+    enemyAvatar: "assets/generals/wenchou_128.webp",
     castleHp: 2500,
     enemyGoldRate: 15,
     rewardSilver: 340,
@@ -784,13 +784,13 @@ export const QUN_CHAPTERS = [
       recommendedUnits: ["infantry", "archer", "yanliang"]
     },
     introDialogs: [
-      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.png", role: "四世三公 · 盟主", text: "吾四世三公门生故吏遍天下！公孙瓒区区塞外匹夫，也敢与吾争夺冀州？！", side: "left" },
-      { speaker: "颜良", avatar: "assets/generals/yanliang_128.png", role: "河北名将", text: "主公！良愿与文丑引大弩千张，伏于盾后，专射敌白马！", side: "left" },
-      { speaker: "公孙瓒", avatar: "assets/generals/wenchou_128.png", role: "白马将军", text: "白马义从，义之所至，生死相随！踏平袁本初大营！", side: "right" }
+      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.webp", role: "四世三公 · 盟主", text: "吾四世三公门生故吏遍天下！公孙瓒区区塞外匹夫，也敢与吾争夺冀州？！", side: "left" },
+      { speaker: "颜良", avatar: "assets/generals/yanliang_128.webp", role: "河北名将", text: "主公！良愿与文丑引大弩千张，伏于盾后，专射敌白马！", side: "left" },
+      { speaker: "公孙瓒", avatar: "assets/generals/wenchou_128.webp", role: "白马将军", text: "白马义从，义之所至，生死相随！踏平袁本初大营！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.png", role: "四世三公 · 盟主", text: "界桥大捷！公孙瓒精骑尽墨！冀、青、幽、并四州，尽归我袁氏！", side: "left" },
-      { speaker: "文丑", avatar: "assets/generals/wenchou_128.png", role: "河北名将", text: "主公威震北方！四世三公威名重现！", side: "left" }
+      { speaker: "袁绍", avatar: "assets/generals/yuanshao_128.webp", role: "四世三公 · 盟主", text: "界桥大捷！公孙瓒精骑尽墨！冀、青、幽、并四州，尽归我袁氏！", side: "left" },
+      { speaker: "文丑", avatar: "assets/generals/wenchou_128.webp", role: "河北名将", text: "主公威震北方！四世三公威名重现！", side: "left" }
     ]
   },
   {
@@ -817,11 +817,11 @@ export const QUN_CHAPTERS = [
       recommendedUnits: ["cavalry", "jiling", "catapult"]
     },
     introDialogs: [
-      { speaker: "纪灵", avatar: "assets/generals/jiling_128.png", role: "仲氏大将军", text: "陛下受命于天，既寿永昌！刘备小儿占我徐州，今日奉旨讨逆！", side: "left" },
+      { speaker: "纪灵", avatar: "assets/generals/jiling_128.webp", role: "仲氏大将军", text: "陛下受命于天，既寿永昌！刘备小儿占我徐州，今日奉旨讨逆！", side: "left" },
       { speaker: "刘备", avatar: "👑", role: "徐州牧", text: "袁公路僭号称尊，实乃汉贼！备虽不才，誓保社稷江山！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "纪灵", avatar: "assets/generals/jiling_128.png", role: "仲氏大将军", text: "三尖两刃刀威风八面！刘备大溃！淮南天威浩荡！", side: "left" }
+      { speaker: "纪灵", avatar: "assets/generals/jiling_128.webp", role: "仲氏大将军", text: "三尖两刃刀威风八面！刘备大溃！淮南天威浩荡！", side: "left" }
     ]
   },
   {
@@ -836,7 +836,7 @@ export const QUN_CHAPTERS = [
     recruitHeroIds: ["zhangren"],
     enemyName: "凤雏军师庞统",
     enemyTitle: "蜀汉入川先锋大营",
-    enemyAvatar: "assets/generals/pangtong_128.png",
+    enemyAvatar: "assets/generals/pangtong_128.webp",
     castleHp: 3200,
     enemyGoldRate: 17,
     rewardSilver: 420,
@@ -848,11 +848,11 @@ export const QUN_CHAPTERS = [
       recommendedUnits: ["archer", "zhangren", "infantry"]
     },
     introDialogs: [
-      { speaker: "张任", avatar: "assets/generals/zhangren_128.png", role: "西川都督", text: "刘备假仁假义图谋益州！此地名为落凤坡，正克其军师凤雏！众将引弩待发！", side: "left" },
-      { speaker: "庞统", avatar: "assets/generals/pangtong_128.png", role: "军师中郎将", text: "地势狭窄，两山夹道……此地何名？落凤坡？！不好！速退！", side: "right" }
+      { speaker: "张任", avatar: "assets/generals/zhangren_128.webp", role: "西川都督", text: "刘备假仁假义图谋益州！此地名为落凤坡，正克其军师凤雏！众将引弩待发！", side: "left" },
+      { speaker: "庞统", avatar: "assets/generals/pangtong_128.webp", role: "军师中郎将", text: "地势狭窄，两山夹道……此地何名？落凤坡？！不好！速退！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "张任", avatar: "assets/generals/zhangren_128.png", role: "西川都督", text: "一箭射落凤雏庞统！老主公待我恩重如山，张任纵粉身碎骨，亦不降汉贼！", side: "left" }
+      { speaker: "张任", avatar: "assets/generals/zhangren_128.webp", role: "西川都督", text: "一箭射落凤雏庞统！老主公待我恩重如山，张任纵粉身碎骨，亦不降汉贼！", side: "left" }
     ]
   },
   {
@@ -867,7 +867,7 @@ export const QUN_CHAPTERS = [
     recruitHeroIds: ["lvbu", "diaochan"],
     enemyName: "司空曹操",
     enemyTitle: "曹操合围大营",
-    enemyAvatar: "assets/generals/caocao_128.png",
+    enemyAvatar: "assets/generals/caocao_128.webp",
     castleHp: 3500,
     enemyGoldRate: 18,
     rewardSilver: 460,
@@ -880,12 +880,12 @@ export const QUN_CHAPTERS = [
     },
     introDialogs: [
       { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "天下无双飞将", text: "只要方天画戟在手，赤兔神驹在跨，纵十万曹军合围，又有何惧！随我杀出血路！", side: "left" },
-      { speaker: "貂蝉", avatar: "assets/generals/diaochan_128.png", role: "绝代佳人", text: "将军英姿犹在，妾身誓死相随！", side: "left" },
+      { speaker: "貂蝉", avatar: "assets/generals/diaochan_128.webp", role: "绝代佳人", text: "将军英姿犹在，妾身誓死相随！", side: "left" },
       { speaker: "曹操", avatar: "🦅", role: "司空", text: "吕布困守穷途，今日插翅难逃！众将齐出，活捉吕布！", side: "right" }
     ],
     victoryDialogs: [
       { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "天下无双飞将", text: "血战重围，天下谁能挡我！吕奉先之勇，千古绝伦！", side: "left" },
-      { speaker: "貂蝉", avatar: "assets/generals/diaochan_128.png", role: "绝代佳人", text: "英雄傲立天地间，威震四海！", side: "left" }
+      { speaker: "貂蝉", avatar: "assets/generals/diaochan_128.webp", role: "绝代佳人", text: "英雄傲立天地间，威震四海！", side: "left" }
     ]
   },
   {
@@ -912,13 +912,13 @@ export const QUN_CHAPTERS = [
       recommendedUnits: ["menghuo", "infantry", "cavalry"]
     },
     introDialogs: [
-      { speaker: "孟获", avatar: "assets/generals/menghuo_128.png", role: "南蛮大王", text: "诸葛孔明侵我南中水土！三江九洞百象齐出，藤甲刀枪不入！教汉人军马有来无回！", side: "left" },
+      { speaker: "孟获", avatar: "assets/generals/menghuo_128.webp", role: "南蛮大王", text: "诸葛孔明侵我南中水土！三江九洞百象齐出，藤甲刀枪不入！教汉人军马有来无回！", side: "left" },
       { speaker: "南蛮勇士", avatar: "🐘", role: "百兽战士", text: "呜哇！战象冲锋，踏平山谷！大王威武！", side: "left" },
       { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "蛮王孟获悍勇无匹，然攻心为上，攻城为下！诸将小心迎战！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "孟获", avatar: "assets/generals/menghuo_128.png", role: "南蛮大王", text: "哈哈！南蛮百兽震天吼！纵然神机诸葛，也知我南中不可轻侮！诸侯逐鹿，各领风骚！🎉", side: "left" },
-      { speaker: "张任", avatar: "assets/generals/zhangren_128.png", role: "西川名将", text: "天下群雄并起，英雄好汉辈出！壮哉！", side: "left" }
+      { speaker: "孟获", avatar: "assets/generals/menghuo_128.webp", role: "南蛮大王", text: "哈哈！南蛮百兽震天吼！纵然神机诸葛，也知我南中不可轻侮！诸侯逐鹿，各领风骚！🎉", side: "left" },
+      { speaker: "张任", avatar: "assets/generals/zhangren_128.webp", role: "西川名将", text: "天下群雄并起，英雄好汉辈出！壮哉！", side: "left" }
     ]
   }
 ];
