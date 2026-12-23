@@ -441,6 +441,7 @@
 
       <!-- 主战场 Canvas 画布容器 -->
       <main class="canvas-wrapper" id="canvas-wrapper">
+        <div id="sgs-tactical-banner" class="sgs-tactical-banner hidden" role="status" aria-live="polite"></div>
         <canvas id="game-canvas" title="💡 点击草地任意位置可直接精准定点轰炸！"></canvas>
       </main>
 
@@ -486,87 +487,31 @@
 
           <!-- 动态名将卡牌容器将由 updateBattleDeckVisibility 按当前出战编队注入此处 -->
 
-          <!-- ================= 📜 三十六计锦囊库 (带严格冷却 CD) ================= -->
-          
-          <!-- 计谋 1. 美人计 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-meirenji" title="【美人计】魅惑全场敌军，对吕布/战神造成25点心碎，小兵8点 (CD: 30s)">
-            <span class="card-icon">💃</span>
-            <span class="card-name">美人计</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 110</span>
-            <div class="cd-overlay" id="cd-meirenji"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 2. 借东风 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-zhuge-ult" title="【借东风】诸葛借东南烈火狂风，全屏大轰炸 (CD: 45s)">
-            <span class="card-icon">🔥</span>
-            <span class="card-name">借东风</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 150</span>
-            <div class="cd-overlay" id="cd-zhuge-ult"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 3. 金蝉脱壳 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-jinchan" title="【金蝉脱壳】我方全军瞬间获得3.5秒金光无敌并回血50 (CD: 35s)">
-            <span class="card-icon"><img src="assets/ui/coin_gold.webp" class="card-pixel-img" style="width:34px;height:34px;" /></span>
-            <span class="card-name">金蝉脱壳</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 120</span>
-            <div class="cd-overlay" id="cd-jinchan"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 4. 草船借箭 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-caochuan" title="【草船借箭】清空场上敌方飞箭，并化为150铜钱军费 (CD: 30s)">
-            <span class="card-icon">🏹</span>
-            <span class="card-name">草船借箭</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 80</span>
-            <div class="cd-overlay" id="cd-caochuan"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 5. 声东击西 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-shengdong" title="【声东击西】使敌方后排弓兵与投石车陷入眩晕混乱8秒 (CD: 28s)">
-            <span class="card-icon">📢</span>
-            <span class="card-name">声东击西</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 100</span>
-            <div class="cd-overlay" id="cd-shengdong"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 6. 抛砖引玉 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-paizhuan" title="【抛砖引玉】战场中央召唤巨石陷阱砸伤130点并击飞 (CD: 22s)">
-            <span class="card-icon">🪨</span>
-            <span class="card-name">抛砖引玉</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 95</span>
-            <div class="cd-overlay" id="cd-paizhuan"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 7. 以逸待劳 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-yiyidailao" title="【以逸待劳】全军立盾固守结阵，减伤70%持续8秒 (CD: 25s)">
-            <span class="card-icon"><img src="assets/ui/icon_box_shield.webp" class="card-pixel-img" style="width:34px;height:34px;" /></span>
-            <span class="card-name">以逸待劳</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 90</span>
-            <div class="cd-overlay" id="cd-yiyidailao"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 8. 擒贼擒王 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-qinzei" title="【擒贼擒王】九天神雷精准劈敌方最强主将造成220点真实重创 (CD: 40s)">
-            <span class="card-icon"><img src="assets/ui/icon_lightning.webp" class="card-pixel-img" style="width:34px;height:34px;" /></span>
-            <span class="card-name">擒贼擒王</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 130</span>
-            <div class="cd-overlay" id="cd-qinzei"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 9. 趁火打劫 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-chenhuo" title="【趁火打劫】12秒内击败敌军掉落3倍铜钱暴富 (CD: 25s)">
-            <span class="card-icon"><img src="assets/ui/icon_box_chest.webp" class="card-pixel-img" style="width:34px;height:34px;" /></span>
-            <span class="card-name">趁火打劫</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 85</span>
-            <div class="cd-overlay" id="cd-chenhuo"><span class="cd-text"></span></div>
-          </button>
-
-          <!-- 计谋 10. 瞒天过海 -->
-          <button class="spawn-card-btn special-stratagem" id="btn-cast-mantian" title="【瞒天过海】升起浓雾迷阵，全军闪避远程箭矢10秒 (CD: 35s)">
-            <span class="card-icon">🌫️</span>
-            <span class="card-name">瞒天过海</span>
-            <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> 100</span>
-            <div class="cd-overlay" id="cd-mantian"><span class="cd-text"></span></div>
-          </button>
+          <!-- ================= 三国杀 3 槽动态手牌区（取代 10 枚固定锦囊按钮） ================= -->
+          <div class="sgs-hand-divider" id="sgs-hand-divider" aria-hidden="true"></div>
+          <div class="sgs-hand-group" id="sgs-hand-group" aria-label="三国杀手牌区">
+            <button type="button" class="sgs-card-btn" id="btn-sgs-card-0" data-slot="0" title="快捷键 Q">
+              <span class="sgs-card-corner suit-red" id="sgs-card-corner-0">♥A</span>
+              <span class="sgs-card-icon" id="sgs-card-icon-0">🍑</span>
+              <span class="sgs-card-name" id="sgs-card-name-0">桃</span>
+              <span class="sgs-card-cost" id="sgs-card-cost-0"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" alt="" />60</span>
+              <div class="sgs-refill-overlay" id="sgs-card-refill-0"><span class="cd-text"></span></div>
+            </button>
+            <button type="button" class="sgs-card-btn" id="btn-sgs-card-1" data-slot="1" title="快捷键 W">
+              <span class="sgs-card-corner suit-black" id="sgs-card-corner-1">♠K</span>
+              <span class="sgs-card-icon" id="sgs-card-icon-1">🍶</span>
+              <span class="sgs-card-name" id="sgs-card-name-1">酒</span>
+              <span class="sgs-card-cost" id="sgs-card-cost-1"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" alt="" />65</span>
+              <div class="sgs-refill-overlay" id="sgs-card-refill-1"><span class="cd-text"></span></div>
+            </button>
+            <button type="button" class="sgs-card-btn" id="btn-sgs-card-2" data-slot="2" title="快捷键 E">
+              <span class="sgs-card-corner suit-black" id="sgs-card-corner-2">♠7</span>
+              <span class="sgs-card-icon" id="sgs-card-icon-2">🐘</span>
+              <span class="sgs-card-name" id="sgs-card-name-2">南蛮入侵</span>
+              <span class="sgs-card-cost" id="sgs-card-cost-2"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" alt="" />105</span>
+              <div class="sgs-refill-overlay" id="sgs-card-refill-2"><span class="cd-text"></span></div>
+            </button>
+          </div>
 
         </div>
       </footer>

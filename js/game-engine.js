@@ -10,6 +10,15 @@ import { CharacterRenderer } from './character-renderer.js';
 import { HERO_CAMP_MAP } from './synergy.js?v=20261001_1';
 import { HERO_ULTIMATES, DEFAULT_HERO_ULTIMATE } from './hero-ultimates.js?v=20261003_1';
 import { SGS_GENERALS_50, SGS_BY_HERO_ID } from './sgs-generals-data.js';
+import { drawDeckCard } from './sgs-cards.js';
+import {
+  tryModifyJudgment,
+  onSgsUnitPeriodic,
+  onSgsUnitAttack,
+  onSgsUnitDamaged,
+  trySgsCheatDeath,
+  onSgsUnitDeath
+} from './sgs-skills.js';
 import {
   RANGED_UNIT_MODES,
   hasEquipSkill,
@@ -228,6 +237,13 @@ export class Unit {
 
     // 战神狂暴、军略研习与控制抗性属性
     this.defense = options.defense || 0;
+    // 三国杀手牌与状态标记
+    this.chainedTimer = 0;
+    this.jiuBuffTimer = 0;
+    this.shunshouDebuffTimer = 0;
+    this.duanliangTimer = 0;
+    this._dyingPending = false;
+    this._lastRescueFrame = -9999;
     this.pierce = options.pierce || 0;
     this.attackRoundCount = 0;
     this.defendRoundCount = 0;
@@ -382,6 +398,13 @@ export class Unit {
       if (this.shieldTimer === 0 && this.shield > 0) {
         this.shield = 0;
       }
+    }
+    if (this.chainedTimer > 0) this.chainedTimer--;
+    if (this.jiuBuffTimer > 0) this.jiuBuffTimer--;
+    if (this.shunshouDebuffTimer > 0) this.shunshouDebuffTimer--;
+    if (this.duanliangTimer > 0) this.duanliangTimer--;
+    if (this.lifetime % 60 === 15) {
+      onSgsUnitPeriodic(this, battle);
     }
     if (this.timedBuffs) {
       for (const k of Object.keys(this.timedBuffs)) {
@@ -809,6 +832,23 @@ export class Unit {
     }
 
     const enemies = this.team === 'red' ? battle.blueUnits : battle.redUnits;
+    if (this.team === 'red' && battle.onNullifyWindowTrigger) {
+      let cancelled = false;
+      const opened = battle.onNullifyWindowTrigger({
+        kind: 'enemy_boss',
+        sourceName: '战神鬼神泣',
+        cancelFn: () => {
+          cancelled = true;
+          battle.blueUnits.forEach(u => {
+            if (!u.isDead && Math.abs(u.x - this.x) < 220) {
+              u.shield = (u.shield || 0) + dmg;
+              u.shieldTimer = Math.max(u.shieldTimer || 0, 120);
+            }
+          });
+        }
+      });
+      if (opened && cancelled) return;
+    }
     enemies.forEach(e => {
       if (!e.isDead && Math.abs(e.x - this.x) < 165) {
         e.takeDamage(dmg, battle, 'true_damage');
@@ -982,7 +1022,23 @@ export class Unit {
       const mod = computeEquipAttackModifiers(this, target, battle, damage);
       damage = mod.damage;
       totalHits = Math.max(totalHits, mod.totalHits);
-      const attackPierce = mod.pierce;
+      let attackPierce = mod.pierce;
+
+      // 三国杀【酒】次击 1.85 倍爆发
+      if (this.jiuBuffTimer > 0) {
+        this.jiuBuffTimer = 0;
+        damage = Math.round(damage * 1.85);
+        battle.addFloatingText('🍶 酒杀暴击', this.x, this.y - 60, '#f59e0b', 1.5);
+      }
+
+      // 三国杀 50 将普攻被动
+      const sgsAtk = onSgsUnitAttack(this, target, battle, damage);
+      damage += sgsAtk.bonusDamage || 0;
+      totalHits += sgsAtk.extraHits || 0;
+      attackPierce = Math.min(1, attackPierce + (sgsAtk.pierceBonus || 0));
+      if (this.duanliangTimer > 0) {
+        this.cooldownTimer = Math.max(this.cooldownTimer, Math.round(this.atkCooldown * 0.45));
+      }
 
       // 汉末倾覆：吕布攻击破甲减防目标附带 15% 真实伤害
       if (this.team === 'blue' && this.type === 'lvbu' && syn?.lvbuArmorPierceBonus > 0 && target.charmedTimer > 0) {
@@ -1142,14 +1198,20 @@ export class Unit {
     }
     finalDmg = applyEquipOnDamaged(this, battle, finalDmg, attackType);
 
-    // 🛡️ 防御力属性抵扣伤害 (结合姜维光环与破甲比例)
-    const curDef = this.getEffectiveDefense();
+    // 🛡️ 防御力属性抵扣伤害 (结合姜维光环、顺手牵羊减甲与破甲比例)
+    let curDef = this.getEffectiveDefense();
+    if (this.shunshouDebuffTimer > 0) curDef = Math.floor(curDef * 0.7);
     if (curDef > 0 && attackType !== 'true_damage') {
       const pierceRatio = Math.max(0, Math.min(1, attackerPierce || 0));
       const effectiveDefense = Math.floor(curDef * (1 - pierceRatio));
       const absorbed = Math.min(effectiveDefense, Math.max(0, finalDmg - 2));
       finalDmg -= absorbed;
     }
+
+    // 三国杀 50 将受击被动与翻面判定钩子
+    const sgsDef = onSgsUnitDamaged(this, attackerUnit, battle, finalDmg, attackType);
+    if (sgsDef.negated) return;
+    finalDmg = sgsDef.modifiedDmg;
 
     // 🛡️ 装备与曹魏宗亲夏侯惇近战反伤
     const totalReflect = (this.reflect || 0) + ((this.team === 'blue' && this.type === 'xiahoudun' && syn?.reflectDamageRatio) ? syn.reflectDamageRatio : 0);
@@ -1164,6 +1226,23 @@ export class Unit {
     this.hurtTimer = 10;
     battle.addFloatingText(`-${finalDmg}`, this.x, this.y - 40, this.team === 'blue' ? "#ef4444" : "#f59e0b");
 
+    // ⛓️ 三国杀【铁索连环】属性伤害传导（单向标记 chain_sgs 防递归死循环）
+    if (
+      this.chainedTimer > 0 &&
+      attackType !== 'chain_sgs' &&
+      ['fire', 'lightning', 'skill'].includes(attackType)
+    ) {
+      const peers = (this.team === 'blue' ? battle.blueUnits : battle.redUnits)
+        .filter(u => !u.isDead && u !== this && u.chainedTimer > 0);
+      if (peers.length > 0) {
+        const shareDmg = Math.max(6, Math.round(finalDmg * 0.45));
+        peers.forEach(p => {
+          p.takeDamage(shareDmg, battle, 'chain_sgs', 0, attackerUnit);
+          battle.spawnSpark(p.x, p.y - 22);
+        });
+      }
+    }
+
     // 魏武铁壁死卫：典韦/许褚血量 < 20% 时攻速提高 20% 持续 4 秒
     if (syn?.bodyguardEnrageAtkSpd > 0 && (this.type === 'dianwei' || this.type === 'xuchu') && this.hp > 0 && this.hp < this.maxHp * 0.20 && !this._enragedTriggered) {
       this._enragedTriggered = true;
@@ -1175,14 +1254,34 @@ export class Unit {
       this.addRage(Math.min(8, Math.max(2, Math.floor(finalDmg * 0.05))));
     }
 
-    // 5★ 不朽战魂 / 的卢绝处逢生 免死触发
-    if (this.hp <= 0 && !this.isDead && tryTriggerCheatDeathEquip(this, battle)) {
+    // 5★ 不朽战魂 / 的卢绝处逢生 免死触发，及三国杀【不屈】/【涅槃】
+    if (this.hp <= 0 && !this.isDead && (tryTriggerCheatDeathEquip(this, battle) || trySgsCheatDeath(this, battle))) {
+      return;
+    }
+
+    // 🍑 三国杀濒死求桃 1.5s 0.35x 慢动作急救窗口（手牌有【桃】时开启）
+    if (
+      this.hp <= 0 &&
+      !this.isDead &&
+      this.team === 'blue' &&
+      this.isHero &&
+      !this._dyingPending &&
+      ((battle.battleDurationFrames || 0) - (this._lastRescueFrame || -9999) > 600) &&
+      typeof battle.onRescueWindowTrigger === 'function' &&
+      battle.onRescueWindowTrigger(this)
+    ) {
+      this.hp = 1;
+      this._dyingPending = true;
+      this.invulnerableTimer = 120;
+      battle.addFloatingText('🍑 濒死求桃', this.x, this.y - 68, '#dc2626', 1.7);
       return;
     }
 
     if (this.hp <= 0 && !this.isDead) {
       this.isDead = true;
+      this._dyingPending = false;
       battle.spawnDeathGhost(this.x, this.y);
+      onSgsUnitDeath(this, attackerUnit, battle);
 
       // 蓝方名将击杀敌军积累曹操传式实战经验
       if (attackerUnit && attackerUnit.team === 'blue' && attackerUnit.isHero && typeof battle.recordHeroExp === 'function') {
@@ -1265,6 +1364,19 @@ export class Unit {
     }
   }
 
+  forceFinalizeDeath(battle) {
+    if (this.isDead) return;
+    this.hp = 0;
+    this._dyingPending = false;
+    this.isDead = true;
+    battle.spawnDeathGhost(this.x, this.y);
+    onSgsUnitDeath(this, null, battle);
+    if (this.team === 'blue' && battle.isHeroType(this.type)) {
+      const hName = battle.getHeroName(this.type);
+      battle.addFloatingText(`⚠️【${hName}】力竭阵亡！可重新召集出征！`, this.x, this.y - 70, "#fca5a5", 1.8);
+    }
+  }
+
   draw(ctx, battle) {
     if (this.isDead) return;
 
@@ -1318,6 +1430,31 @@ export class Unit {
         ctx.fill();
       }
 
+      ctx.restore();
+    }
+
+    // 三国杀连环、酒气、濒死求桃角标
+    if (this.chainedTimer > 0 || this.jiuBuffTimer > 0 || this._dyingPending) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 13px sans-serif';
+      const badgeY = this.y - (this.size || 32) - (this.stunTimer > 0 ? 34 : 18);
+      if (this._dyingPending) {
+        const pulse = 0.65 + 0.35 * Math.sin((battle.battleDurationFrames || 0) * 0.25);
+        ctx.strokeStyle = `rgba(220, 38, 38, ${pulse})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y - 2, 26, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 3;
+        ctx.strokeText('求桃', this.x, badgeY);
+        ctx.fillText('求桃', this.x, badgeY);
+      } else {
+        const tag = `${this.chainedTimer > 0 ? '⛓️' : ''}${this.jiuBuffTimer > 0 ? '🍶' : ''}`;
+        ctx.fillText(tag, this.x, badgeY);
+      }
       ctx.restore();
     }
 
@@ -1376,6 +1513,31 @@ export class Unit {
       ctx.restore();
     }
 
+    // 三国杀连环、酒气、濒死求桃角标
+    if (this.chainedTimer > 0 || this.jiuBuffTimer > 0 || this._dyingPending) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 13px sans-serif';
+      const badgeY = this.y - (this.size || 32) - (this.stunTimer > 0 ? 34 : 18);
+      if (this._dyingPending) {
+        const pulse = 0.65 + 0.35 * Math.sin((battle.battleDurationFrames || 0) * 0.25);
+        ctx.strokeStyle = `rgba(220, 38, 38, ${pulse})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y - 2, 26, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 3;
+        ctx.strokeText('求桃', this.x, badgeY);
+        ctx.fillText('求桃', this.x, badgeY);
+      } else {
+        const tag = `${this.chainedTimer > 0 ? '⛓️' : ''}${this.jiuBuffTimer > 0 ? '🍶' : ''}`;
+        ctx.fillText(tag, this.x, badgeY);
+      }
+      ctx.restore();
+    }
+
     // 💫 被击晕单位头顶金色旋转光圈动画 (敌方被击晕的那个人头上会有一个金色的圈圈在他头上一直转)
     if (this.stunTimer > 0) {
       const headY = this.y - (this.size || 32) - 16;
@@ -1406,6 +1568,31 @@ export class Unit {
         ctx.fill();
       }
 
+      ctx.restore();
+    }
+
+    // 三国杀连环、酒气、濒死求桃角标
+    if (this.chainedTimer > 0 || this.jiuBuffTimer > 0 || this._dyingPending) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 13px sans-serif';
+      const badgeY = this.y - (this.size || 32) - (this.stunTimer > 0 ? 34 : 18);
+      if (this._dyingPending) {
+        const pulse = 0.65 + 0.35 * Math.sin((battle.battleDurationFrames || 0) * 0.25);
+        ctx.strokeStyle = `rgba(220, 38, 38, ${pulse})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y - 2, 26, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 3;
+        ctx.strokeText('求桃', this.x, badgeY);
+        ctx.fillText('求桃', this.x, badgeY);
+      } else {
+        const tag = `${this.chainedTimer > 0 ? '⛓️' : ''}${this.jiuBuffTimer > 0 ? '🍶' : ''}`;
+        ctx.fillText(tag, this.x, badgeY);
+      }
       ctx.restore();
     }
 
@@ -1903,6 +2090,11 @@ export class BattleWorld {
     this.particles = [];
     this.floatingTexts = [];
     this.inkSlashes = [];
+    this.judgments = [];
+    this.onRescueWindowTrigger = null;
+    this.onNullifyWindowTrigger = null;
+    this.onGoldDelta = null;
+    this.onHandRefillBoost = null;
 
     // 苍穹归雁行阵 (极简水墨剪影)
     this.wildGeese = [
@@ -2146,6 +2338,7 @@ export class BattleWorld {
     this.particles = [];
     this.floatingTexts = [];
     this.inkSlashes = [];
+    this.judgments = [];
 
     const blueBaseHp = 1500 + this.upgrades.castleHp;
     this.blueCastle = new Castle(80, this.groundY, 'blue', blueBaseHp, this.stageId);
@@ -2594,13 +2787,122 @@ export class BattleWorld {
     sound.playCoin();
   }
 
-  // 敌方战术火雷投掷
+  // 敌方战术火雷投掷（同步触发【无懈可击】慢动作窗口）
   throwEnemyBombTo(targetX) {
     const clampedX = Math.max(120, Math.min(this.canvas.width - 150, targetX));
     const startX = this.canvas.width - 100;
-    this.bombs.push(new BombProjectile(startX, this.groundY - 70, clampedX, this.groundY, 85, 'red'));
+    const bomb = new BombProjectile(startX, this.groundY - 70, clampedX, this.groundY, 85, 'red');
+    this.bombs.push(bomb);
     sound.playDrum();
     this.addFloatingText("🔥 敌军投掷霹雳火雷！", startX - 30, this.groundY - 70, "#ea580c", 1.4);
+    if (typeof this.onNullifyWindowTrigger === 'function') {
+      this.onNullifyWindowTrigger({
+        kind: 'enemy_bomb',
+        sourceName: '敌军霹雳火雷',
+        cancelFn: () => {
+          bomb.isFinished = true;
+          this.bombs = this.bombs.filter(b => b !== bomb && b.team !== 'red');
+          this.spawnSpark(clampedX, this.groundY - 30);
+        }
+      });
+    }
+  }
+
+  // 三国杀画布头顶 0.6s 翻面判定动效（docs/DESIGN.md §5.3）
+  triggerJudgment(unit, label, predicateFn, onResolve, options = {}) {
+    const initialCard = drawDeckCard();
+    const initialPassed = Boolean(predicateFn ? predicateFn(initialCard) : true);
+    let finalCard = initialCard;
+    let passed = initialPassed;
+    let modified = null;
+    const desiredPass = options.desiredPass !== undefined ? options.desiredPass : true;
+    if (initialPassed !== desiredPass && (options.team || 'blue') === 'blue') {
+      const mod = tryModifyJudgment(this, unit, desiredPass, initialCard, options.team || 'blue');
+      if (mod && mod.modified) {
+        modified = mod;
+        finalCard = mod.newCard;
+        passed = Boolean(predicateFn ? predicateFn(finalCard) : desiredPass);
+      }
+    }
+    this.judgments.push({
+      unit,
+      x: unit ? unit.x : this.canvas.width * 0.5,
+      y: unit ? unit.y : this.groundY - 40,
+      label: label || '判定',
+      initialCard,
+      card: finalCard,
+      passed,
+      modified,
+      frame: 0,
+      resolveFrame: 24,
+      maxFrames: 36,
+      resolved: false,
+      onResolve
+    });
+  }
+
+  drawJudgments(ctx) {
+    if (!this.judgments || this.judgments.length === 0) return;
+    for (const j of this.judgments) {
+      const x = j.unit && !j.unit.isDead ? j.unit.x : j.x;
+      const y = (j.unit && !j.unit.isDead ? j.unit.y : j.y) - 82;
+      const t = j.frame;
+      let scaleX = 1;
+      let alpha = 1;
+      if (t < 9) {
+        scaleX = Math.max(0.08, Math.abs(Math.cos(((9 - t) / 9) * (Math.PI / 2))));
+      } else if (t > 30) {
+        alpha = Math.max(0, 1 - (t - 30) / 6);
+      }
+      const showCard = (j.modified && t >= 15) ? j.card : j.initialCard;
+      const cardColor = showCard.isRed ? '#b91c1c' : '#1c1917';
+      const cw = 36;
+      const ch = 48;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+
+      // 判定标签
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fefce8';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 3;
+      ctx.strokeText(j.label, 0, -ch / 2 - 6);
+      ctx.fillText(j.label, 0, -ch / 2 - 6);
+
+      ctx.save();
+      ctx.scale(scaleX, 1);
+      ctx.fillStyle = '#fefce8';
+      ctx.strokeStyle = j.passed ? '#d97706' : '#475569';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = j.passed ? '#f59e0b' : 'transparent';
+      ctx.shadowBlur = j.passed ? 10 : 0;
+      ctx.beginPath();
+      ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = cardColor;
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(showCard.suit, 0, -2);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(showCard.rank, 0, 15);
+      ctx.restore();
+
+      if (j.modified && t >= 15) {
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 3;
+        ctx.strokeText(`${j.modified.skillName}`, 0, ch / 2 + 14);
+        ctx.fillText(`${j.modified.skillName}`, 0, ch / 2 + 14);
+      }
+
+      ctx.restore();
+    }
   }
 
   triggerExplosion(x, y, damage) {
@@ -3212,6 +3514,27 @@ export class BattleWorld {
       }
     }
 
+    // 更新画布 0.6s 翻面判定队列
+    if (this.judgments && this.judgments.length > 0) {
+      for (let i = this.judgments.length - 1; i >= 0; i--) {
+        const j = this.judgments[i];
+        j.frame++;
+        if (j.unit && !j.unit.isDead) {
+          j.x = j.unit.x;
+          j.y = j.unit.y;
+        }
+        if (!j.resolved && j.frame >= j.resolveFrame) {
+          j.resolved = true;
+          if (typeof j.onResolve === 'function') {
+            j.onResolve(j.card, j.passed, j.modified);
+          }
+        }
+        if (j.frame >= j.maxFrames) {
+          this.judgments.splice(i, 1);
+        }
+      }
+    }
+
     // 更新动态天气粒子
     this.updateWeatherParticles();
   }
@@ -3580,7 +3903,10 @@ export class BattleWorld {
       this.ctx.restore();
     }
 
-    // 9. 名将无双必杀技全屏切入立绘横幅
+    // 9. 三国杀头顶 0.6s 翻面判定牌 & 名将无双必杀技全屏切入立绘横幅
+    if (this.judgments && this.judgments.length > 0) {
+      this.drawJudgments(this.ctx);
+    }
     if (this.ultimateCutin) {
       this.drawUltimateCutin(this.ctx);
     }

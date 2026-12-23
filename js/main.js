@@ -35,7 +35,8 @@ import {
 } from './ui-meta.js';
 import { SaveManager } from './save-manager.js';
 import { sgsSync } from './sgs-sync.js';
-export { HERO_META, MILITARY_RANKS, getMilitaryRank, FACTION_STAR_CHESTS, SaveManager, sgsSync };
+import { SgsHandManager, SGS_CARDS } from './sgs-cards.js';
+export { HERO_META, MILITARY_RANKS, getMilitaryRank, FACTION_STAR_CHESTS, SaveManager, sgsSync, SGS_CARDS };
 
 // 全局悬浮 Toast 提示体系
 export function showToast(msg, type = "success") {
@@ -143,6 +144,19 @@ class PushWarGameApp {
     };
     this.bombCD = 0;
     this.bombMaxCD = 6;
+    this.sgsHand = new SgsHandManager();
+    this.tacticalWindow = null;
+    this._sgsHandDirtyKeys = ['', '', ''];
+    if (this.battle) {
+      this.battle.onGoldDelta = (delta) => {
+        this.gold = Math.max(0, Math.round(this.gold + delta));
+      };
+      this.battle.onHandRefillBoost = (ms) => {
+        this.sgsHand.speedupRefill(ms);
+      };
+      this.battle.onRescueWindowTrigger = (hero) => this.tryOpenRescueWindow(hero);
+      this.battle.onNullifyWindowTrigger = (evt) => this.tryOpenNullifyWindow(evt);
+    }
 
     this.stratagemMaxCD = {
       meirenji: 30,
@@ -1545,7 +1559,15 @@ class PushWarGameApp {
     document.getElementById("enemy-title-text").textContent = ch.enemyName;
     document.getElementById("enemy-sub-text").textContent = ch.enemyTitle;
 
-    // 动态调整底部卡片可见性 (名将严格展示所选编队，至多3人)
+    // 动态调整底部卡片可见性 (名将严格展示所选编队，至多3人) + 初始化三国杀 3 槽手牌
+    this.tacticalWindow = null;
+    this.sgsHand.init({
+      stageId,
+      isEndless: Boolean(isEndless),
+      endlessWave: this.endlessWave || 1,
+      isPvP: Boolean(isPvP)
+    });
+    this._sgsHandDirtyKeys = ['', '', ''];
     this.updateBattleDeckVisibility(ch.allowedGeneralCards || []);
 
     if (isPvP) {
@@ -1594,8 +1616,8 @@ class PushWarGameApp {
           <span class="card-cost-badge"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" /> ${actualCost}${isFactionMatch ? '🔥' : ''}</span>
           <div class="hero-deployed-overlay" id="${meta.overlayId}"><span class="hero-deployed-badge">⚔️ 阵中</span><span class="hero-deployed-text">限出一员</span></div>
         `;
-        const firstStrat = document.getElementById("btn-cast-meirenji");
-        if (firstStrat) container.insertBefore(btn, firstStrat);
+        const divider = document.getElementById("sgs-hand-divider");
+        if (divider) container.insertBefore(btn, divider);
         else container.appendChild(btn);
       }
 
@@ -1640,32 +1662,55 @@ class PushWarGameApp {
         btn.style.opacity = "1";
       }
     });
+  }
 
-    // 三十六计锦囊卡牌：按章节历史允许列表解锁
-    const stratMapping = {
-      "btn-cast-meirenji": "meirenji",
-      "btn-cast-zhuge-ult": "zhuge_ult",
-      "btn-cast-jinchan": "jinchan",
-      "btn-cast-caochuan": "caochuan",
-      "btn-cast-shengdong": "shengdong",
-      "btn-cast-paizhuan": "paizhuan",
-      "btn-cast-yiyidailao": "yiyidailao",
-      "btn-cast-qinzei": "qinzei",
-      "btn-cast-chenhuo": "chenhuo",
-      "btn-cast-mantian": "mantian"
+  tryOpenRescueWindow(hero) {
+    if (this.tacticalWindow || this.isPvPMode) return false;
+    const slotIdx = this.sgsHand.findSlotByCardId('tao');
+    if (slotIdx === -1) return false;
+    this.tacticalWindow = {
+      type: 'rescue',
+      slotIdx,
+      hero,
+      remainingMs: 1500,
+      totalMs: 1500
     };
+    sound.playDrum();
+    return true;
+  }
 
-    Object.keys(stratMapping).forEach(btnId => {
-      const btn = document.getElementById(btnId);
-      if (!btn) return;
-      const key = stratMapping[btnId];
-      if (allowedStratagems && allowedStratagems.includes(key)) {
-        btn.style.display = "flex";
-        btn.style.opacity = "1";
-      } else {
-        btn.style.display = "none";
-      }
-    });
+  tryOpenNullifyWindow(evt) {
+    if (this.tacticalWindow || this.isPvPMode) return false;
+    const slotIdx = this.sgsHand.findSlotByCardId('wuxie');
+    if (slotIdx === -1) return false;
+    this.tacticalWindow = {
+      type: 'nullify',
+      slotIdx,
+      evt,
+      remainingMs: 1500,
+      totalMs: 1500
+    };
+    sound.playDrum();
+    return true;
+  }
+
+  clearTacticalWindow() {
+    this.tacticalWindow = null;
+  }
+
+  playSgsHandSlot(slotIdx) {
+    if (this.gameState !== 'battling' || this.isPvPMode) return false;
+    const res = this.sgsHand.playSlot(slotIdx, { app: this, battle: this.battle });
+    if (res.ok) {
+      sound.playStratagem();
+      this._sgsHandDirtyKeys[slotIdx] = '';
+      this.syncHUD();
+      return true;
+    }
+    if (res.reason === 'gold') {
+      showToast('铜钱不足，无法打出此牌', 'error');
+    }
+    return false;
   }
 
   resumeBattle() {
@@ -1905,6 +1950,12 @@ class PushWarGameApp {
         document.getElementById("btn-spawn-cavalry")?.click();
       } else if (e.code === "Digit7" || e.code === "Numpad7") {
         document.getElementById("btn-spawn-catapult")?.click();
+      } else if (e.code === "KeyQ") {
+        this.playSgsHandSlot(0);
+      } else if (e.code === "KeyW") {
+        this.playSgsHandSlot(1);
+      } else if (e.code === "KeyE") {
+        this.playSgsHandSlot(2);
       }
     });
 
@@ -2132,45 +2183,11 @@ class PushWarGameApp {
 
     // 动态名将召唤与绝技点击统一由 updateBattleDeckVisibility 按选中编队绑定，此处不再重复绑定以免双重触发
 
-    // 10 大三十六计锦囊施法绑定 (附带 CD 冷却限制)
-    document.getElementById("btn-cast-meirenji")?.addEventListener("click", () => {
-      this.castStratagem("meirenji", () => this.battle.castMeirenji());
-    });
-
-    document.getElementById("btn-cast-zhuge-ult")?.addEventListener("click", () => {
-      this.castStratagem("zhuge_ult", () => this.battle.castZhugeStorm());
-    });
-
-    document.getElementById("btn-cast-jinchan")?.addEventListener("click", () => {
-      this.castStratagem("jinchan", () => this.battle.castJinchan());
-    });
-
-    document.getElementById("btn-cast-caochuan")?.addEventListener("click", () => {
-      this.castStratagem("caochuan", () => this.battle.castCaochuan(this));
-    });
-
-    document.getElementById("btn-cast-shengdong")?.addEventListener("click", () => {
-      this.castStratagem("shengdong", () => this.battle.castShengdong());
-    });
-
-    document.getElementById("btn-cast-paizhuan")?.addEventListener("click", () => {
-      this.castStratagem("paizhuan", () => this.battle.castPaizhuan());
-    });
-
-    document.getElementById("btn-cast-yiyidailao")?.addEventListener("click", () => {
-      this.castStratagem("yiyidailao", () => this.battle.castYiyidailao());
-    });
-
-    document.getElementById("btn-cast-qinzei")?.addEventListener("click", () => {
-      this.castStratagem("qinzei", () => this.battle.castQinzei());
-    });
-
-    document.getElementById("btn-cast-chenhuo")?.addEventListener("click", () => {
-      this.castStratagem("chenhuo", () => this.battle.castChenhuo());
-    });
-
-    document.getElementById("btn-cast-mantian")?.addEventListener("click", () => {
-      this.castStratagem("mantian", () => this.battle.castMantian());
+    // 三国杀 3 槽动态手牌点击绑定
+    [0, 1, 2].forEach(idx => {
+      document.getElementById(`btn-sgs-card-${idx}`)?.addEventListener("click", () => {
+        this.playSgsHandSlot(idx);
+      });
     });
 
     // 结算面板返回地图/关闭/下一关/重战路由（统一单一监听，不再被 PvP/无尽覆写 onclick）
@@ -3384,6 +3401,9 @@ class PushWarGameApp {
   advanceEndlessWave(fromCastleBreak = false) {
     this.endlessWaveTimer = 0;
     this.endlessWave = (this.endlessWave || 1) + 1;
+    if (this.endlessWave >= 3 && this.sgsHand) {
+      this.sgsHand.expandToFullPool();
+    }
     this.aiHeroSpawned = false;
     this.enemyGoldRate = 12 + Math.min(26, Math.floor(this.endlessWave * 2));
 
@@ -3718,8 +3738,21 @@ class PushWarGameApp {
       this._lastFrameTime = now;
 
       if (this.gameState === "battling" && !this.isBattlePaused) {
+        if (this.tacticalWindow) {
+          this.tacticalWindow.remainingMs -= rawDt * 1000;
+          if (this.tacticalWindow.remainingMs <= 0) {
+            const win = this.tacticalWindow;
+            this.tacticalWindow = null;
+            if (win.type === 'rescue' && win.hero && !win.hero.isDead && win.hero._dyingPending) {
+              win.hero.forceFinalizeDeath?.(this.battle);
+            }
+          }
+        }
+        const slowMult = this.tacticalWindow ? 0.35 : 1;
+        const speedMult = (this.battleSpeed || 1) * slowMult;
+        this.sgsHand.tick(rawDt * 1000 * speedMult);
         const FIXED_DT = 1 / 60;
-        this._tickAccumulator += rawDt * (this.battleSpeed || 1);
+        this._tickAccumulator += rawDt * speedMult;
         let steps = 0;
         while (this._tickAccumulator >= FIXED_DT && steps < 6) {
           this.stepBattleTick();
@@ -3951,46 +3984,77 @@ class PushWarGameApp {
       }
     }
 
-    // 10 大三十六计锦囊状态与 CD 倒计时遮罩刷新（按需读取）
-    const stratBtnMap = {
-      meirenji: "btn-cast-meirenji",
-      zhuge_ult: "btn-cast-zhuge-ult",
-      jinchan: "btn-cast-jinchan",
-      caochuan: "btn-cast-caochuan",
-      shengdong: "btn-cast-shengdong",
-      paizhuan: "btn-cast-paizhuan",
-      yiyidailao: "btn-cast-yiyidailao",
-      qinzei: "btn-cast-qinzei",
-      chenhuo: "btn-cast-chenhuo",
-      mantian: "btn-cast-mantian"
-    };
+    // 三国杀 3 槽动态手牌 & 1.5s 0.35x 慢动作急救/无懈横幅刷新
+    const bannerEl = this._getHudEl("sgs-tactical-banner");
+    if (bannerEl) {
+      if (this.tacticalWindow) {
+        const secLeft = Math.max(0, this.tacticalWindow.remainingMs / 1000).toFixed(1);
+        const isRescue = this.tacticalWindow.type === 'rescue';
+        const heroName = isRescue ? (this.tacticalWindow.hero?.bossName || this.battle.getHeroName(this.tacticalWindow.hero?.type)) : '';
+        const text = isRescue
+          ? `🍑 ${heroName}濒死！快出【桃】(${secLeft}s)`
+          : `🛡️ ${this.tacticalWindow.evt?.sourceName || '敌计来袭'}！可出【无懈可击】(${secLeft}s)`;
+        bannerEl.classList.remove("hidden");
+        bannerEl.classList.toggle("is-nullify", !isRescue);
+        if (this._hudVals._tacticalBanner !== text) {
+          bannerEl.textContent = text;
+          this._hudVals._tacticalBanner = text;
+        }
+      } else if (!bannerEl.classList.contains("hidden")) {
+        bannerEl.classList.add("hidden");
+        this._hudVals._tacticalBanner = "";
+      }
+    }
 
-    Object.keys(stratBtnMap).forEach(key => {
-      const btnId = stratBtnMap[key];
-      const btn = this._getHudEl(btnId);
-      if (!btn || btn.style.display === "none") return;
-      const overlay = this._getHudEl(`cd-${key}`);
-      const cd = this.stratagemCD[key] || 0;
-      const cost = this.stratagemCost[key] || 100;
+    if (this.sgsHand) {
+      for (let i = 0; i < 3; i++) {
+        const slot = this.sgsHand.slots[i];
+        const btn = this._getHudEl(`btn-sgs-card-${i}`);
+        if (!btn) continue;
+        const cornerEl = this._getHudEl(`sgs-card-corner-${i}`);
+        const iconEl = this._getHudEl(`sgs-card-icon-${i}`);
+        const nameEl = this._getHudEl(`sgs-card-name-${i}`);
+        const costEl = this._getHudEl(`sgs-card-cost-${i}`);
+        const refillEl = this._getHudEl(`sgs-card-refill-${i}`);
 
-      if (overlay) {
-        const textEl = overlay._cdTextEl || (overlay._cdTextEl = overlay.querySelector(".cd-text"));
-        const cdKey = String(cd);
-        if (overlay.dataset.lastCd !== cdKey) {
-          overlay.dataset.lastCd = cdKey;
-          if (cd > 0) {
-            overlay.classList.add("active");
-            if (textEl) textEl.textContent = cd + "s";
-          } else {
-            overlay.classList.remove("active");
-            if (textEl) textEl.textContent = "";
+        if (slot.card) {
+          const effCost = this.sgsHand.getEffectiveCost(slot.card.id, this.battle);
+          const isPulseRescue = Boolean(this.tacticalWindow && this.tacticalWindow.type === 'rescue' && slot.card.id === 'tao');
+          const isPulseNullify = Boolean(this.tacticalWindow && this.tacticalWindow.type === 'nullify' && slot.card.id === 'wuxie');
+          const key = `c:${slot.card.id}:${slot.card.suit}${slot.card.rank}:${effCost}:${isPulseRescue ? 1 : 0}:${isPulseNullify ? 1 : 0}`;
+          if (this._sgsHandDirtyKeys[i] !== key) {
+            this._sgsHandDirtyKeys[i] = key;
+            if (cornerEl) {
+              cornerEl.textContent = `${slot.card.suit}${slot.card.rank}`;
+              cornerEl.classList.toggle("suit-red", Boolean(slot.card.isRed));
+              cornerEl.classList.toggle("suit-black", !slot.card.isRed);
+            }
+            if (iconEl) iconEl.textContent = slot.card.icon;
+            if (nameEl) nameEl.textContent = slot.card.name;
+            if (costEl) costEl.innerHTML = `<img src="assets/ui/coin_copper.webp" class="ui-icon-nano" alt="" />${effCost}`;
+            btn.title = `${slot.card.name}（${slot.card.shortTag}）`;
+            btn.classList.toggle("pulse-rescue", isPulseRescue);
+            btn.classList.toggle("pulse-nullify", isPulseNullify);
+            if (refillEl) refillEl.classList.remove("active");
           }
+          const dis = !isBattling || this.gold < effCost;
+          if (btn.disabled !== dis) btn.disabled = dis;
+        } else {
+          const sec = Math.max(0.1, slot.refillMs / 1000).toFixed(1);
+          const key = `r:${sec}`;
+          if (this._sgsHandDirtyKeys[i] !== key) {
+            this._sgsHandDirtyKeys[i] = key;
+            btn.classList.remove("pulse-rescue", "pulse-nullify");
+            if (refillEl) {
+              refillEl.classList.add("active");
+              const tEl = refillEl._cdTextEl || (refillEl._cdTextEl = refillEl.querySelector(".cd-text"));
+              if (tEl) tEl.textContent = `${sec}s`;
+            }
+          }
+          if (!btn.disabled) btn.disabled = true;
         }
       }
-
-      const dis = !isBattling || this.gold < cost || cd > 0;
-      if (btn.disabled !== dis) btn.disabled = dis;
-    });
+    }
   }
 
   // 战后结算参战名将实战经验、升级与转职解锁提醒
