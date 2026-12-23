@@ -587,653 +587,1747 @@ export const FACTION_CAMPAIGNS = {
 export { FACTION_INFOS };
 
 // 名将图鉴档案库 (四大阵营 · 40大名将全景收录)
+// 名将图鉴档案库 (三国杀 50 将 + 兵械图鉴)
 export const GENERALS_ARCHIVE = [
-  // ================= 🟢 蜀汉阵营 (10位) =================
   {
-    id: "liubei",
-    name: "主公刘备",
-    camp: "shu",
-    title: "汉室宗亲 · 仁德之风",
-    icon: "👑",
-    image: "assets/generals/liubei_128.png",
-    cost: 180,
-    hp: 450,
-    atk: 48,
-    speed: "稳健 (1.1)",
-    range: "双剑 (45)",
-    feature: "专属光环【仁德之风】：刘备在场时，全军士兵攻击力 +15%，移速 +10%",
-    counter: "全军增益核心辅助主帅",
-    story: "汉景帝之子中山靖王之后，桃园结义，以仁义得天下人心！"
+    "id": "caocao",
+    "sgsId": "sgs_01",
+    "name": "曹操",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "魏武帝 · 标准版",
+    "icon": "👑",
+    "image": "assets/generals/caocao_128.webp",
+    "cost": 250,
+    "hp": 680,
+    "atk": 65,
+    "speed": "稳健 (1.1)",
+    "range": "近战 (50)",
+    "feature": "【奸雄】当你受到伤害后，你可以获得造成此伤害的牌。 【护驾】主公技，当你需要使用或打出闪时，你可以令其他魏势力角色选择是否打出一张闪。",
+    "counter": "魏势力 · 标准版 · 4血",
+    "story": "曹操在官渡之战以少胜多击败袁绍，奠定了曹魏统一北方的基础。",
+    "skills": [
+      {
+        "name": "奸雄",
+        "desc": "当你受到伤害后，你可以获得造成此伤害的牌。"
+      },
+      {
+        "name": "护驾",
+        "desc": "主公技，当你需要使用或打出闪时，你可以令其他魏势力角色选择是否打出一张闪。"
+      }
+    ],
+    "quotes": [
+      "宁教我负天下人，休教天下人负我！",
+      "来人，护驾！"
+    ]
   },
   {
-    id: "guanyu",
-    name: "武圣关羽",
-    camp: "shu",
-    title: "威震华夏 · 青龙破阵",
-    icon: "🐉",
-    image: "assets/generals/guanyu_128.png",
-    cost: 210,
-    hp: 580,
-    atk: 70,
-    speed: "勇猛 (1.3)",
-    range: "偃月刀 (55)",
-    feature: "专属神技【青龙偃月斩】：普攻 100% 破甲，释放青龙刀气重创前方直线敌军",
-    counter: "最强前排攻坚破甲武圣",
-    story: "美髯公关云长，过五关斩六将，水淹七军威震华夏！"
+    "id": "simayi",
+    "sgsId": "sgs_02",
+    "name": "司马懿",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "狼顾之鬼 · 标准版",
+    "icon": "🦅",
+    "image": "assets/generals/simayi_128.webp",
+    "cost": 240,
+    "hp": 620,
+    "atk": 72,
+    "speed": "稳健 (1.1)",
+    "range": "远程 (280)",
+    "feature": "【反馈】当你受到伤害后，你可以获得伤害来源的一张牌。 【鬼才】当一名角色的判定牌生效前，你可以打出一张手牌代替之。",
+    "counter": "魏势力 · 标准版 · 3血",
+    "story": "司马懿善于隐忍等待时机，在五丈原长期坚守拖垮了诸葛亮的北伐。",
+    "skills": [
+      {
+        "name": "反馈",
+        "desc": "当你受到伤害后，你可以获得伤害来源的一张牌。"
+      },
+      {
+        "name": "鬼才",
+        "desc": "当一名角色的判定牌生效前，你可以打出一张手牌代替之。"
+      }
+    ],
+    "quotes": [
+      "天命？哈哈哈哈！",
+      "出来混，迟早要还的。"
+    ]
   },
   {
-    id: "zhangfei",
-    name: "万人敌张飞",
-    camp: "shu",
-    title: "当阳断喝 · 燕人咆哮",
-    icon: "🐯",
-    image: "assets/generals/zhangfei_128.png",
-    cost: 195,
-    hp: 540,
-    atk: 65,
-    speed: "狂暴 (1.4)",
-    range: "丈八蛇矛 (50)",
-    feature: "专属神技【当阳燕人吼】：每隔一段时间发出怒吼震退群体敌军并眩晕 1.2 秒",
-    counter: "强力群控打断与破阵猛将",
-    story: "燕人张翼德，长坂桥头一声断喝，吓退曹操百万大军，吼断当阳桥！"
+    "id": "xiahoudun",
+    "sgsId": "sgs_03",
+    "name": "夏侯惇",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "独眼的罗刹 · 标准版",
+    "icon": "👁️",
+    "image": "assets/generals/xiahoudun_128.webp",
+    "cost": 200,
+    "hp": 580,
+    "atk": 64,
+    "speed": "稳健 (1.2)",
+    "range": "近战 (48)",
+    "feature": "【刚烈】当你受到伤害后，你可以进行判定：若结果不为红桃，伤害来源须弃置两张手牌，否则受到1点伤害。",
+    "counter": "魏势力 · 标准版 · 4血",
+    "story": "相传夏侯惇在战场上被流矢射中左眼，忍痛拔箭并连眼珠咽下，继续奋战。",
+    "skills": [
+      {
+        "name": "刚烈",
+        "desc": "当你受到伤害后，你可以进行判定：若结果不为红桃，伤害来源须弃置两张手牌，否则受到1点伤害。"
+      }
+    ],
+    "quotes": [
+      "鼠辈，竟敢伤我！",
+      "以彼之道，还施彼身！"
+    ]
   },
   {
-    id: "zhaoyun",
-    name: "常胜赵云",
-    camp: "shu",
-    title: "常胜将军 · 七进七出",
-    icon: "⚡",
-    image: "assets/generals/zhaoyun_128.png",
-    cost: 200,
-    hp: 500,
-    atk: 60,
-    speed: "迅猛 (1.5)",
-    range: "长枪 (50)",
-    feature: "专属神技【龙枪突刺】：向前猛冲突进横扫群体敌军，造成大范围击飞",
-    counter: "全能主力英雄，能抗能打能破阵",
-    story: "常山赵子龙，白袍银铠，长枪若游龙戏水，长坂坡前单骑救主，勇冠三军！"
+    "id": "zhangliao",
+    "sgsId": "sgs_04",
+    "name": "张辽",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "前将军 · 标准版",
+    "icon": "⚡",
+    "image": "assets/generals/zhangliao_128.webp",
+    "cost": 215,
+    "hp": 550,
+    "atk": 68,
+    "speed": "迅捷 (1.6)",
+    "range": "近战 (50)",
+    "feature": "【突袭】摸牌阶段，你可以改为获得至多两名其他角色的各一张手牌。",
+    "counter": "魏势力 · 标准版 · 4血",
+    "story": "逍遥津之战中，张辽仅率八百勇士冲阵破敌，威震江东，留下“张辽止啼”的典故。",
+    "skills": [
+      {
+        "name": "突袭",
+        "desc": "摸牌阶段，你可以改为获得至多两名其他角色的各一张手牌。"
+      }
+    ],
+    "quotes": [
+      "没想到吧！",
+      "想走？没那么容易！"
+    ]
   },
   {
-    id: "zhugeliang",
-    name: "卧龙诸葛亮",
-    camp: "shu",
-    title: "神机妙算 · 八卦奇门",
-    icon: "🪶",
-    image: "assets/generals/zhugeliang_128.png",
-    cost: 220,
-    hp: 420,
-    atk: 75,
-    speed: "神算 (1.0)",
-    range: "法杖羽扇 (280)",
-    feature: "专属神技【奇门八卦】：召唤神风烈焰焚烧敌营，全场迟缓敌军并造成大范围法术重创",
-    counter: "天下第一顶级谋士群控",
-    story: "躬耕于南阳，卧龙凤雏之首！羽扇纶巾，谈笑间樯橹灰飞烟灭！"
+    "id": "xuchu",
+    "sgsId": "sgs_05",
+    "name": "许褚",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "虎痴 · 标准版",
+    "icon": "🔨",
+    "image": "assets/generals/xuchu_128.webp",
+    "cost": 205,
+    "hp": 630,
+    "atk": 70,
+    "speed": "稳健 (1.1)",
+    "range": "近战 (45)",
+    "feature": "【裸衣】摸牌阶段，你可以少摸一张牌；本回合你使用杀或决斗造成伤害时，此伤害+1。",
+    "counter": "魏势力 · 标准版 · 4血",
+    "story": "许褚力大无穷，渭南之战中与马超单挑，激战中脱去铠甲赤膊上阵。",
+    "skills": [
+      {
+        "name": "裸衣",
+        "desc": "摸牌阶段，你可以少摸一张牌；本回合你使用杀或决斗造成伤害时，此伤害+1。"
+      }
+    ],
+    "quotes": [
+      "脱！",
+      "谁来与我大战三百回合！"
+    ]
   },
   {
-    id: "pangtong",
-    name: "凤雏庞统",
-    camp: "shu",
-    title: "连环铁锁 · 智定乾坤",
-    icon: "🕊️",
-    image: "assets/generals/pangtong_128.webp",
-    cost: 190,
-    hp: 390,
-    atk: 50,
-    speed: "从容 (0.9)",
-    range: "法杖 (260)",
-    feature: "专属神技【连环铁锁】：将多名敌军链锁，受到攻击时传递 25% 伤害",
-    counter: "群体链式增伤核心军师",
-    story: "卧龙凤雏得一可安天下！庞统献连环计破曹操，计定西川！"
+    "id": "guojia",
+    "sgsId": "sgs_06",
+    "name": "郭嘉",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "早终的先知 · 标准版",
+    "icon": "🔮",
+    "image": "assets/generals/guojia_128.webp",
+    "cost": 205,
+    "hp": 380,
+    "atk": 74,
+    "speed": "稳健 (1)",
+    "range": "远程 (270)",
+    "feature": "【天妒】当你的判定牌生效后，你可以获得此牌。 【遗计】当你每受到1点伤害后，你可以观看牌堆顶的两张牌，然后将其分配给任意角色。",
+    "counter": "魏势力 · 标准版 · 3血",
+    "story": "郭嘉提出著名的“十胜十败”论，为曹操定下远征乌桓的奇策，可惜三十八岁病逝。",
+    "skills": [
+      {
+        "name": "天妒",
+        "desc": "当你的判定牌生效后，你可以获得此牌。"
+      },
+      {
+        "name": "遗计",
+        "desc": "当你每受到1点伤害后，你可以观看牌堆顶的两张牌，然后将其分配给任意角色。"
+      }
+    ],
+    "quotes": [
+      "罢了。",
+      "就这样吧。"
+    ]
   },
   {
-    id: "huangzhong",
-    name: "老将黄忠",
-    camp: "shu",
-    title: "老当益壮 · 百步穿杨",
-    icon: "🏹",
-    image: "assets/generals/huangzhong_128.webp",
-    cost: 185,
-    hp: 380,
-    atk: 55,
-    speed: "沉着 (1.0)",
-    range: "宝雕弓 (360)",
-    feature: "专属神技【百步穿杨】：超远距离精准阻击，暴击率高，定点狙杀敌方后排",
-    counter: "超远距离狙杀敌军高威胁目标",
-    story: "五虎上将之一，定军山下老当益壮，斩杀曹魏名将夏侯渊！"
+    "id": "zhenji",
+    "sgsId": "sgs_07",
+    "name": "甄姬",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "薄幸的美人 · 标准版",
+    "icon": "❄️",
+    "image": "assets/generals/zhenji_128.webp",
+    "cost": 190,
+    "hp": 400,
+    "atk": 64,
+    "speed": "稳健 (1.1)",
+    "range": "远程 (250)",
+    "feature": "【倾国】你可以将一张黑色手牌当闪使用或打出。 【洛神】准备阶段，你可以进行判定：若结果为黑色，你获得此牌并可重复此流程。",
+    "counter": "魏势力 · 标准版 · 3血",
+    "story": "曹植千古名篇《洛神赋》中的凌波仙子，常被后人认为是以甄姬为原型创作。",
+    "skills": [
+      {
+        "name": "倾国",
+        "desc": "你可以将一张黑色手牌当闪使用或打出。"
+      },
+      {
+        "name": "洛神",
+        "desc": "准备阶段，你可以进行判定：若结果为黑色，你获得此牌并可重复此流程。"
+      }
+    ],
+    "quotes": [
+      "仿佛兮若轻云之蔽月。",
+      "飘飖兮若流风之回雪。"
+    ]
   },
   {
-    id: "machao",
-    name: "锦马超",
-    camp: "shu",
-    title: "神威天将 · 铁骑狂飙",
-    icon: "🐎",
-    image: "assets/generals/machao_128.webp",
-    cost: 215,
-    hp: 520,
-    atk: 68,
-    speed: "极速 (2.4)",
-    range: "虎头湛金枪 (50)",
-    feature: "专属神技【西凉狂飙】：疾风冲锋击撞造成 160% 践踏重创与击飞",
-    counter: "极速撕裂敌军防线与后排阵型",
-    story: "西凉锦马超，狮盔银铠，勇武过人，人称神威天将军！"
+    "id": "liubei",
+    "sgsId": "sgs_08",
+    "name": "刘备",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "乱世的枭雄 · 标准版",
+    "icon": "👑",
+    "image": "assets/generals/liubei_128.png",
+    "cost": 180,
+    "hp": 450,
+    "atk": 48,
+    "speed": "稳健 (1.1)",
+    "range": "近战 (45)",
+    "feature": "【仁德】出牌阶段，你可以将任意张手牌交给其他角色；若你本回合以此法给出至少两张牌，你回复1点体力。 【激将】主公技，当你需要使用或打出杀时，你可以令其他蜀势力角色选择是否打出一张杀。",
+    "counter": "蜀势力 · 标准版 · 4血",
+    "story": "刘备三顾茅庐诚心请出诸葛亮，又常以仁义礼贤下士，赢得众多英才追随。",
+    "skills": [
+      {
+        "name": "仁德",
+        "desc": "出牌阶段，你可以将任意张手牌交给其他角色；若你本回合以此法给出至少两张牌，你回复1点体力。"
+      },
+      {
+        "name": "激将",
+        "desc": "主公技，当你需要使用或打出杀时，你可以令其他蜀势力角色选择是否打出一张杀。"
+      }
+    ],
+    "quotes": [
+      "以德服人！",
+      "唯有仁德，方能得人心。"
+    ]
   },
   {
-    id: "weiyan",
-    name: "狂骨魏延",
-    camp: "shu",
-    title: "嗜血狂战 · 勇猛反击",
-    icon: "⚖️",
-    image: "assets/generals/weiyan_128.webp",
-    cost: 190,
-    hp: 560,
-    atk: 62,
-    speed: "凶猛 (1.2)",
-    range: "狂战大刀 (45)",
-    feature: "专属神技【狂骨嗜血】：受到伤害时狂暴反击，攻击附带 15% 生命吸血",
-    counter: "强力持久近战绞肉核心",
-    story: "蜀汉镇远将军、汉中太守，勇猛过人，善养士卒，战功赫赫！"
+    "id": "guanyu",
+    "sgsId": "sgs_09",
+    "name": "关羽",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "美髯公 · 标准版",
+    "icon": "🐉",
+    "image": "assets/generals/guanyu_128.png",
+    "cost": 210,
+    "hp": 580,
+    "atk": 70,
+    "speed": "迅捷 (1.3)",
+    "range": "近战 (55)",
+    "feature": "【武圣】你可以将一张红色牌当杀使用或打出。",
+    "counter": "蜀势力 · 标准版 · 4血",
+    "story": "关羽在白马之战中策马刺杀颜良于万众之中，后世尊其为忠义之士“武圣”。",
+    "skills": [
+      {
+        "name": "武圣",
+        "desc": "你可以将一张红色牌当杀使用或打出。"
+      }
+    ],
+    "quotes": [
+      "观尔乃插标卖首！",
+      "看尔乃土鸡瓦犬。"
+    ]
   },
   {
-    id: "jiangwei",
-    name: "幼麟姜维",
-    camp: "shu",
-    title: "九伐中原 · 文武双全",
-    icon: "⚔️",
-    image: "assets/generals/jiangwei_128.webp",
-    cost: 205,
-    hp: 510,
-    atk: 58,
-    speed: "果敢 (1.3)",
-    range: "麒麟枪 (50)",
-    feature: "专属神技【文武麒麟刺】：向前挥出大范围麒麟剑气破阵，提升附近友军护甲",
-    counter: "攻防一体的全能后期大将",
-    story: "天水麒麟儿，得诸葛孔明毕生所学，九伐中原，鞠躬尽瘁！"
-  },
-
-  // ================= 🔵 东吴阵营 (10位) =================
-  {
-    id: "sunquan",
-    name: "东吴大帝孙权",
-    camp: "wu",
-    title: "坐断东南 · 碧眼吴主",
-    icon: "👑",
-    image: "assets/generals/sunquan_128.webp",
-    cost: 200,
-    hp: 520,
-    atk: 50,
-    speed: "稳重 (1.1)",
-    range: "宝剑 (45)",
-    feature: "专属光环【坐断东南】：友军城寨与前哨护甲 +15%，全军移速 +8%",
-    counter: "据险守备与全军机动核心",
-    story: "生子当如孙仲谋！十九岁继领江东，据险守江，开辟东吴帝业！"
+    "id": "zhangfei",
+    "sgsId": "sgs_10",
+    "name": "张飞",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "万夫不当 · 标准版",
+    "icon": "🐯",
+    "image": "assets/generals/zhangfei_128.png",
+    "cost": 195,
+    "hp": 540,
+    "atk": 65,
+    "speed": "迅捷 (1.4)",
+    "range": "近战 (50)",
+    "feature": "【咆哮】锁定技，你使用杀无次数限制。",
+    "counter": "蜀势力 · 标准版 · 4血",
+    "story": "长坂坡一战，张飞率二十骑据水断桥，横矛怒吼吓退曹军数千追兵。",
+    "skills": [
+      {
+        "name": "咆哮",
+        "desc": "锁定技，你使用杀无次数限制。"
+      }
+    ],
+    "quotes": [
+      "啊！",
+      "燕人张飞在此！"
+    ]
   },
   {
-    id: "sunce",
-    name: "小霸王孙策",
-    camp: "wu",
-    title: "江东霸王 · 勇冠三军",
-    icon: "🐯",
-    image: "assets/generals/sunce_128.webp",
-    cost: 220,
-    hp: 560,
-    atk: 72,
-    speed: "霸勇 (2.0)",
-    range: "霸王枪 (50)",
-    feature: "专属神技【霸王冲阵】：开局获得 120 点冲锋护盾，暴烈突刺击退群体敌军",
-    counter: "极速破阵先锋与强力单挑猛将",
-    story: "江东小霸王孙策，带三尺剑创江东基业，所向披靡！"
+    "id": "zhugeliang",
+    "sgsId": "sgs_11",
+    "name": "诸葛亮",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "迟暮的丞相 · 标准版",
+    "icon": "🪶",
+    "image": "assets/generals/zhugeliang_128.png",
+    "cost": 220,
+    "hp": 420,
+    "atk": 75,
+    "speed": "稳健 (1)",
+    "range": "远程 (280)",
+    "feature": "【观星】准备阶段，你可以观看牌堆顶的至多五张牌，将其中任意张置于牌堆顶，其余置于牌堆底。 【空城】锁定技，若你没有手牌，你不能成为杀或决斗的目标。",
+    "counter": "蜀势力 · 标准版 · 3血",
+    "story": "诸葛亮在《隆中对》中未出茅庐便预见天下三分大势，一生鞠躬尽瘁辅助蜀汉。",
+    "skills": [
+      {
+        "name": "观星",
+        "desc": "准备阶段，你可以观看牌堆顶的至多五张牌，将其中任意张置于牌堆顶，其余置于牌堆底。"
+      },
+      {
+        "name": "空城",
+        "desc": "锁定技，若你没有手牌，你不能成为杀或决斗的目标。"
+      }
+    ],
+    "quotes": [
+      "观今夜天象，知天下大事。",
+      "知天易，逆天难。"
+    ]
   },
   {
-    id: "zhouyu",
-    name: "美周郎周瑜",
-    camp: "wu",
-    title: "烈火赤壁 · 江东都督",
-    icon: "🔥",
-    image: "assets/generals/zhouyu_128.webp",
-    cost: 230,
-    hp: 440,
-    atk: 78,
-    speed: "儒雅 (1.0)",
-    range: "羽扇火令 (270)",
-    feature: "专属神技【赤壁烈火】：召唤滔天火海点燃敌阵，每秒造成真实灼烧伤害",
-    counter: "群体火法毁灭爆发核心",
-    story: "遥想公瑾当年，小乔初嫁了，羽扇纶巾，谈笑间樯橹灰飞烟灭！"
+    "id": "zhaoyun",
+    "sgsId": "sgs_12",
+    "name": "赵云",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "少年将军 · 标准版",
+    "icon": "⚡",
+    "image": "assets/generals/zhaoyun_128.png",
+    "cost": 200,
+    "hp": 500,
+    "atk": 60,
+    "speed": "迅捷 (1.5)",
+    "range": "近战 (50)",
+    "feature": "【龙胆】你可以将杀当闪、将闪当杀使用或打出。",
+    "counter": "蜀势力 · 标准版 · 4血",
+    "story": "赵云在长坂坡乱军中单骑护回幼主刘禅及甘夫人，刘备赞其“一身都是胆”。",
+    "skills": [
+      {
+        "name": "龙胆",
+        "desc": "你可以将杀当闪、将闪当杀使用或打出。"
+      }
+    ],
+    "quotes": [
+      "能进能退，乃真正法器！",
+      "吾乃常山赵子龙也！"
+    ]
   },
   {
-    id: "lusu",
-    name: "谋主鲁肃",
-    camp: "wu",
-    title: "榻上经纬 · 忠厚长者",
-    icon: "📜",
-    image: "assets/generals/lusu_128.webp",
-    cost: 180,
-    hp: 430,
-    atk: 46,
-    speed: "宽和 (1.0)",
-    range: "竹简法杖 (250)",
-    feature: "专属光环【合纵抗曹】：每 15 秒为全军提供 10% 伤害减免护盾",
-    counter: "防守反击与资源调度军师",
-    story: "东吴大都督，榻上策定天下三分，促成孙刘联盟大破曹军！"
+    "id": "machao",
+    "sgsId": "sgs_13",
+    "name": "马超",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "一骑当千 · 标准版",
+    "icon": "🐎",
+    "image": "assets/generals/machao_128.webp",
+    "cost": 215,
+    "hp": 520,
+    "atk": 68,
+    "speed": "疾速 (2.4)",
+    "range": "近战 (50)",
+    "feature": "【马术】锁定技，你计算与其他角色的距离-1。 【铁骑】当你使用杀指定目标后，你可以进行判定：若结果为红色，该角色不能使用闪响应此杀。",
+    "counter": "蜀势力 · 标准版 · 4血",
+    "story": "马超统率西凉铁骑勇猛无敌，潼关之战中曾杀得曹操割须弃袍仓皇撤退。",
+    "skills": [
+      {
+        "name": "马术",
+        "desc": "锁定技，你计算与其他角色的距离-1。"
+      },
+      {
+        "name": "铁骑",
+        "desc": "当你使用杀指定目标后，你可以进行判定：若结果为红色，该角色不能使用闪响应此杀。"
+      }
+    ],
+    "quotes": [
+      "全军突击！",
+      "杀！"
+    ]
   },
   {
-    id: "lvmeng",
-    name: "虎威吕蒙",
-    camp: "wu",
-    title: "白衣渡江 · 智勇双全",
-    icon: "⚔️",
-    image: "assets/generals/lvmeng_128.webp",
-    cost: 195,
-    hp: 500,
-    atk: 60,
-    speed: "机敏 (1.2)",
-    range: "短刀长佩 (48)",
-    feature: "专属神技【渡江突刺】：忽视目标 20% 护甲，背刺暴击率提升 25%",
-    counter: "破防穿甲与战术潜行杀手",
-    story: "士别三日当刮目相看！白衣渡江奇袭荆州，威震华夏！"
+    "id": "huangyueying",
+    "sgsId": "sgs_14",
+    "name": "黄月英",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "归隐的杰女 · 标准版",
+    "icon": "⚙️",
+    "image": "assets/generals/huangyueying_128.webp",
+    "cost": 195,
+    "hp": 390,
+    "atk": 66,
+    "speed": "稳健 (1)",
+    "range": "远程 (265)",
+    "feature": "【集智】当你使用一张非延时锦囊牌时，你可以摸一张牌。 【奇才】锁定技，你使用锦囊牌无距离限制。",
+    "counter": "蜀势力 · 标准版 · 3血",
+    "story": "黄月英是诸葛亮之妻，传说她精通天文地理与机关巧术，是难得的才女。",
+    "skills": [
+      {
+        "name": "集智",
+        "desc": "当你使用一张非延时锦囊牌时，你可以摸一张牌。"
+      },
+      {
+        "name": "奇才",
+        "desc": "锁定技，你使用锦囊牌无距离限制。"
+      }
+    ],
+    "quotes": [
+      "哼！",
+      "哼哼！"
+    ]
   },
   {
-    id: "luxun",
-    name: "儒将陆逊",
-    camp: "wu",
-    title: "连营烈火 · 白面都督",
-    icon: "🪶",
-    image: "assets/generals/luxun_128.webp",
-    cost: 210,
-    hp: 460,
-    atk: 66,
-    speed: "从容 (1.1)",
-    range: "连营剑令 (260)",
-    feature: "专属神技【火烧连营】：使敌军陷入泥潭迟缓 40%，引爆连环火势",
-    counter: "强力减速迟滞与连环火攻",
-    story: "夷陵之战火烧连营八百里，一战成名，社稷之臣！"
+    "id": "sunquan",
+    "sgsId": "sgs_15",
+    "name": "孙权",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "年轻的贤君 · 标准版",
+    "icon": "👑",
+    "image": "assets/generals/sunquan_128.webp",
+    "cost": 200,
+    "hp": 520,
+    "atk": 50,
+    "speed": "稳健 (1.1)",
+    "range": "近战 (45)",
+    "feature": "【制衡】出牌阶段限一次，你可以弃置任意张牌，然后摸等量的牌。 【救援】主公技，锁定技，其他吴势力角色对你使用桃时，你额外回复1点体力。",
+    "counter": "吴势力 · 标准版 · 4血",
+    "story": "孙权十九岁接掌江东，善于任用周瑜、鲁肃、陆逊等良将，连曹操也叹“生子当如孙仲谋”。",
+    "skills": [
+      {
+        "name": "制衡",
+        "desc": "出牌阶段限一次，你可以弃置任意张牌，然后摸等量的牌。"
+      },
+      {
+        "name": "救援",
+        "desc": "主公技，锁定技，其他吴势力角色对你使用桃时，你额外回复1点体力。"
+      }
+    ],
+    "quotes": [
+      "容我三思。",
+      "且慢！"
+    ]
   },
   {
-    id: "ganning",
-    name: "锦帆甘宁",
-    camp: "wu",
-    title: "百骑劫营 · 锦帆游侠",
-    icon: "🏹",
-    image: "assets/generals/ganning_128.webp",
-    cost: 205,
-    hp: 510,
-    atk: 68,
-    speed: "极速 (2.1)",
-    range: "双戟飞索 (45)",
-    feature: "专属神技【百骑突袭】：越过敌前排直扑后方弓手，暴击率提升 15%",
-    counter: "后排射手与攻城器械克星",
-    story: "孟德有张辽，孤有甘兴霸！百骑劫魏营，谈笑凯歌还！"
+    "id": "ganning",
+    "sgsId": "sgs_16",
+    "name": "甘宁",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "锦帆游侠 · 标准版",
+    "icon": "🏹",
+    "image": "assets/generals/ganning_128.webp",
+    "cost": 205,
+    "hp": 510,
+    "atk": 68,
+    "speed": "疾速 (2.1)",
+    "range": "近战 (45)",
+    "feature": "【奇袭】你可以将一张黑色牌当过河拆桥使用。",
+    "counter": "吴势力 · 标准版 · 4血",
+    "story": "甘宁曾率百名精骑夜袭曹营大获全胜，孙权赞他“孟德有张辽，孤有兴霸”。",
+    "skills": [
+      {
+        "name": "奇袭",
+        "desc": "你可以将一张黑色牌当过河拆桥使用。"
+      }
+    ],
+    "quotes": [
+      "接招吧！",
+      "你的牌太多啦！"
+    ]
   },
   {
-    id: "taishici",
-    name: "太史慈",
-    camp: "wu",
-    title: "箭无虚发 · 双戟神射",
-    icon: "🏹",
-    image: "assets/generals/taishici_128.webp",
-    cost: 175,
-    hp: 440,
-    atk: 52,
-    speed: "矫健 (1.1)",
-    range: "双戟飞箭 (250)",
-    feature: "专属神技【流星连弩】：快速连射 5 支追风破甲箭，压制敌方推进",
-    counter: "中距离高频物理压制",
-    story: "东莱太史慈，弓马熟练，箭无虚发，北海单骑突围威震天下！"
+    "id": "lvmeng",
+    "sgsId": "sgs_17",
+    "name": "吕蒙",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "白衣渡江 · 标准版",
+    "icon": "⚔️",
+    "image": "assets/generals/lvmeng_128.webp",
+    "cost": 195,
+    "hp": 500,
+    "atk": 60,
+    "speed": "稳健 (1.2)",
+    "range": "近战 (48)",
+    "feature": "【克己】若你未于出牌阶段内使用或打出过杀，你可以跳过弃牌阶段。",
+    "counter": "吴势力 · 标准版 · 4血",
+    "story": "吕蒙听从孙权劝学发奋读书，令鲁肃惊叹“士别三日，即更刮目相待”。",
+    "skills": [
+      {
+        "name": "克己",
+        "desc": "若你未于出牌阶段内使用或打出过杀，你可以跳过弃牌阶段。"
+      }
+    ],
+    "quotes": [
+      "留得青山在，不怕没柴烧。",
+      "不是不报，时候未到。"
+    ]
   },
   {
-    id: "zhoutai",
-    name: "浴血周泰",
-    camp: "wu",
-    title: "不屈肉盾 · 舍生护主",
-    icon: "🛡️",
-    image: "assets/generals/zhoutai_128.webp",
-    cost: 190,
-    hp: 600,
-    atk: 54,
-    speed: "死斗 (1.1)",
-    range: "破刃大刀 (45)",
-    feature: "专属神技【不屈战魂】：生命低于 30% 时受击伤害降低 25%，吸血提升 15%",
-    counter: "残血极限抗伤第一金刚盾",
-    story: "身被数十创犹奋勇死战，为护孙权浴血不屈，江东第一虎臣！"
+    "id": "huanggai",
+    "sgsId": "sgs_18",
+    "name": "黄盖",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "轻身为国 · 标准版",
+    "icon": "⚓",
+    "image": "assets/generals/huanggai_128.webp",
+    "cost": 170,
+    "hp": 520,
+    "atk": 50,
+    "speed": "稳健 (1.2)",
+    "range": "近战 (45)",
+    "feature": "【苦肉】出牌阶段，你可以失去1点体力，然后摸两张牌。",
+    "counter": "吴势力 · 标准版 · 4血",
+    "story": "赤壁之战前，黄盖向周瑜献火攻之计，率领装满柴草的蒙冲斗舰诈降火烧曹船。",
+    "skills": [
+      {
+        "name": "苦肉",
+        "desc": "出牌阶段，你可以失去1点体力，然后摸两张牌。"
+      }
+    ],
+    "quotes": [
+      "请鞭挞我吧，公瑾！",
+      "赴汤蹈火，在所不辞！"
+    ]
   },
   {
-    id: "huanggai",
-    name: "赤壁黄盖",
-    camp: "wu",
-    title: "苦肉丹心 · 先登火船",
-    icon: "⚓",
-    image: "assets/generals/huanggai_128.webp",
-    cost: 170,
-    hp: 520,
-    atk: 50,
-    speed: "勇毅 (1.2)",
-    range: "铁鞭火矢 (45)",
-    feature: "专属神技【火船先登】：对敌方城池要塞造成额外 20% 爆破伤害，阵亡留存火海",
-    counter: "要塞攻坚与战役死士特化",
-    story: "赤壁之战行苦肉大计，引火船焚尽曹瞒百万舟师！"
-  },
-
-  // ================= 🔴 曹魏阵营 (10位) =================
-  {
-    id: "caocao",
-    name: "魏武帝曹操",
-    camp: "wei",
-    title: "乱世枭雄 · 唯才是举",
-    icon: "👑",
-    image: "assets/generals/caocao_128.webp",
-    cost: 250,
-    hp: 680,
-    atk: 65,
-    speed: "威仪 (1.1)",
-    range: "倚天剑 (50)",
-    feature: "专属神技【短歌行】：全军攻击力提升 15%，并召唤虎豹骑先锋突击",
-    counter: "霸气全能君王统帅",
-    story: "对酒当歌，人生几何！宁教我负天下人，休教天下人负我！"
-  },
-  {
-    id: "simayi",
-    name: "冢虎司马懿",
-    camp: "wei",
-    title: "深谋远虑 · 鹰视狼顾",
-    icon: "🔮",
-    image: "assets/generals/simayi_128.webp",
-    cost: 240,
-    hp: 620,
-    atk: 72,
-    speed: "沉稳 (1.1)",
-    range: "暗雷法杖 (280)",
-    feature: "专属神技【狼顾天雷】：召唤暗紫劫雷轰杀全场，封印敌军战技 3 秒",
-    counter: "超强暗系雷霆法术封印",
-    story: "宣皇帝司马懿，隐忍待时，高平陵之变一举定乾坤！"
+    "id": "zhouyu",
+    "sgsId": "sgs_19",
+    "name": "周瑜",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "大都督 · 标准版",
+    "icon": "🔥",
+    "image": "assets/generals/zhouyu_128.webp",
+    "cost": 230,
+    "hp": 440,
+    "atk": 78,
+    "speed": "稳健 (1)",
+    "range": "远程 (270)",
+    "feature": "【英姿】摸牌阶段，你可以额外摸一张牌。 【反间】出牌阶段限一次，你可以令一名其他角色选择一种花色并获得你的一张手牌，若猜错则受1点伤害。",
+    "counter": "吴势力 · 标准版 · 3血",
+    "story": "周瑜风度翩翩、精通音律，年仅三十四岁便指挥赤壁之战大破曹操大军。",
+    "skills": [
+      {
+        "name": "英姿",
+        "desc": "摸牌阶段，你可以额外摸一张牌。"
+      },
+      {
+        "name": "反间",
+        "desc": "出牌阶段限一次，你可以令一名其他角色选择一种花色并获得你的一张手牌，若猜错则受1点伤害。"
+      }
+    ],
+    "quotes": [
+      "哈哈哈哈！",
+      "挣扎吧，在血和暗的深渊里！"
+    ]
   },
   {
-    id: "guojia",
-    name: "鬼才郭嘉",
-    camp: "wei",
-    title: "十胜十败 · 天妒奇才",
-    icon: "🔮",
-    image: "assets/generals/guojia_128.webp",
-    cost: 205,
-    hp: 380,
-    atk: 74,
-    speed: "清奇 (1.0)",
-    range: "十胜算筹 (270)",
-    feature: "专属神技【十胜奇策】：洞悉敌阵破绽，降低敌方全员 10% 护甲",
-    counter: "破防减甲与谋略削弱核心",
-    story: "郭嘉不死，便无赤壁！算无遗策，魏之奇佐也！"
+    "id": "daqiao",
+    "sgsId": "sgs_20",
+    "name": "大乔",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "矜持之花 · 标准版",
+    "icon": "🌸",
+    "image": "assets/generals/daqiao_128.webp",
+    "cost": 185,
+    "hp": 390,
+    "atk": 52,
+    "speed": "稳健 (1.1)",
+    "range": "远程 (250)",
+    "feature": "【国色】你可以将一张方块牌当乐不思蜀使用。 【流离】当你成为杀的目标时，你可以弃置一张牌并将此杀转移给攻击范围内的一名其他角色。",
+    "counter": "吴势力 · 标准版 · 3血",
+    "story": "大乔是江东乔公长女，嫁给小霸王孙策，与妹妹小乔并称为“江东二乔”。",
+    "skills": [
+      {
+        "name": "国色",
+        "desc": "你可以将一张方块牌当乐不思蜀使用。"
+      },
+      {
+        "name": "流离",
+        "desc": "当你成为杀的目标时，你可以弃置一张牌并将此杀转移给攻击范围内的一名其他角色。"
+      }
+    ],
+    "quotes": [
+      "请休息吧。",
+      "你累了。"
+    ]
   },
   {
-    id: "xiahoudun",
-    name: "独眼夏侯惇",
-    camp: "wei",
-    title: "拔矢啖睛 · 刚烈先锋",
-    icon: "👁️",
-    image: "assets/generals/xiahoudun_128.webp",
-    cost: 200,
-    hp: 580,
-    atk: 64,
-    speed: "刚烈 (1.2)",
-    range: "长刀 (48)",
-    feature: "专属神技【刚烈反戈】：受近战伤害反弹 15% 物理真实伤害，攻速激增",
-    counter: "肉盾防反与浴血狂暴猛将",
-    story: "父精母血不可弃！拔矢啖睛，曹魏宗室第一元勋！"
+    "id": "luxun",
+    "sgsId": "sgs_21",
+    "name": "陆逊",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "儒生雄才 · 标准版",
+    "icon": "🪶",
+    "image": "assets/generals/luxun_128.webp",
+    "cost": 210,
+    "hp": 460,
+    "atk": 66,
+    "speed": "稳健 (1.1)",
+    "range": "远程 (260)",
+    "feature": "【谦逊】锁定技，你不能成为顺手牵羊和乐不思蜀的目标。 【连营】当你失去最后一张手牌时，你可以摸一张牌。",
+    "counter": "吴势力 · 标准版 · 3血",
+    "story": "陆逊在夷陵之战中以书生之姿执掌大军，火烧连营大破刘备主力。",
+    "skills": [
+      {
+        "name": "谦逊",
+        "desc": "锁定技，你不能成为顺手牵羊和乐不思蜀的目标。"
+      },
+      {
+        "name": "连营",
+        "desc": "当你失去最后一张手牌时，你可以摸一张牌。"
+      }
+    ],
+    "quotes": [
+      "牌不是万能的，但没牌是万万不能的。",
+      "旧的不去，新的不来。"
+    ]
   },
   {
-    id: "xiahouyuan",
-    name: "神速夏侯渊",
-    camp: "wei",
-    title: "千里奔袭 · 穿云飞箭",
-    icon: "🏹",
-    image: "assets/generals/xiahouyuan_128.webp",
-    cost: 195,
-    hp: 480,
-    atk: 60,
-    speed: "神速 (1.8)",
-    range: "神速雕弓 (300)",
-    feature: "专属神技【虎步关右】：高速穿插奔袭，定点射击击退敌方先锋",
-    counter: "极速游击拉扯与远程狙击",
-    story: "典军校尉夏侯渊，三日五百，六日一千，虎步关右！"
+    "id": "sunshangxiang",
+    "sgsId": "sgs_22",
+    "name": "孙尚香",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "弓腰姬 · 标准版",
+    "icon": "🏹",
+    "image": "assets/generals/sunshangxiang_128.webp",
+    "cost": 200,
+    "hp": 430,
+    "atk": 62,
+    "speed": "迅捷 (1.4)",
+    "range": "远程 (290)",
+    "feature": "【结姻】出牌阶段限一次，你可以弃置两张手牌，令你与一名已受伤男性角色各回复1点体力。 【枭姬】当你失去装备区里的一张牌时，你可以摸两张牌。",
+    "counter": "吴势力 · 标准版 · 3血",
+    "story": "孙尚香是孙权之妹，性情刚烈飒爽，身边侍女百余人皆执刀侍立。",
+    "skills": [
+      {
+        "name": "结姻",
+        "desc": "出牌阶段限一次，你可以弃置两张手牌，令你与一名已受伤男性角色各回复1点体力。"
+      },
+      {
+        "name": "枭姬",
+        "desc": "当你失去装备区里的一张牌时，你可以摸两张牌。"
+      }
+    ],
+    "quotes": [
+      "夫君，身体要紧。",
+      "哼，你可别小瞧我！"
+    ]
   },
   {
-    id: "zhangliao",
-    name: "名将张辽",
-    camp: "wei",
-    title: "古之召虎 · 威震合肥",
-    icon: "⚡",
-    image: "assets/generals/zhangliao_128.webp",
-    cost: 215,
-    hp: 550,
-    atk: 68,
-    speed: "陷阵 (1.6)",
-    range: "月牙长戟 (50)",
-    feature: "专属神技【威震逍遥津】：向前突入斩破敌阵，降低周围敌军 15% 攻速",
-    counter: "破阵陷坚与全能冲锋统帅",
-    story: "合肥逍遥津八百破十万，威震江东，张辽止啼！"
+    "id": "huatuo",
+    "sgsId": "sgs_23",
+    "name": "华佗",
+    "camp": "qun",
+    "faction": "群",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "神医 · 标准版",
+    "icon": "💊",
+    "image": "assets/generals/huatuo_128.webp",
+    "cost": 180,
+    "hp": 420,
+    "atk": 40,
+    "speed": "稳健 (1)",
+    "range": "远程 (240)",
+    "feature": "【急救】你的回合外，你可以将一张红色牌当桃使用。 【青囊】出牌阶段限一次，你可以弃置一张手牌，令一名角色回复1点体力。",
+    "counter": "群势力 · 标准版 · 3血",
+    "story": "华佗是东汉末年著名医学家，创制“麻沸散”和健身操“五禽戏”。",
+    "skills": [
+      {
+        "name": "急救",
+        "desc": "你的回合外，你可以将一张红色牌当桃使用。"
+      },
+      {
+        "name": "青囊",
+        "desc": "出牌阶段限一次，你可以弃置一张手牌，令一名角色回复1点体力。"
+      }
+    ],
+    "quotes": [
+      "别紧张，头有点晕是正常的。",
+      "早睡早起，方能养生。"
+    ]
   },
   {
-    id: "caoren",
-    name: "征南曹仁",
-    camp: "wei",
-    title: "八门金锁 · 铁壁坚垒",
-    icon: "🛡️",
-    image: "assets/generals/caoren_128.webp",
-    cost: 190,
-    hp: 620,
-    atk: 52,
-    speed: "如山 (1.0)",
-    range: "金锁大盾 (40)",
-    feature: "专属神技【不动金锁】：受到攻城巨石与箭矢伤害降低 25%",
-    counter: "防御工事构筑与前沿阵地之锚",
-    story: "曹仁字子孝，天渊勇力，镇守樊城据关羽水淹七军！"
+    "id": "lvbu",
+    "sgsId": "sgs_24",
+    "name": "吕布",
+    "camp": "qun",
+    "faction": "群",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "武的化身 · 标准版",
+    "icon": "🐯",
+    "image": "assets/generals/lvbu_128.png",
+    "cost": 260,
+    "hp": 750,
+    "atk": 90,
+    "speed": "迅捷 (1.6)",
+    "range": "近战 (60)",
+    "feature": "【无双】锁定技，你使用的杀须连续使用两张闪才能抵消；与你决斗的角色每次须连续打出两张杀。",
+    "counter": "群势力 · 标准版 · 4血",
+    "story": "吕布骑赤兔马、使方天画戟，辕门射戟一箭定胜负，被誉为“飞将”。",
+    "skills": [
+      {
+        "name": "无双",
+        "desc": "锁定技，你使用的杀须连续使用两张闪才能抵消；与你决斗的角色每次须连续打出两张杀。"
+      }
+    ],
+    "quotes": [
+      "谁能挡我！",
+      "神挡杀神，佛挡杀佛！"
+    ]
   },
   {
-    id: "dianwei",
-    name: "古之恶来典韦",
-    camp: "wei",
-    title: "舍命死卫 · 双戟撼山",
-    icon: "🪓",
-    image: "assets/generals/dianwei_128.webp",
-    cost: 210,
-    hp: 610,
-    atk: 72,
-    speed: "猛勇 (1.2)",
-    range: "双铁大戟 (45)",
-    feature: "专属神技【死战恶来】：掷出重铁大戟击晕敌军 0.8 秒，物理免伤 10%",
-    counter: "强力单挑与贴身卫护大将",
-    story: "宛城血战舍命护主，手提双戟，敌莫敢近！"
+    "id": "diaochan",
+    "sgsId": "sgs_25",
+    "name": "貂蝉",
+    "camp": "qun",
+    "faction": "群",
+    "pack": "标准版",
+    "packShort": "标",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "绝世的舞姬 · 标准版",
+    "icon": "💃",
+    "image": "assets/generals/diaochan_128.webp",
+    "cost": 165,
+    "hp": 360,
+    "atk": 35,
+    "speed": "稳健 (1.2)",
+    "range": "远程 (240)",
+    "feature": "【离间】出牌阶段限一次，你可以弃置一张牌，令两名其他男性角色决斗。 【闭月】结束阶段，你可以摸一张牌。",
+    "counter": "群势力 · 标准版 · 3血",
+    "story": "《三国演义》中貂蝉以连环计巧施离间，成功瓦解了董卓和吕布。",
+    "skills": [
+      {
+        "name": "离间",
+        "desc": "出牌阶段限一次，你可以弃置一张牌，令两名其他男性角色决斗。"
+      },
+      {
+        "name": "闭月",
+        "desc": "结束阶段，你可以摸一张牌。"
+      }
+    ],
+    "quotes": [
+      "夫君，你要替妾身做主啊。",
+      "失礼了。"
+    ]
   },
   {
-    id: "xuchu",
-    name: "虎痴许褚",
-    camp: "wei",
-    title: "裸衣恶斗 · 狂力撼地",
-    icon: "🔨",
-    image: "assets/generals/xuchu_128.webp",
-    cost: 205,
-    hp: 630,
-    atk: 70,
-    speed: "悍勇 (1.1)",
-    range: "破山巨锤 (45)",
-    feature: "专属神技【虎痴重锤】：重锤撼地击飞前方扇形敌兵，单挑受创减免 15%",
-    counter: "重装群控与单挑近身霸主",
-    story: "虎痴许褚，裸衣斗马超，勇力过人，号称虎侯！"
+    "id": "xiahouyuan",
+    "sgsId": "sgs_26",
+    "name": "夏侯渊",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "风",
+    "packShort": "风",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "疾行的猎豹 · 风",
+    "icon": "🏹",
+    "image": "assets/generals/xiahouyuan_128.webp",
+    "cost": 195,
+    "hp": 480,
+    "atk": 60,
+    "speed": "疾速 (1.8)",
+    "range": "远程 (300)",
+    "feature": "【神速】你可以跳过判定阶段和摸牌阶段，或跳过出牌阶段并弃置一张装备牌，视为使用一张无距离限制的杀。",
+    "counter": "魏势力 · 风 · 4血",
+    "story": "夏侯渊治军以快速奔袭著称，军中传言“典军校尉夏侯渊，三日五百，六日一千”。",
+    "skills": [
+      {
+        "name": "神速",
+        "desc": "你可以跳过判定阶段和摸牌阶段，或跳过出牌阶段并弃置一张装备牌，视为使用一张无距离限制的杀。"
+      }
+    ],
+    "quotes": [
+      "吾善于千里袭人！",
+      "取汝首级，犹如探囊取物！"
+    ]
   },
   {
-    id: "pangde",
-    name: "白马庞德",
-    camp: "wei",
-    title: "抬棺决死 · 白马先锋",
-    icon: "🐎",
-    image: "assets/generals/pangde_128.webp",
-    cost: 195,
-    hp: 570,
-    atk: 66,
-    speed: "决死 (1.3)",
-    range: "截头大刀 (48)",
-    feature: "专属神技【抬棺决死】：血量越低攻击力越高，濒死获得 3 秒减伤护盾",
-    counter: "死斗绝境逆风反打猛将",
-    story: "抬棺战关羽，白马将军勇武善射，死节不降！"
-  },
-
-  // ================= 🟡 群雄阵营 (10位) =================
-  {
-    id: "lvbu",
-    name: "战神吕布",
-    camp: "qun",
-    title: "天下无双 · 狂暴飞将",
-    icon: "👹",
-    image: "assets/generals/lvbu_128.png",
-    cost: 260,
-    hp: 750,
-    atk: 90,
-    speed: "飞将 (1.6)",
-    range: "方天画戟 (60)",
-    feature: "专属神技【天下无双】：暴怒狂暴霸体横扫，残血修罗狂暴攻防爆发",
-    counter: "终极战神，无人能单挑匹敌",
-    story: "人中吕布，马中赤兔！手持方天画戟，头戴紫金连环冠，横行天下！"
+    "id": "caoren",
+    "sgsId": "sgs_27",
+    "name": "曹仁",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "风",
+    "packShort": "风",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "大将军 · 风",
+    "icon": "🛡️",
+    "image": "assets/generals/caoren_128.webp",
+    "cost": 190,
+    "hp": 620,
+    "atk": 52,
+    "speed": "稳健 (1)",
+    "range": "近战 (40)",
+    "feature": "【据守】结束阶段，你可以摸三张牌，然后将你的武将牌翻面。",
+    "counter": "魏势力 · 风 · 4血",
+    "story": "曹仁善守城池，南郡和樊城之战中顶住周瑜、关羽猛攻，堪称曹魏第一守将。",
+    "skills": [
+      {
+        "name": "据守",
+        "desc": "结束阶段，你可以摸三张牌，然后将你的武将牌翻面。"
+      }
+    ],
+    "quotes": [
+      "我先休息一会儿。",
+      "尽管来吧！"
+    ]
   },
   {
-    id: "diaochan",
-    name: "绝世貂蝉",
-    camp: "qun",
-    title: "月下倾城 · 连环离间",
-    icon: "💃",
-    image: "assets/generals/diaochan_128.webp",
-    cost: 165,
-    hp: 360,
-    atk: 35,
-    speed: "翩跹 (1.2)",
-    range: "惊鸿彩绫 (240)",
-    feature: "专属神技【倾城魅惑】：使全场敌兵短暂眩晕魅惑 1 秒，削弱敌将 15% 护甲",
-    counter: "全屏软控与敌方减甲核心",
-    story: "司徒妙计设连环，月下倾城解国难，千古第一奇女子！"
+    "id": "huangzhong",
+    "sgsId": "sgs_28",
+    "name": "黄忠",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "风",
+    "packShort": "风",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "老当益壮 · 风",
+    "icon": "🏹",
+    "image": "assets/generals/huangzhong_128.webp",
+    "cost": 185,
+    "hp": 380,
+    "atk": 55,
+    "speed": "稳健 (1)",
+    "range": "远程 (360)",
+    "feature": "【烈弓】出牌阶段，当你使用杀指定目标后，若目标手牌数不小于你的体力值或不大于你的攻击范围，此杀不可闪避。",
+    "counter": "蜀势力 · 风 · 4血",
+    "story": "定军山之战中，年迈的黄忠居高临下冲阵，一举斩杀曹魏名将夏侯渊。",
+    "skills": [
+      {
+        "name": "烈弓",
+        "desc": "出牌阶段，当你使用杀指定目标后，若目标手牌数不小于你的体力值或不大于你的攻击范围，此杀不可闪避。"
+      }
+    ],
+    "quotes": [
+      "百步穿杨！",
+      "中！"
+    ]
   },
   {
-    id: "dongzhuo",
-    name: "西凉董卓",
-    camp: "qun",
-    title: "西凉魔王 · 暴虐重甲",
-    icon: "👹",
-    image: "assets/generals/dongzhuo_128.webp",
-    cost: 220,
-    hp: 720,
-    atk: 58,
-    speed: "重铠 (0.9)",
-    range: "暴虐佩刀 (45)",
-    feature: "专属神技【倒行逆施】：击杀敌兵转化为自身 50 点临时护盾",
-    counter: "超厚血条步兵绞肉屠夫",
-    story: "西凉魔王董卓，带甲数十万入京，倒行逆施，乱世之始！"
+    "id": "weiyan",
+    "sgsId": "sgs_29",
+    "name": "魏延",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "风",
+    "packShort": "风",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "嗜血的独狼 · 风",
+    "icon": "⚖️",
+    "image": "assets/generals/weiyan_128.webp",
+    "cost": 190,
+    "hp": 560,
+    "atk": 62,
+    "speed": "稳健 (1.2)",
+    "range": "近战 (45)",
+    "feature": "【狂骨】锁定技，当你对距离1以内的角色造成1点伤害后，你回复1点体力。",
+    "counter": "蜀势力 · 风 · 4血",
+    "story": "魏延镇守汉中十年稳如泰山，北伐时曾提出著名的“子午谷奇谋”。",
+    "skills": [
+      {
+        "name": "狂骨",
+        "desc": "锁定技，当你对距离1以内的角色造成1点伤害后，你回复1点体力。"
+      }
+    ],
+    "quotes": [
+      "我会怕你吗？",
+      "真是美味啊！"
+    ]
   },
   {
-    id: "yuanshao",
-    name: "本初袁绍",
-    camp: "qun",
-    title: "四世三公 · 河北盟主",
-    icon: "👑",
-    image: "assets/generals/yuanshao_128.webp",
-    cost: 190,
-    hp: 530,
-    atk: 50,
-    speed: "矜重 (1.0)",
-    range: "思召宝剑 (48)",
-    feature: "专属光环【世族望威】：开局前 8 秒全军弓箭手射程增加 15%",
-    counter: "弓手压制与开局先声夺人",
-    story: "四世三公名门望族，十八路诸侯盟主，雄踞河北四州！"
+    "id": "xiaoqiao",
+    "sgsId": "sgs_30",
+    "name": "小乔",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "风",
+    "packShort": "风",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "矫情之花 · 风",
+    "icon": "🌺",
+    "image": "assets/generals/xiaoqiao_128.webp",
+    "cost": 185,
+    "hp": 380,
+    "atk": 56,
+    "speed": "稳健 (1.2)",
+    "range": "远程 (250)",
+    "feature": "【天香】当你受到伤害时，你可以弃置一张红桃手牌并转移给一名其他角色，令其摸X张牌（X为其已损失体力值）。 【红颜】锁定技，你的黑桃牌视为红桃牌。",
+    "counter": "吴势力 · 风 · 3血",
+    "story": "小乔嫁给大都督周瑜，诗句“铜雀春深锁二乔”让她的名字流传千年。",
+    "skills": [
+      {
+        "name": "天香",
+        "desc": "当你受到伤害时，你可以弃置一张红桃手牌并转移给一名其他角色，令其摸X张牌（X为其已损失体力值）。"
+      },
+      {
+        "name": "红颜",
+        "desc": "锁定技，你的黑桃牌视为红桃牌。"
+      }
+    ],
+    "quotes": [
+      "替我挡着！",
+      "接着哦！"
+    ]
   },
   {
-    id: "yanliang",
-    name: "名将颜良",
-    camp: "qun",
-    title: "河北勇冠 · 先锋斩将",
-    icon: "⚔️",
-    image: "assets/generals/yanliang_128.webp",
-    cost: 190,
-    hp: 550,
-    atk: 65,
-    speed: "先锋 (1.3)",
-    range: "重斩大刀 (50)",
-    feature: "专属神技【霸刀重劈】：开局获得 100 点先锋霸体护盾，普攻附带破甲",
-    counter: "开局冲阵撕裂敌前排肉盾",
-    story: "河北名将颜良，勇冠三军，白马坡前连斩宋宪、魏续！"
+    "id": "zhoutai",
+    "sgsId": "sgs_31",
+    "name": "周泰",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "风",
+    "packShort": "风",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "历战之躯 · 风",
+    "icon": "🛡️",
+    "image": "assets/generals/zhoutai_128.webp",
+    "cost": 190,
+    "hp": 600,
+    "atk": 54,
+    "speed": "稳健 (1.1)",
+    "range": "近战 (45)",
+    "feature": "【不屈】当你处于濒死状态时，你可以亮出牌堆顶的一张牌置于武将牌上，若点数均不同则不进入濒死。",
+    "counter": "吴势力 · 风 · 4血",
+    "story": "周泰在宣城之战为护孙权身受十二处重伤，孙权在酒宴上亲自指着他的伤疤致敬。",
+    "skills": [
+      {
+        "name": "不屈",
+        "desc": "当你处于濒死状态时，你可以亮出牌堆顶的一张牌置于武将牌上，若点数均不同则不进入濒死。"
+      }
+    ],
+    "quotes": [
+      "还不够！",
+      "我绝不会倒下！"
+    ]
   },
   {
-    id: "wenchou",
-    name: "名将文丑",
-    camp: "qun",
-    title: "河北虎威 · 铁骑重踏",
-    icon: "🐎",
-    image: "assets/generals/wenchou_128.webp",
-    cost: 190,
-    hp: 540,
-    atk: 64,
-    speed: "狂突 (1.5)",
-    range: "破阵长槊 (50)",
-    feature: "专属神技【铁槊狂踏】：狂暴冲锋将步兵击退击飞，造成践踏伤害",
-    counter: "破阵冲撞与步兵防线撕裂手",
-    story: "延津之战神勇无双，独战公孙瓒、击退徐晃张辽，威震北国！"
+    "id": "zhangjiao",
+    "sgsId": "sgs_32",
+    "name": "张角",
+    "camp": "qun",
+    "faction": "群",
+    "pack": "风",
+    "packShort": "风",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "天公将军 · 风",
+    "icon": "⚡",
+    "image": "assets/generals/zhangjiao_128.webp",
+    "cost": 190,
+    "hp": 400,
+    "atk": 70,
+    "speed": "稳健 (1)",
+    "range": "远程 (270)",
+    "feature": "【雷击】当你使用或打出闪时，你可以令一名角色进行判定：若结果为黑桃，你对其造成2点雷电伤害。 【鬼道】当一名角色的判定牌生效前，你可以打出一张黑色牌替换之。",
+    "counter": "群势力 · 风 · 3血",
+    "story": "张角是东汉末年黄巾起义领袖，以“太平道”在民间广布符水并聚集大批追随者。",
+    "skills": [
+      {
+        "name": "雷击",
+        "desc": "当你使用或打出闪时，你可以令一名角色进行判定：若结果为黑桃，你对其造成2点雷电伤害。"
+      },
+      {
+        "name": "鬼道",
+        "desc": "当一名角色的判定牌生效前，你可以打出一张黑色牌替换之。"
+      }
+    ],
+    "quotes": [
+      "以我之真气，合天地之造化！",
+      "苍天已死，黄天当立！"
+    ]
   },
   {
-    id: "jiling",
-    name: "上将纪灵",
-    camp: "qun",
-    title: "淮南第一 · 三尖双刃",
-    icon: "🛡️",
-    image: "assets/generals/jiling_128.webp",
-    cost: 175,
-    hp: 530,
-    atk: 55,
-    speed: "重甲 (1.1)",
-    range: "三尖两刃 (50)",
-    feature: "专属神技【三尖狂舞】：重装横扫格挡 20% 近战普攻",
-    counter: "稳健近战防御肉盾",
-    story: "袁术帐下头号大将，手握五十斤三尖两刃刀，威镇淮南！"
+    "id": "dianwei",
+    "sgsId": "sgs_33",
+    "name": "典韦",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "火",
+    "packShort": "火",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "古之恶来 · 火",
+    "icon": "🪓",
+    "image": "assets/generals/dianwei_128.webp",
+    "cost": 210,
+    "hp": 610,
+    "atk": 72,
+    "speed": "稳健 (1.2)",
+    "range": "近战 (45)",
+    "feature": "【强袭】出牌阶段限一次，你可以失去1点体力或弃置一张武器牌，对攻击范围内一名角色造成1点伤害。",
+    "counter": "魏势力 · 火 · 4血",
+    "story": "宛城之战中，典韦手持双铁戟死守营门，掩护曹操脱险直到力竭阵亡。",
+    "skills": [
+      {
+        "name": "强袭",
+        "desc": "出牌阶段限一次，你可以失去1点体力或弃置一张武器牌，对攻击范围内一名角色造成1点伤害。"
+      }
+    ],
+    "quotes": [
+      "吃我一戟！",
+      "看我三步之内，取你小命！"
+    ]
   },
   {
-    id: "zhangren",
-    name: "忠节张任",
-    camp: "qun",
-    title: "西川枪王 · 忠烈伏弩",
-    icon: "🏹",
-    image: "assets/generals/zhangren_128.webp",
-    cost: 185,
-    hp: 490,
-    atk: 56,
-    speed: "刚毅 (1.2)",
-    range: "伏击强弩 (260)",
-    feature: "专属神技【落凤伏杀】：设伏射出致命冷箭，对骑兵造成 140% 穿透伤",
-    counter: "骑兵克星与落凤设伏神箭",
-    story: "老臣宁死不降！忠臣不事二主，雒城之战射杀庞统，名垂青史！"
+    "id": "xunyu",
+    "sgsId": "sgs_34",
+    "name": "荀彧",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "火",
+    "packShort": "火",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "王佐之才 · 火",
+    "icon": "📜",
+    "image": "assets/generals/xunyu_128.webp",
+    "cost": 205,
+    "hp": 410,
+    "atk": 68,
+    "speed": "稳健 (1)",
+    "range": "远程 (270)",
+    "feature": "【驱虎】出牌阶段限一次，你可以与一名体力值大于你的角色拼点：若赢，其对攻击范围内另一名角色造成1点伤害。 【节命】当你每受到1点伤害后，你可以令一名角色将手牌补至体力上限（至多五张）。",
+    "counter": "魏势力 · 火 · 3血",
+    "story": "荀彧是曹操首席谋臣，力主“挟天子以令诸侯”，被誉为“吾之子房”。",
+    "skills": [
+      {
+        "name": "驱虎",
+        "desc": "出牌阶段限一次，你可以与一名体力值大于你的角色拼点：若赢，其对攻击范围内另一名角色造成1点伤害。"
+      },
+      {
+        "name": "节命",
+        "desc": "当你每受到1点伤害后，你可以令一名角色将手牌补至体力上限（至多五张）。"
+      }
+    ],
+    "quotes": [
+      "秉忠贞之志，守谦退之节。",
+      "此乃驱虎吞狼之计。"
+    ]
   },
   {
-    id: "menghuo",
-    name: "蛮王孟获",
-    camp: "qun",
-    title: "南中霸主 · 巨象重践",
-    icon: "🐘",
-    image: "assets/generals/menghuo_128.webp",
-    cost: 210,
-    hp: 760,
-    atk: 54,
-    speed: "象步 (0.9)",
-    range: "巨木金瓜 (48)",
-    feature: "专属神技【巨象践踏】：驭象重踏震退周围小兵，受到法术伤害降低 15%",
-    counter: "超强抗法厚血重装前排",
-    story: "七擒七纵心悦诚服！南蛮各部俯首听命，永不复反！"
+    "id": "pangtong",
+    "sgsId": "sgs_35",
+    "name": "庞统",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "火",
+    "packShort": "火",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "凤雏 · 火",
+    "icon": "🕊️",
+    "image": "assets/generals/pangtong_128.webp",
+    "cost": 190,
+    "hp": 390,
+    "atk": 50,
+    "speed": "稳健 (0.9)",
+    "range": "远程 (260)",
+    "feature": "【连环】你可以将一张梅花手牌当铁索连环使用或重铸。 【涅槃】限定技，当你处于濒死状态时，你可以弃置所有牌并复原武将牌，摸三张牌并将体力回复至3点。",
+    "counter": "蜀势力 · 火 · 3血",
+    "story": "庞统号称“凤雏”，与“卧龙”诸葛亮齐名，在赤壁之战前为东吴献上连环计。",
+    "skills": [
+      {
+        "name": "连环",
+        "desc": "你可以将一张梅花手牌当铁索连环使用或重铸。"
+      },
+      {
+        "name": "涅槃",
+        "desc": "限定技，当你处于濒死状态时，你可以弃置所有牌并复原武将牌，摸三张牌并将体力回复至3点。"
+      }
+    ],
+    "quotes": [
+      "伤一指，不如断一臂！",
+      "凤雏岂是浪得虚名！"
+    ]
   },
   {
-    id: "zhangjiao",
-    name: "天师张角",
-    camp: "qun",
-    title: "大贤良师 · 黄天雷暴",
-    icon: "⚡",
-    image: "assets/generals/zhangjiao_128.webp",
-    cost: 190,
-    hp: 400,
-    atk: 70,
-    speed: "法驾 (1.0)",
-    range: "九节天杖 (270)",
-    feature: "专属神技【黄天当立】：召唤落雷电击范围敌兵，造成麻痹减速",
-    counter: "群体电击麻痹群控法师",
-    story: "苍天已死，黄天当立！岁在甲子，天下大吉！掀开三国乱世序幕！"
+    "id": "wolong_zhugeliang",
+    "sgsId": "sgs_36",
+    "name": "卧龙诸葛亮",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "火",
+    "packShort": "火",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "卧龙 · 火",
+    "icon": "🔥",
+    "image": "assets/generals/zhugeliang_128.png",
+    "cost": 225,
+    "hp": 430,
+    "atk": 76,
+    "speed": "稳健 (1.1)",
+    "range": "远程 (280)",
+    "feature": "【八阵】锁定技，若你的装备区里没有防具牌，你视为装备着八卦阵。 【火计】你可以将一张红色手牌当火攻使用。 【看破】你可以将一张黑色手牌当无懈可击使用。",
+    "counter": "蜀势力 · 火 · 3血",
+    "story": "青年诸葛亮隐居隆中躬耕读史，常自比管仲、乐毅，等待明主而出山。",
+    "skills": [
+      {
+        "name": "八阵",
+        "desc": "锁定技，若你的装备区里没有防具牌，你视为装备着八卦阵。"
+      },
+      {
+        "name": "火计",
+        "desc": "你可以将一张红色手牌当火攻使用。"
+      },
+      {
+        "name": "看破",
+        "desc": "你可以将一张黑色手牌当无懈可击使用。"
+      }
+    ],
+    "quotes": [
+      "雕虫小技！",
+      "你的计谋被我看破了。"
+    ]
+  },
+  {
+    "id": "taishici",
+    "sgsId": "sgs_37",
+    "name": "太史慈",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "火",
+    "packShort": "火",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "笃烈之士 · 火",
+    "icon": "🏹",
+    "image": "assets/generals/taishici_128.webp",
+    "cost": 175,
+    "hp": 440,
+    "atk": 52,
+    "speed": "稳健 (1.1)",
+    "range": "远程 (250)",
+    "feature": "【天义】出牌阶段限一次，你可以与一名角色拼点：若赢，本回合你使用杀无距离限制、可多选1目标且多使用1张。",
+    "counter": "吴势力 · 火 · 4血",
+    "story": "太史慈在神亭岭与孙策酣战难分高下，后归顺孙策，临终叹“丈夫生世，当带三尺之剑”。",
+    "skills": [
+      {
+        "name": "天义",
+        "desc": "出牌阶段限一次，你可以与一名角色拼点：若赢，本回合你使用杀无距离限制、可多选1目标且多使用1张。"
+      }
+    ],
+    "quotes": [
+      "我当以信义为先！",
+      "请助我一臂之力！"
+    ]
+  },
+  {
+    "id": "yuanshao",
+    "sgsId": "sgs_38",
+    "name": "袁绍",
+    "camp": "qun",
+    "faction": "群",
+    "pack": "火",
+    "packShort": "火",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "高贵的名门 · 火",
+    "icon": "👑",
+    "image": "assets/generals/yuanshao_128.webp",
+    "cost": 190,
+    "hp": 530,
+    "atk": 50,
+    "speed": "稳健 (1)",
+    "range": "近战 (48)",
+    "feature": "【乱击】出牌阶段，你可以将两张花色相同的手牌当万箭齐发使用。",
+    "counter": "群势力 · 火 · 4血",
+    "story": "袁绍出身“四世三公”豪门，曾任关东讨董盟主，一度雄踞河北四州。",
+    "skills": [
+      {
+        "name": "乱击",
+        "desc": "出牌阶段，你可以将两张花色相同的手牌当万箭齐发使用。"
+      }
+    ],
+    "quotes": [
+      "弓箭手，准备放箭！",
+      "全都去死吧！"
+    ]
+  },
+  {
+    "id": "xuhuang",
+    "sgsId": "sgs_39",
+    "name": "徐晃",
+    "camp": "wei",
+    "faction": "魏",
+    "pack": "林",
+    "packShort": "林",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "周亚夫之风 · 林",
+    "icon": "🪓",
+    "image": "assets/generals/xuhuang_128.webp",
+    "cost": 200,
+    "hp": 570,
+    "atk": 64,
+    "speed": "稳健 (1.2)",
+    "range": "近战 (50)",
+    "feature": "【断粮】你可以将一张黑色基本牌或黑色装备牌当兵粮寸断使用；你对距离2以内的角色使用兵粮寸断无距离限制。",
+    "counter": "魏势力 · 林 · 4血",
+    "story": "徐晃治军严明，在官渡和樊城之战屡立战功，曹操夸他有汉代名将“周亚夫之风”。",
+    "skills": [
+      {
+        "name": "断粮",
+        "desc": "你可以将一张黑色基本牌或黑色装备牌当兵粮寸断使用；你对距离2以内的角色使用兵粮寸断无距离限制。"
+      }
+    ],
+    "quotes": [
+      "人是铁，饭是钢！",
+      "截其粮道，敌必自乱！"
+    ]
+  },
+  {
+    "id": "menghuo",
+    "sgsId": "sgs_40",
+    "name": "孟获",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "林",
+    "packShort": "林",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "南蛮王 · 林",
+    "icon": "🐘",
+    "image": "assets/generals/menghuo_128.webp",
+    "cost": 210,
+    "hp": 760,
+    "atk": 54,
+    "speed": "稳健 (0.9)",
+    "range": "近战 (48)",
+    "feature": "【祸首】锁定技，南蛮入侵对你无效；你是南蛮入侵造成伤害的来源。 【再起】摸牌阶段，若你已受伤，你可以改为亮出牌堆顶的X张牌（X为你已损失体力值），每有一张红桃你回复1点体力，获得其余牌。",
+    "counter": "蜀势力 · 林 · 4血",
+    "story": "诸葛亮南征时对孟获“七擒七纵”，最终让他心悦诚服发誓不再反叛。",
+    "skills": [
+      {
+        "name": "祸首",
+        "desc": "锁定技，南蛮入侵对你无效；你是南蛮入侵造成伤害的来源。"
+      },
+      {
+        "name": "再起",
+        "desc": "摸牌阶段，若你已受伤，你可以改为亮出牌堆顶的X张牌（X为你已损失体力值），每有一张红桃你回复1点体力，获得其余牌。"
+      }
+    ],
+    "quotes": [
+      "七纵七擒，岂能不服！",
+      "起来，再战！"
+    ]
+  },
+  {
+    "id": "zhurong",
+    "sgsId": "sgs_41",
+    "name": "祝融",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "林",
+    "packShort": "林",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "野性的女王 · 林",
+    "icon": "🔥",
+    "image": "assets/generals/zhurong_128.webp",
+    "cost": 195,
+    "hp": 480,
+    "atk": 64,
+    "speed": "迅捷 (1.4)",
+    "range": "远程 (230)",
+    "feature": "【巨象】锁定技，南蛮入侵对你无效；其他角色使用的南蛮入侵结算完毕后，你可以获得之。 【烈刃】当你使用杀对目标造成伤害后，你可以与其拼点：若赢，你获得其一张牌。",
+    "counter": "蜀势力 · 林 · 4血",
+    "story": "《三国演义》中祝融是南蛮王孟获之妻，善使飞刀，是书中唯一上阵活捉蜀将的女将。",
+    "skills": [
+      {
+        "name": "巨象",
+        "desc": "锁定技，南蛮入侵对你无效；其他角色使用的南蛮入侵结算完毕后，你可以获得之。"
+      },
+      {
+        "name": "烈刃",
+        "desc": "当你使用杀对目标造成伤害后，你可以与其拼点：若赢，你获得其一张牌。"
+      }
+    ],
+    "quotes": [
+      "尝尝我飞刀的厉害！",
+      "大象，听我号令！"
+    ]
+  },
+  {
+    "id": "sunjian",
+    "sgsId": "sgs_42",
+    "name": "孙坚",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "林",
+    "packShort": "林",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "江东猛虎 · 林",
+    "icon": "🐯",
+    "image": "assets/generals/sunjian_128.webp",
+    "cost": 215,
+    "hp": 600,
+    "atk": 68,
+    "speed": "迅捷 (1.3)",
+    "range": "近战 (50)",
+    "feature": "【英魂】准备阶段，若你已受伤，你可以令一名其他角色摸1张牌弃X张牌，或摸X张牌弃1张牌（X为你已损失体力值）。",
+    "counter": "吴势力 · 林 · 4血",
+    "story": "孙坚是孙策、孙权之父，讨伐董卓时英勇先锋率先攻入洛阳，威震天下。",
+    "skills": [
+      {
+        "name": "英魂",
+        "desc": "准备阶段，若你已受伤，你可以令一名其他角色摸1张牌弃X张牌，或摸X张牌弃1张牌（X为你已损失体力值）。"
+      }
+    ],
+    "quotes": [
+      "以吾魂魄，保佑吾儿之基业。",
+      "不杀此獠，誓不为人！"
+    ]
+  },
+  {
+    "id": "jiaxu",
+    "sgsId": "sgs_43",
+    "name": "贾诩",
+    "camp": "qun",
+    "faction": "群",
+    "pack": "林",
+    "packShort": "林",
+    "isGod": false,
+    "maxHpMagatama": 3,
+    "title": "冷酷的毒士 · 林",
+    "icon": "🕷️",
+    "image": "assets/generals/jiaxu_128.webp",
+    "cost": 210,
+    "hp": 400,
+    "atk": 74,
+    "speed": "稳健 (1)",
+    "range": "远程 (270)",
+    "feature": "【完杀】锁定技，你的回合内，只有你和处于濒死状态的角色才能使用桃。 【乱武】限定技，出牌阶段，你可以令所有其他角色依次对距离最近的另一名角色使用一张杀，否则失去1点体力。 【帷幕】锁定技，你不能成为黑色锦囊牌的目标。",
+    "counter": "群势力 · 林 · 3血",
+    "story": "贾诩足智多谋又极为低调自保，一生历经董卓、张绣、曹操三主而得以善终。",
+    "skills": [
+      {
+        "name": "完杀",
+        "desc": "锁定技，你的回合内，只有你和处于濒死状态的角色才能使用桃。"
+      },
+      {
+        "name": "乱武",
+        "desc": "限定技，出牌阶段，你可以令所有其他角色依次对距离最近的另一名角色使用一张杀，否则失去1点体力。"
+      },
+      {
+        "name": "帷幕",
+        "desc": "锁定技，你不能成为黑色锦囊牌的目标。"
+      }
+    ],
+    "quotes": [
+      "哭喊吧，哀求吧，挣扎吧，然后死吧！",
+      "此计伤天和，但有用！"
+    ]
+  },
+  {
+    "id": "jiangwei",
+    "sgsId": "sgs_44",
+    "name": "姜维",
+    "camp": "shu",
+    "faction": "蜀",
+    "pack": "山",
+    "packShort": "山",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "龙的衣钵 · 山",
+    "icon": "⚔️",
+    "image": "assets/generals/jiangwei_128.webp",
+    "cost": 205,
+    "hp": 510,
+    "atk": 58,
+    "speed": "迅捷 (1.3)",
+    "range": "近战 (50)",
+    "feature": "【挑衅】出牌阶段限一次，你可以令一名攻击范围内包含你的角色选择对你使用一张杀，否则你弃置其一张牌。 【志继】觉醒技，准备阶段，若你没有手牌，你回复1点体力或摸两张牌，减1点体力上限并获得观星。",
+    "counter": "蜀势力 · 山 · 4血",
+    "story": "姜维原本是曹魏将领，受到诸葛亮器重归蜀后继承遗志，先后九次北伐中原。",
+    "skills": [
+      {
+        "name": "挑衅",
+        "desc": "出牌阶段限一次，你可以令一名攻击范围内包含你的角色选择对你使用一张杀，否则你弃置其一张牌。"
+      },
+      {
+        "name": "志继",
+        "desc": "觉醒技，准备阶段，若你没有手牌，你回复1点体力或摸两张牌，减1点体力上限并获得观星。"
+      }
+    ],
+    "quotes": [
+      "汝等小儿，可敢杀我！",
+      "先帝之志，臣必竭力继之！"
+    ]
+  },
+  {
+    "id": "sunce",
+    "sgsId": "sgs_45",
+    "name": "孙策",
+    "camp": "wu",
+    "faction": "吴",
+    "pack": "山",
+    "packShort": "山",
+    "isGod": false,
+    "maxHpMagatama": 4,
+    "title": "江东的小霸王 · 山",
+    "icon": "🐯",
+    "image": "assets/generals/sunce_128.webp",
+    "cost": 220,
+    "hp": 560,
+    "atk": 72,
+    "speed": "疾速 (2)",
+    "range": "近战 (50)",
+    "feature": "【激昂】每当你使用或成为决斗或红色杀的目标后，你可以摸一张牌。 【魂姿】觉醒技，准备阶段，若你的体力值为1，你减1点体力上限并获得英姿和英魂。",
+    "counter": "吴势力 · 山 · 4血",
+    "story": "孙策年轻气盛、用兵如神，仅用数年时间便以三千兵马平定江东六郡。",
+    "skills": [
+      {
+        "name": "激昂",
+        "desc": "每当你使用或成为决斗或红色杀的目标后，你可以摸一张牌。"
+      },
+      {
+        "name": "魂姿",
+        "desc": "觉醒技，准备阶段，若你的体力值为1，你减1点体力上限并获得英姿和英魂。"
+      }
+    ],
+    "quotes": [
+      "吾乃江东小霸王孙伯符！",
+      "父亲在上，魂佑江东！"
+    ]
+  },
+  {
+    "id": "shen_guanyu",
+    "sgsId": "sgs_god_10",
+    "name": "神关羽",
+    "camp": "god",
+    "faction": "神",
+    "pack": "神",
+    "packShort": "神",
+    "isGod": true,
+    "maxHpMagatama": 5,
+    "title": "鬼神再临 · 神",
+    "icon": "✨",
+    "image": "assets/generals/guanyu_128.png",
+    "cost": 270,
+    "hp": 780,
+    "atk": 92,
+    "speed": "迅捷 (1.5)",
+    "range": "近战 (58)",
+    "feature": "【武神】锁定技，你的红桃手牌均视为杀；你使用红桃杀无距离限制。 【武魂】锁定技，当你每受到1点伤害后，伤害来源获得一枚“梦魇”标记；你死亡时，标记最多的角色须判定，非桃或桃园结义则立即死亡。",
+    "counter": "神势力 · 神 · 5血",
+    "story": "里程碑第 10 位神将：民间感念关羽忠义千秋，将其尊奉为护佑一方的武圣神明。",
+    "skills": [
+      {
+        "name": "武神",
+        "desc": "锁定技，你的红桃手牌均视为杀；你使用红桃杀无距离限制。"
+      },
+      {
+        "name": "武魂",
+        "desc": "锁定技，当你每受到1点伤害后，伤害来源获得一枚“梦魇”标记；你死亡时，标记最多的角色须判定，非桃或桃园结义则立即死亡。"
+      }
+    ],
+    "quotes": [
+      "还不速速领死！",
+      "拿命来！"
+    ]
+  },
+  {
+    "id": "shen_lvmeng",
+    "sgsId": "sgs_god_20",
+    "name": "神吕蒙",
+    "camp": "god",
+    "faction": "神",
+    "pack": "神",
+    "packShort": "神",
+    "isGod": true,
+    "maxHpMagatama": 3,
+    "title": "圣光之国士 · 神",
+    "icon": "✨",
+    "image": "assets/generals/lvmeng_128.webp",
+    "cost": 260,
+    "hp": 620,
+    "atk": 80,
+    "speed": "迅捷 (1.3)",
+    "range": "远程 (260)",
+    "feature": "【涉猎】摸牌阶段，你可以改为亮出牌堆顶五张牌，获得其中每种花色的牌各一张。 【攻心】出牌阶段限一次，你可以观看一名其他角色的手牌，然后可展示并弃置其中一张红桃牌或置于牌堆顶。",
+    "counter": "神势力 · 神 · 3血",
+    "story": "里程碑第 20 位神将：典出《三国志》吕蒙发奋博览群书，以智取胜白衣渡江夺取荆州。",
+    "skills": [
+      {
+        "name": "涉猎",
+        "desc": "摸牌阶段，你可以改为亮出牌堆顶五张牌，获得其中每种花色的牌各一张。"
+      },
+      {
+        "name": "攻心",
+        "desc": "出牌阶段限一次，你可以观看一名其他角色的手牌，然后可展示并弃置其中一张红桃牌或置于牌堆顶。"
+      }
+    ],
+    "quotes": [
+      "攻城为下，攻心为上。",
+      "什么都瞒不过我的眼睛。"
+    ]
+  },
+  {
+    "id": "shen_zhouyu",
+    "sgsId": "sgs_god_30",
+    "name": "神周瑜",
+    "camp": "god",
+    "faction": "神",
+    "pack": "神",
+    "packShort": "神",
+    "isGod": true,
+    "maxHpMagatama": 4,
+    "title": "赤壁的火神 · 神",
+    "icon": "🔥",
+    "image": "assets/generals/zhouyu_128.webp",
+    "cost": 275,
+    "hp": 660,
+    "atk": 94,
+    "speed": "稳健 (1.2)",
+    "range": "远程 (285)",
+    "feature": "【琴音】弃牌阶段结束时，若你于此阶段内弃置过至少两张手牌，你可以令所有角色各回复或失去1点体力。 【业炎】限定技，出牌阶段，你可以对至多三名角色分配至多3点火焰伤害（对单人分配超过1点须弃置四张不同花色手牌并失去3点体力）。",
+    "counter": "神势力 · 神 · 4血",
+    "story": "里程碑第 30 位神将：周瑜“曲有误，周郎顾”精通音律，赤壁一把大火成为千古传奇。",
+    "skills": [
+      {
+        "name": "琴音",
+        "desc": "弃牌阶段结束时，若你于此阶段内弃置过至少两张手牌，你可以令所有角色各回复或失去1点体力。"
+      },
+      {
+        "name": "业炎",
+        "desc": "限定技，出牌阶段，你可以对至多三名角色分配至多3点火焰伤害（对单人分配超过1点须弃置四张不同花色手牌并失去3点体力）。"
+      }
+    ],
+    "quotes": [
+      "聆听吧，这献给你的镇魂曲！",
+      "让这熊熊业火，焚尽一切吧！"
+    ]
+  },
+  {
+    "id": "shen_zhugeliang",
+    "sgsId": "sgs_god_40",
+    "name": "神诸葛亮",
+    "camp": "god",
+    "faction": "神",
+    "pack": "神",
+    "packShort": "神",
+    "isGod": true,
+    "maxHpMagatama": 3,
+    "title": "赤壁的妖术师 · 神",
+    "icon": "🌟",
+    "image": "assets/generals/zhugeliang_128.png",
+    "cost": 275,
+    "hp": 600,
+    "atk": 90,
+    "speed": "稳健 (1.2)",
+    "range": "远程 (295)",
+    "feature": "【七星】游戏开始时，你额外发七张牌扣置在武将牌上作“星”；摸牌阶段结束时，你可以用任意张手牌交换等量的“星”。 【狂风】结束阶段，你可以移去一枚“星”并选择一名角色：直到你下回合开始，其受到火焰伤害时伤害+1。 【大雾】结束阶段，你可以移去任意枚“星”并选择等量角色：直到你下回合开始，其受到非雷电伤害时防止之。",
+    "counter": "神势力 · 神 · 3血",
+    "story": "里程碑第 40 位神将：呼应《三国演义》中诸葛亮借东风、草船借箭呼风唤雾的神机妙算。",
+    "skills": [
+      {
+        "name": "七星",
+        "desc": "游戏开始时，你额外发七张牌扣置在武将牌上作“星”；摸牌阶段结束时，你可以用任意张手牌交换等量的“星”。"
+      },
+      {
+        "name": "狂风",
+        "desc": "结束阶段，你可以移去一枚“星”并选择一名角色：直到你下回合开始，其受到火焰伤害时伤害+1。"
+      },
+      {
+        "name": "大雾",
+        "desc": "结束阶段，你可以移去任意枚“星”并选择等量角色：直到你下回合开始，其受到非雷电伤害时防止之。"
+      }
+    ],
+    "quotes": [
+      "今夜星光灿烂，必是天意！",
+      "起风了！"
+    ]
+  },
+  {
+    "id": "shen_lvbu",
+    "sgsId": "sgs_god_50",
+    "name": "神吕布",
+    "camp": "god",
+    "faction": "神",
+    "pack": "神",
+    "packShort": "神",
+    "isGod": true,
+    "maxHpMagatama": 5,
+    "title": "修罗之道 · 神",
+    "icon": "👹",
+    "image": "assets/generals/lvbu_128.png",
+    "cost": 290,
+    "hp": 880,
+    "atk": 108,
+    "speed": "疾速 (1.8)",
+    "range": "近战 (64)",
+    "feature": "【狂暴】锁定技，游戏开始时你获得2枚“暴怒”标记；当你每造成或受到1点伤害后，你获得1枚“暴怒”标记。 【无谋】锁定技，当你使用一张非延时锦囊牌时，你须弃置1枚“暴怒”标记或失去1点体力。 【无前】出牌阶段，你可以弃置2枚“暴怒”标记，令你获得无双且一名角色防具无效直到回合结束。 【神愤】出牌阶段限一次，你可以弃置6枚“暴怒”标记，令所有其他角色各受1点伤害、弃置所有装备并弃置四张手牌，然后你翻面。",
+    "counter": "神势力 · 神 · 5血",
+    "story": "里程碑第 50 位终极神将：恭喜集齐全部 50 位三国名将，见证一段完整的坚持之旅。",
+    "skills": [
+      {
+        "name": "狂暴",
+        "desc": "锁定技，游戏开始时你获得2枚“暴怒”标记；当你每造成或受到1点伤害后，你获得1枚“暴怒”标记。"
+      },
+      {
+        "name": "无谋",
+        "desc": "锁定技，当你使用一张非延时锦囊牌时，你须弃置1枚“暴怒”标记或失去1点体力。"
+      },
+      {
+        "name": "无前",
+        "desc": "出牌阶段，你可以弃置2枚“暴怒”标记，令你获得无双且一名角色防具无效直到回合结束。"
+      },
+      {
+        "name": "神愤",
+        "desc": "出牌阶段限一次，你可以弃置6枚“暴怒”标记，令所有其他角色各受1点伤害、弃置所有装备并弃置四张手牌，然后你翻面。"
+      }
+    ],
+    "quotes": [
+      "这才是真正的无双！",
+      "凡人们，颤抖吧！"
+    ]
   },
   {
     id: "infantry",

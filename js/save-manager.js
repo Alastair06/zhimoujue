@@ -90,21 +90,22 @@ export class SaveManager {
       qun: { ...(raw?.factionChapterStars?.qun || {}) }
     };
 
-    let recruited = (raw?.recruitedHeroes && Array.isArray(raw.recruitedHeroes) && raw.recruitedHeroes.length > 0)
+    const hasExplicitRecruited = Boolean(raw && Array.isArray(raw.recruitedHeroes));
+    let recruited = hasExplicitRecruited
       ? [...new Set(raw.recruitedHeroes.filter(id => typeof id === 'string'))]
       : ["liubei", "guanyu", "zhangfei"];
-    if (!recruited.includes("liubei")) recruited.unshift("liubei");
-    if (!recruited.includes("guanyu")) recruited.push("guanyu");
-    if (!recruited.includes("zhangfei")) recruited.push("zhangfei");
 
     let jailed = (raw?.jailedHeroes && Array.isArray(raw.jailedHeroes))
       ? [...new Set(raw.jailedHeroes.filter(id => typeof id === 'string' && !recruited.includes(id)))]
       : [];
 
-    let selected = (raw?.selectedHeroes && Array.isArray(raw.selectedHeroes) && raw.selectedHeroes.length > 0)
+    const hasExplicitSelected = Boolean(raw && Array.isArray(raw.selectedHeroes));
+    let selected = hasExplicitSelected
       ? raw.selectedHeroes.filter(h => recruited.includes(h)).slice(0, 3)
-      : ["liubei", "guanyu", "zhangfei"];
-    if (selected.length === 0) selected = recruited.slice(0, 3);
+      : recruited.slice(0, 3);
+    if (!hasExplicitSelected && selected.length === 0 && recruited.length > 0) {
+      selected = recruited.slice(0, 3);
+    }
 
     const normalized = {
       schemaVersion: 2,

@@ -9,3 +9,6 @@
 /verify-*.mjs
 /capture-*.mjs
 /debug-*.mjs
+
+# Private SGS portraits (never commit to public repo)
+/assets/sgs-portraits/

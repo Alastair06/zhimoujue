@@ -52,7 +52,14 @@ export const HERO_CLASS_MAP = {
   // 群雄
   lvbu: "cavalry", diaochan: "strategist", dongzhuo: "sovereign", yuanshao: "sovereign",
   yanliang: "infantry", wenchou: "cavalry", jiling: "infantry", zhangren: "archer",
-  menghuo: "infantry", zhangjiao: "strategist"
+  menghuo: "infantry", zhangjiao: "strategist",
+  // 三国杀新增名将与神将
+  zhenji: "strategist", huangyueying: "strategist", daqiao: "strategist",
+  sunshangxiang: "archer", huatuo: "strategist", xiaoqiao: "strategist",
+  xunyu: "strategist", wolong_zhugeliang: "strategist", xuhuang: "infantry",
+  zhurong: "archer", sunjian: "infantry", jiaxu: "strategist",
+  shen_guanyu: "infantry", shen_lvmeng: "strategist", shen_zhouyu: "strategist",
+  shen_zhugeliang: "strategist", shen_lvbu: "cavalry"
 };
 
 export function getHeroBranch(heroId) {

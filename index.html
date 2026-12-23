@@ -118,6 +118,10 @@
               <img src="assets/ui/icon_box_crown.webp" class="btn-sub-ui-icon" alt="图鉴" />
               <span>名将图鉴</span>
             </button>
+            <button class="btn-sub-action" id="btn-menu-sgs-sync" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
+              <span style="font-size:1.2rem;">🔄</span>
+              <span id="menu-sgs-sync-text">打卡同步</span>
+            </button>
             <button class="btn-sub-action" id="btn-menu-pwa-install" style="background:#eff6ff; border-color:#93c5fd; color:#1e40af;">
               <span style="font-size:1.2rem;">📱</span>
               <span>独立 App 体验</span>
@@ -265,7 +269,10 @@
               <span style="font-weight:900; color:#1e293b; font-size:0.95rem;">
                 ⚔️ 出战名将
               </span>
-              <span class="squad-counter-pill" id="squad-counter-pill">3 / 3</span>
+              <span style="display:flex; align-items:center; gap:8px;">
+                <button type="button" id="btn-prebattle-sgs-sync" style="padding:4px 10px; font-size:0.8125rem; font-weight:800; border-radius:8px; border:1px solid #d97706; background:#fef3c7; color:#92400e; cursor:pointer;">🔄 同步名将</button>
+                <span class="squad-counter-pill" id="squad-counter-pill">3 / 3</span>
+              </span>
             </div>
             
             <!-- 3 大主将卡槽 (Slot 1, 2, 3) -->
@@ -282,6 +289,7 @@
                 <button class="roster-camp-btn" data-camp="wu">🔵 吴</button>
                 <button class="roster-camp-btn" data-camp="wei">🔴 魏</button>
                 <button class="roster-camp-btn" data-camp="qun">🟡 群</button>
+                <button class="roster-camp-btn" data-camp="god">✨ 神</button>
               </div>
             </div>
             <div class="squad-roster-list" id="pre-squad-roster">
@@ -1226,8 +1234,11 @@
       <header class="view-header-bar">
         <button class="btn-back-nav" id="btn-gallery-back">⬅️ 返回主菜单</button>
         <h2 class="view-header-title">📜 三国名将录</h2>
-        <div class="header-gold-pill">
-          <span id="gal-total-count-pill">📚 已收录名将: 3 / 40</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" id="btn-gallery-sgs-sync" style="padding:6px 12px; font-size:0.875rem; font-weight:800; border-radius:10px; border:1px solid #d97706; background:#fef3c7; color:#92400e; cursor:pointer;">🔄 同步打卡</button>
+          <div class="header-gold-pill">
+            <span id="gal-total-count-pill">📚 已收录名将: 3 / 50</span>
+          </div>
         </div>
       </header>
 
@@ -1241,6 +1252,7 @@
             <button class="gal-camp-btn" data-gal-camp="wu" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #7dd3fc; background:#f0f9ff; color:#0284c7; cursor:pointer;">🔵 吴</button>
             <button class="gal-camp-btn" data-gal-camp="wei" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #d8b4fe; background:#faf5ff; color:#7e22ce; cursor:pointer;">🔴 魏</button>
             <button class="gal-camp-btn" data-gal-camp="qun" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #fed7aa; background:#fff7ed; color:#ea580c; cursor:pointer;">🟡 群</button>
+            <button class="gal-camp-btn" data-gal-camp="god" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #fcd34d; background:#fefce8; color:#b45309; cursor:pointer;">✨ 神</button>
             <button class="gal-camp-btn" data-gal-camp="other" style="flex:1; min-width:54px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #cbd5e1; background:#f1f5f9; color:#475569; cursor:pointer;">🛡️ 兵械</button>
           </div>
           <div class="gallery-sidebar" id="gallery-sidebar-list" style="flex:1;">
@@ -1551,6 +1563,52 @@
       <button class="btn-main-action" id="btn-close-pwa-guide" style="width:100%; max-width:240px; margin:0 auto; padding:10px 24px; border-radius:12px;">
         知晓 · 返回军营 ⚔️
       </button>
+    </div>
+  </div>
+
+  <!-- ================= 12. 家庭每日打卡只读同步弹窗 (SGS Sync Modal) ================= -->
+  <div id="modal-sgs-sync" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sgs-sync-modal-title">
+    <div style="width:92%; max-width:520px; background:#fefce8; border:3px solid #92400e; border-radius:18px; padding:20px 22px; box-shadow:0 20px 50px rgba(15,23,42,0.35); color:#1e293b; position:relative;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 id="sgs-sync-modal-title" style="margin:0; font-size:1.35rem; font-weight:900; color:#78350f;">家庭打卡名将同步</h2>
+        <button type="button" id="btn-sgs-sync-close" aria-label="关闭同步窗口" style="width:34px; height:34px; border-radius:50%; border:2px solid #cbd5e1; background:#f8fafc; color:#334155; font-size:1rem; font-weight:900; cursor:pointer;">✕</button>
+      </div>
+
+      <p style="margin:0 0 12px 0; font-size:0.875rem; line-height:1.55; color:#475569;">
+        只读拉取《家庭每日打卡》的 50 将解锁进度及私有立绘。令牌仅保存在本机浏览器，不写入游戏代码库。
+      </p>
+
+      <div id="sgs-sync-status" style="padding:10px 12px; border-radius:10px; border:1px solid #fde68a; background:#fffbeb; color:#92400e; font-size:0.875rem; font-weight:700; margin-bottom:12px;">
+        当前状态：访客体验（试用刘备、关羽、张飞）
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.6fr 0.8fr; gap:10px; margin-bottom:10px;">
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#334155;">
+          私有仓库
+          <input id="sgs-sync-repo" type="text" value="Alastair06/family-checkin-data" style="padding:8px 10px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:0.875rem; color:#0f172a; background:#ffffff;" />
+        </label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#334155;">
+          分支
+          <input id="sgs-sync-branch" type="text" value="main" style="padding:8px 10px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:0.875rem; color:#0f172a; background:#ffffff;" />
+        </label>
+      </div>
+
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#334155; margin-bottom:14px;">
+        GitHub 只读 Token (Fine-grained Contents: Read-only)
+        <input id="sgs-sync-token" type="password" placeholder="粘贴 gh_... 或 github_pat_..." autocomplete="off" style="padding:8px 10px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:0.875rem; color:#0f172a; background:#ffffff;" />
+      </label>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
+        <button type="button" id="btn-sgs-sync-now" style="flex:1; min-width:140px; padding:10px 14px; border-radius:12px; border:2px solid #92400e; background:linear-gradient(135deg, #d97706, #b45309); color:#fefce8; font-size:0.9375rem; font-weight:900; cursor:pointer;">
+          立即只读同步
+        </button>
+        <button type="button" id="btn-sgs-sync-guest" style="padding:10px 14px; border-radius:12px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:0.875rem; font-weight:800; cursor:pointer;">
+          切换访客体验
+        </button>
+        <button type="button" id="btn-sgs-sync-clear-cache" style="padding:10px 14px; border-radius:12px; border:1.5px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:0.875rem; font-weight:800; cursor:pointer;">
+          清理立绘缓存
+        </button>
+      </div>
     </div>
   </div>
 

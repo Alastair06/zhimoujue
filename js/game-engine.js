@@ -9,6 +9,7 @@ import { sound } from './audio.js?v=20260904_1';
 import { CharacterRenderer } from './character-renderer.js';
 import { HERO_CAMP_MAP } from './synergy.js?v=20261001_1';
 import { HERO_ULTIMATES, DEFAULT_HERO_ULTIMATE } from './hero-ultimates.js?v=20261003_1';
+import { SGS_GENERALS_50, SGS_BY_HERO_ID } from './sgs-generals-data.js';
 import {
   RANGED_UNIT_MODES,
   hasEquipSkill,
@@ -153,6 +154,16 @@ export const HERO_SPRITE_MAPPING = {
   menghuo: { sprite: 'menghuo', slash: 'blade', slashColor: '#15803d' },
   zhangjiao: { sprite: 'zhangjiao', slash: 'fan', slashColor: '#eab308' }
 };
+
+// 合并三国杀 50 将专属像素精灵映射（保持旧关卡敌将映射完整可用）
+SGS_GENERALS_50.forEach(g => {
+  HERO_SPRITE_MAPPING[g.heroId] = {
+    sprite: g.spriteKey,
+    slash: g.slash,
+    slashColor: g.slashColor,
+    isGod: g.isGod
+  };
+});
 
 // 角色单位类
 export class Unit {
@@ -1329,7 +1340,7 @@ export class Unit {
         if (mapCfg) {
           const drawn = CharacterRenderer.drawPixelGeneral(
             ctx, this.x, this.y, mapCfg.sprite, this.walkCycle, this.attackAnimTimer, this.hurtTimer, this.team,
-            { slash: mapCfg.slash, slashColor: mapCfg.slashColor }
+            { slash: mapCfg.slash, slashColor: mapCfg.slashColor, isGod: Boolean(mapCfg.isGod || SGS_BY_HERO_ID[heroKey]?.isGod) }
           );
           if (!drawn) {
             CharacterRenderer.drawEnemyGeneral(ctx, this.x, this.y, this.walkCycle, this.attackAnimTimer, this.hurtTimer, heroKey, this.team);
@@ -2269,6 +2280,7 @@ export class BattleWorld {
       yuanshao: "本初袁绍", yanliang: "名将颜良", wenchou: "名将文丑", jiling: "上将纪灵",
       zhangren: "忠节张任", menghuo: "蛮王孟获", zhangjiao: "天师张角"
     };
+    if (SGS_BY_HERO_ID[type]) return SGS_BY_HERO_ID[type].name;
     return HERO_NAMES[type] || "当世名将";
   }
 
@@ -2321,6 +2333,22 @@ export class BattleWorld {
     menghuo: { icon: "🐘", size: 48, hp: 760, atk: 54, speed: 0.9, range: 48, atkCooldown: 38, bossName: "蛮王孟获" },
     zhangjiao: { icon: "⚡", size: 40, hp: 400, atk: 70, speed: 1.0, range: 270, atkCooldown: 48, bossName: "天师张角" }
   };
+
+  static {
+    SGS_GENERALS_50.forEach(g => {
+      BattleWorld.ALL_HERO_STATS[g.heroId] = {
+        icon: g.icon,
+        size: g.size,
+        hp: g.hp,
+        atk: g.atk,
+        speed: g.speed,
+        range: g.range,
+        atkCooldown: g.atkCooldown,
+        bossName: g.name,
+        isGod: g.isGod
+      };
+    });
+  }
 
   spawnUnit(type, team) {
     // 严格限制：同一个武将全场只能同时出现一个（阵亡前不可重复召唤）
@@ -3317,7 +3345,7 @@ export class BattleWorld {
       if (mapCfg) {
         const drawn = CharacterRenderer.drawPixelGeneral(
           ctx, 0, 0, mapCfg.sprite, 0, 10, 0, 'blue',
-          { slash: mapCfg.slash, slashColor: mapCfg.slashColor }
+          { slash: mapCfg.slash, slashColor: mapCfg.slashColor, isGod: Boolean(mapCfg.isGod || SGS_BY_HERO_ID[cleanHeroKey]?.isGod) }
         );
         if (!drawn) {
           CharacterRenderer.drawEnemyGeneral(ctx, 0, 0, 0, 10, 0, cleanHeroKey, 'blue');

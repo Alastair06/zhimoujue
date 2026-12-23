@@ -42,12 +42,22 @@ export const CAMP_META = {
     borderColor: "#f97316",
     icon: "🟡",
     banner: "争霸"
+  },
+  god: {
+    id: "god",
+    name: "神",
+    fullName: "神将 · 绝世再临",
+    color: "#b45309",
+    bgColor: "rgba(217, 119, 6, 0.15)",
+    borderColor: "#f59e0b",
+    icon: "✨",
+    banner: "神威"
   }
 };
 
-// 2. 40 大名将阵营归属表
+// 2. 三国杀 50 将及旧关卡敌将阵营归属表
 export const HERO_CAMP_MAP = {
-  // 🟢 蜀汉 (10)
+  // 🟢 蜀汉 (14，含林包孟获与祝融、卧龙诸葛亮)
   liubei: "shu",
   guanyu: "shu",
   zhangfei: "shu",
@@ -58,8 +68,12 @@ export const HERO_CAMP_MAP = {
   machao: "shu",
   weiyan: "shu",
   jiangwei: "shu",
+  huangyueying: "shu",
+  wolong_zhugeliang: "shu",
+  menghuo: "shu",
+  zhurong: "shu",
 
-  // 🔵 东吴 (10)
+  // 🔵 东吴 (13，含旧敌将鲁肃)
   sunquan: "wu",
   sunce: "wu",
   zhouyu: "wu",
@@ -70,8 +84,12 @@ export const HERO_CAMP_MAP = {
   taishici: "wu",
   zhoutai: "wu",
   huanggai: "wu",
+  daqiao: "wu",
+  xiaoqiao: "wu",
+  sunshangxiang: "wu",
+  sunjian: "wu",
 
-  // 🔴 曹魏 (10)
+  // 🔴 曹魏 (12，含旧敌将庞德)
   caocao: "wei",
   simayi: "wei",
   guojia: "wei",
@@ -82,8 +100,11 @@ export const HERO_CAMP_MAP = {
   dianwei: "wei",
   xuchu: "wei",
   pangde: "wei",
+  zhenji: "wei",
+  xunyu: "wei",
+  xuhuang: "wei",
 
-  // 🟡 群雄 / 割据 (10)
+  // 🟡 群雄 / 旧关卡敌将
   lvbu: "qun",
   diaochan: "qun",
   dongzhuo: "qun",
@@ -92,8 +113,16 @@ export const HERO_CAMP_MAP = {
   wenchou: "qun",
   jiling: "qun",
   zhangren: "qun",
-  menghuo: "qun",
-  zhangjiao: "qun"
+  zhangjiao: "qun",
+  huatuo: "qun",
+  jiaxu: "qun",
+
+  // ✨ 神将 (5)
+  shen_guanyu: "god",
+  shen_lvmeng: "god",
+  shen_zhouyu: "god",
+  shen_zhugeliang: "god",
+  shen_lvbu: "god"
 };
 
 // 3. 史诗三人终极羁绊 (Major 3-Hero Bonds)

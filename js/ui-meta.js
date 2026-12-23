@@ -1,54 +1,32 @@
-// 《吞食三国传》40 大名将元数据、武庙官阶与势力星级宝箱配置
+// 《吞食三国传》三国杀 50 大名将元数据、武庙官阶与势力星级宝箱配置
+import { SGS_GENERALS_50 } from './sgs-generals-data.js';
 
-export const HERO_META = {
-  // ================= 🟢 蜀汉 (10) =================
-  liubei: { id: "liubei", name: "主公刘备", camp: "shu", avatar: "assets/generals/liubei_128.png", btnId: "btn-spawn-liubei", overlayId: "deployed-liubei", cost: 180, job: "蜀汉先主", shout: "仁义定天下！全军随我冲锋！", color: "#16a34a" },
-  guanyu: { id: "guanyu", name: "武圣关羽", camp: "shu", avatar: "assets/generals/guanyu_128.png", btnId: "btn-spawn-guanyu", overlayId: "deployed-guanyu", cost: 210, job: "五虎上将", shout: "青龙偃月，看关某取敌将首级！", color: "#16a34a" },
-  zhangfei: { id: "zhangfei", name: "万人敌张飞", camp: "shu", avatar: "assets/generals/zhangfei_128.png", btnId: "btn-spawn-zhangfei", overlayId: "deployed-zhangfei", cost: 195, job: "燕人狂勇", shout: "燕人张翼德在此！谁敢与我决一死战！", color: "#b45309" },
-  zhaoyun: { id: "zhaoyun", name: "常胜赵云", camp: "shu", avatar: "assets/generals/zhaoyun_128.png", btnId: "btn-spawn-zhaoyun", overlayId: "deployed-zhaoyun", cost: 200, job: "常山赵子龙", shout: "龙枪如龙，七进七出！子龙来也！", color: "#0284c7" },
-  zhugeliang: { id: "zhugeliang", name: "卧龙诸葛亮", camp: "shu", avatar: "assets/generals/zhugeliang_128.png", btnId: "btn-spawn-zhugeliang", overlayId: "deployed-zhugeliang", cost: 220, job: "当世谋圣", shout: "草庐三分运筹帷幄，借天地造化破敌！", color: "#2563eb" },
-  pangtong: { id: "pangtong", name: "凤雏庞统", camp: "shu", avatar: "assets/generals/pangtong_128.webp", btnId: "btn-spawn-pangtong", overlayId: "deployed-pangtong", cost: 190, job: "经达纬策", shout: "妙策环生，铁锁连环！破敌就在此时！", color: "#7c3aed" },
-  huangzhong: { id: "huangzhong", name: "老将黄忠", camp: "shu", avatar: "assets/generals/huangzhong_128.webp", btnId: "btn-spawn-huangzhong", overlayId: "deployed-huangzhong", cost: 185, job: "宝雕穿杨", shout: "老将虽老，宝雕神弓不老！看箭！", color: "#b45309" },
-  machao: { id: "machao", name: "锦马超", camp: "shu", avatar: "assets/generals/machao_128.webp", btnId: "btn-spawn-machao", overlayId: "deployed-machao", cost: 215, job: "神威天将", shout: "西凉锦马超在此！踏破敌阵！", color: "#ea580c" },
-  weiyan: { id: "weiyan", name: "狂骨魏延", camp: "shu", avatar: "assets/generals/weiyan_128.webp", btnId: "btn-spawn-weiyan", overlayId: "deployed-weiyan", cost: 190, job: "嗜血狂将", shout: "义阳魏文长在此！狂骨嗜血破敌！", color: "#059669" },
-  jiangwei: { id: "jiangwei", name: "幼麟姜维", camp: "shu", avatar: "assets/generals/jiangwei_128.webp", btnId: "btn-spawn-jiangwei", overlayId: "deployed-jiangwei", cost: 205, job: "天水幼麟", shout: "天水姜伯约在此！文武双全破阵！", color: "#0284c7" },
-
-  // ================= 🔵 东吴 (10) =================
-  sunquan: { id: "sunquan", name: "东吴大帝孙权", camp: "wu", avatar: "assets/generals/sunquan_128.webp", btnId: "btn-spawn-sunquan", overlayId: "deployed-sunquan", cost: 200, job: "坐断东南", shout: "生子当如孙仲谋！江东将士随孤破敌！", color: "#0284c7" },
-  sunce: { id: "sunce", name: "小霸王孙策", camp: "wu", avatar: "assets/generals/sunce_128.webp", btnId: "btn-spawn-sunce", overlayId: "deployed-sunce", cost: 220, job: "勇冠三军", shout: "江东小霸王在此！霸王枪出，所向披靡！", color: "#0284c7" },
-  zhouyu: { id: "zhouyu", name: "美周郎周瑜", camp: "wu", avatar: "assets/generals/zhouyu_128.webp", btnId: "btn-spawn-zhouyu", overlayId: "deployed-zhouyu", cost: 230, job: "赤壁都督", shout: "谈笑间樯橹灰飞烟灭！东风既起，烈火燎原！", color: "#ef4444" },
-  lusu: { id: "lusu", name: "谋主鲁肃", camp: "wu", avatar: "assets/generals/lusu_128.webp", btnId: "btn-spawn-lusu", overlayId: "deployed-lusu", cost: 180, job: "榻上经纬", shout: "合纵连横，保境安民！将士们坚守阵线！", color: "#0284c7" },
-  lvmeng: { id: "lvmeng", name: "虎威吕蒙", camp: "wu", avatar: "assets/generals/lvmeng_128.webp", btnId: "btn-spawn-lvmeng", overlayId: "deployed-lvmeng", cost: 195, job: "白衣渡江", shout: "士别三日当刮目相待！渡江突刺，斩！", color: "#0891b2" },
-  luxun: { id: "luxun", name: "儒将陆逊", camp: "wu", avatar: "assets/generals/luxun_128.webp", btnId: "btn-spawn-luxun", overlayId: "deployed-luxun", cost: 210, job: "白面都督", shout: "后发制人，火烧连营！看我妙策定江山！", color: "#f97316" },
-  ganning: { id: "ganning", name: "锦帆甘宁", camp: "wu", avatar: "assets/generals/ganning_128.webp", btnId: "btn-spawn-ganning", overlayId: "deployed-ganning", cost: 205, job: "百骑游侠", shout: "锦帆甘兴霸在此！百骑劫营，取敌首级！", color: "#06b6d4" },
-  taishici: { id: "taishici", name: "太史慈", camp: "wu", avatar: "assets/generals/taishici_128.webp", btnId: "btn-spawn-taishici", overlayId: "deployed-taishici", cost: 175, job: "东莱名将", shout: "大丈夫生于乱世，当带三尺之剑立不世之功！", color: "#0891b2" },
-  zhoutai: { id: "zhoutai", name: "浴血周泰", camp: "wu", avatar: "assets/generals/zhoutai_128.webp", btnId: "btn-spawn-zhoutai", overlayId: "deployed-zhoutai", cost: 190, job: "舍生不屈", shout: "身被数十创犹死战！休想伤我军中半步！", color: "#b45309" },
-  huanggai: { id: "huanggai", name: "赤壁黄盖", camp: "wu", avatar: "assets/generals/huanggai_128.webp", btnId: "btn-spawn-huanggai", overlayId: "deployed-huanggai", cost: 170, job: "苦肉先登", shout: "火船敢死，先登破寨！烈火听我号令！", color: "#ea580c" },
-
-  // ================= 🔴 曹魏 (10) =================
-  caocao: { id: "caocao", name: "魏武帝曹操", camp: "wei", avatar: "assets/generals/caocao_128.webp", btnId: "btn-spawn-caocao", overlayId: "deployed-caocao", cost: 250, job: "乱世雄主", shout: "宁教我负天下人！倚天既出，谁与争锋！", color: "#7e22ce" },
-  simayi: { id: "simayi", name: "冢虎司马懿", camp: "wei", avatar: "assets/generals/simayi_128.webp", btnId: "btn-spawn-simayi", overlayId: "deployed-simayi", cost: 240, job: "鹰视狼顾", shout: "得时无怠，天道幽微！雷霆听我号令！", color: "#475569" },
-  guojia: { id: "guojia", name: "鬼才郭嘉", camp: "wei", avatar: "assets/generals/guojia_128.webp", btnId: "btn-spawn-guojia", overlayId: "deployed-guojia", cost: 205, job: "天妒奇佐", shout: "十胜十败，破敌如探囊取物！算无遗策！", color: "#9333ea" },
-  xiahoudun: { id: "xiahoudun", name: "独眼夏侯惇", camp: "wei", avatar: "assets/generals/xiahoudun_128.webp", btnId: "btn-spawn-xiahoudun", overlayId: "deployed-xiahoudun", cost: 200, job: "刚烈开国", shout: "拔矢啖睛，勇不可当！夏侯元让在此！", color: "#7e22ce" },
-  xiahouyuan: { id: "xiahouyuan", name: "神速夏侯渊", camp: "wei", avatar: "assets/generals/xiahouyuan_128.webp", btnId: "btn-spawn-xiahouyuan", overlayId: "deployed-xiahouyuan", cost: 195, job: "虎步关右", shout: "三日五百，六日一千！千里奔袭看箭！", color: "#a855f7" },
-  zhangliao: { id: "zhangliao", name: "名将张辽", camp: "wei", avatar: "assets/generals/zhangliao_128.webp", btnId: "btn-spawn-zhangliao", overlayId: "deployed-zhangliao", cost: 215, job: "古之召虎", shout: "威震逍遥津！张文远在此，破阵突击！", color: "#6b21a8" },
-  caoren: { id: "caoren", name: "征南曹仁", camp: "wei", avatar: "assets/generals/caoren_128.webp", btnId: "btn-spawn-caoren", overlayId: "deployed-caoren", cost: 190, job: "金锁铁壁", shout: "八门金锁固若金汤！休想踏过防线！", color: "#581c87" },
-  dianwei: { id: "dianwei", name: "古之恶来典韦", camp: "wei", avatar: "assets/generals/dianwei_128.webp", btnId: "btn-spawn-dianwei", overlayId: "deployed-dianwei", cost: 210, job: "舍命死卫", shout: "古之恶来典韦在此！双铁戟出，谁敢上前！", color: "#831843" },
-  xuchu: { id: "xuchu", name: "虎痴许褚", camp: "wei", avatar: "assets/generals/xuchu_128.webp", btnId: "btn-spawn-xuchu", overlayId: "deployed-xuchu", cost: 205, job: "虎侯破山", shout: "虎痴许褚在此！裸衣死战，巨锤撼地！", color: "#701a75" },
-  pangde: { id: "pangde", name: "白马庞德", camp: "wei", avatar: "assets/generals/pangde_128.webp", btnId: "btn-spawn-pangde", overlayId: "deployed-pangde", cost: 195, job: "抬棺决死", shout: "抬棺决死，白马陷阵！决不后退半步！", color: "#6b21a8" },
-
-  // ================= 🟡 群雄 (10) =================
-  lvbu: { id: "lvbu", name: "战神吕布", camp: "qun", avatar: "assets/generals/lvbu_128.png", btnId: "btn-spawn-lvbu", overlayId: "deployed-lvbu", cost: 260, job: "天下无双", shout: "无双战神吕布出阵！方天画戟，谁敢撄锋！", color: "#dc2626" },
-  diaochan: { id: "diaochan", name: "绝世貂蝉", camp: "qun", avatar: "assets/generals/diaochan_128.webp", btnId: "btn-spawn-diaochan", overlayId: "deployed-diaochan", cost: 165, job: "连环倾城", shout: "妾身薄命，愿借倾城月色化干戈！", color: "#ec4899" },
-  dongzhuo: { id: "dongzhuo", name: "西凉董卓", camp: "qun", avatar: "assets/generals/dongzhuo_128.webp", btnId: "btn-spawn-dongzhuo", overlayId: "deployed-dongzhuo", cost: 220, job: "西凉魔王", shout: "顺我者昌，逆我者亡！西凉铁甲碾碎敌军！", color: "#991b1b" },
-  yuanshao: { id: "yuanshao", name: "本初袁绍", camp: "qun", avatar: "assets/generals/yuanshao_128.webp", btnId: "btn-spawn-yuanshao", overlayId: "deployed-yuanshao", cost: 190, job: "河北盟主", shout: "四世三公号令天下！全军弓弩齐射！", color: "#c2410c" },
-  yanliang: { id: "yanliang", name: "名将颜良", camp: "qun", avatar: "assets/generals/yanliang_128.webp", btnId: "btn-spawn-yanliang", overlayId: "deployed-yanliang", cost: 190, job: "河北先锋", shout: "河北名将颜良在此！重刀破甲斩将！", color: "#ea580c" },
-  wenchou: { id: "wenchou", name: "名将文丑", camp: "qun", avatar: "assets/generals/wenchou_128.webp", btnId: "btn-spawn-wenchou", overlayId: "deployed-wenchou", cost: 190, job: "铁骑狂突", shout: "河北文丑在此！万军阵中取敌首级！", color: "#d97706" },
-  jiling: { id: "jiling", name: "上将纪灵", camp: "qun", avatar: "assets/generals/jiling_128.webp", btnId: "btn-spawn-jiling", overlayId: "deployed-jiling", cost: 175, job: "淮南第一", shout: "谁敢挡我五十斤三尖两刃刀！全军冲阵！", color: "#b45309" },
-  zhangren: { id: "zhangren", name: "忠节张任", camp: "qun", avatar: "assets/generals/zhangren_128.webp", btnId: "btn-spawn-zhangren", overlayId: "deployed-zhangren", cost: 185, job: "西川枪王", shout: "忠臣不事二主！伏弩齐发，绝不归降！", color: "#d97706" },
-  menghuo: { id: "menghuo", name: "蛮王孟获", camp: "qun", avatar: "assets/generals/menghuo_128.webp", btnId: "btn-spawn-menghuo", overlayId: "deployed-menghuo", cost: 210, job: "南中霸主", shout: "南蛮战象冲锋！让你们尝尝蛮王神力！", color: "#15803d" },
-  zhangjiao: { id: "zhangjiao", name: "天师张角", camp: "qun", avatar: "assets/generals/zhangjiao_128.webp", btnId: "btn-spawn-zhangjiao", overlayId: "deployed-zhangjiao", cost: 190, job: "大贤良师", shout: "苍天已死，黄天当立！岁在甲子，天下大吉！", color: "#eab308" }
-};
+export const HERO_META = Object.fromEntries(
+  SGS_GENERALS_50.map(g => [
+    g.heroId,
+    {
+      id: g.heroId,
+      sgsId: g.sgsId,
+      name: g.name,
+      title: g.title,
+      camp: g.camp,
+      faction: g.faction,
+      pack: g.pack,
+      packShort: g.packShort,
+      isGod: g.isGod,
+      maxHpMagatama: g.maxHpMagatama,
+      avatar: g.pixelAvatar,
+      spriteKey: g.spriteKey,
+      btnId: `btn-spawn-${g.heroId}`,
+      overlayId: `deployed-${g.heroId}`,
+      cost: g.cost,
+      job: g.title,
+      shout: (g.quotes && g.quotes[0]) || `${g.name}在此！`,
+      color: g.color,
+      skills: g.skills
+    }
+  ])
+);
 
 // ================= 🏛️ 武庙官阶荣誉谱 (8 阶官爵天梯与全军战力加成) =================
 export const MILITARY_RANKS = [

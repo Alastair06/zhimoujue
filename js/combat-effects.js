@@ -16,7 +16,21 @@ export const RANGED_UNIT_MODES = {
   pangtong:   { kind: 'magic', color: '#fb923c' },
   luxun:      { kind: 'magic', color: '#ea580c' },
   lusu:       { kind: 'magic', color: '#22c55e' },
-  diaochan:   { kind: 'magic', color: '#ec4899' }
+  diaochan:   { kind: 'magic', color: '#ec4899' },
+  // 三国杀新增远程名将与神将
+  zhenji:            { kind: 'magic', color: '#93c5fd' },
+  huangyueying:      { kind: 'magic', color: '#34d399' },
+  daqiao:            { kind: 'magic', color: '#fb7185' },
+  sunshangxiang:     { kind: 'arrow', color: '#f59e0b' },
+  huatuo:            { kind: 'magic', color: '#14b8a6' },
+  xiaoqiao:          { kind: 'magic', color: '#38bdf8' },
+  xunyu:             { kind: 'magic', color: '#60a5fa' },
+  wolong_zhugeliang: { kind: 'magic', color: '#f97316' },
+  zhurong:           { kind: 'arrow', color: '#f97316' },
+  jiaxu:             { kind: 'magic', color: '#a855f7' },
+  shen_lvmeng:       { kind: 'magic', color: '#fde047' },
+  shen_zhouyu:       { kind: 'magic', color: '#fb923c' },
+  shen_zhugeliang:   { kind: 'magic', color: '#facc15' }
 };
 
 export function hasEquipSkill(unit, ...ids) {

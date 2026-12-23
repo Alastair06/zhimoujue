@@ -34,7 +34,8 @@ import {
   FACTION_STAR_CHESTS
 } from './ui-meta.js';
 import { SaveManager } from './save-manager.js';
-export { HERO_META, MILITARY_RANKS, getMilitaryRank, FACTION_STAR_CHESTS, SaveManager };
+import { sgsSync } from './sgs-sync.js';
+export { HERO_META, MILITARY_RANKS, getMilitaryRank, FACTION_STAR_CHESTS, SaveManager, sgsSync };
 
 // 全局悬浮 Toast 提示体系
 export function showToast(msg, type = "success") {
@@ -99,9 +100,10 @@ class PushWarGameApp {
       this.story.skipDialog();
     };
 
-    // 加载本地存档
+    // 加载本地存档并按家庭打卡同步状态裁剪可出战名将
     this.saveData = SaveManager.load();
     this.currentFaction = this.saveData.currentFaction || 'shu';
+    this.applySgsSyncToSaveData({ save: false });
 
     this.currentStageId = 1;
     this.currentEra = 1; // 当前选中的纪元: 1(1~6章), 2(7~14章), 3(15~18章)
@@ -258,6 +260,7 @@ class PushWarGameApp {
 
   // 绑定军机总督府存档事件
   bindArchiveEvents() {
+    this.bindSgsSyncEvents();
     // 打开弹窗入口
     document.getElementById("btn-menu-archive")?.addEventListener("click", () => this.openArchiveModal());
     document.getElementById("btn-map-to-archive")?.addEventListener("click", () => this.openArchiveModal());
@@ -1022,12 +1025,125 @@ class PushWarGameApp {
     this.renderPreBattleSquadUI();
   }
 
-  renderPreBattleSquadUI() {
-    if (!this.saveData.recruitedHeroes) this.saveData.recruitedHeroes = ["liubei", "guanyu", "zhangfei"];
-    if (!this.saveData.selectedHeroes) this.saveData.selectedHeroes = ["liubei", "guanyu", "zhangfei"];
+  // 将家庭打卡只读同步状态严格映射到可出战名将清单（零付费招募）
+  applySgsSyncToSaveData(options = { save: true }) {
+    const playableIds = sgsSync.getPlayableHeroIds();
+    this.saveData.recruitedHeroes = playableIds;
+    this.saveData.jailedHeroes = [];
+    const prevSelected = Array.isArray(this.saveData.selectedHeroes) ? this.saveData.selectedHeroes : [];
+    let nextSelected = prevSelected.filter(id => playableIds.includes(id)).slice(0, 3);
+    if (nextSelected.length === 0 && playableIds.length > 0) {
+      nextSelected = playableIds.slice(0, 3);
+    }
+    this.saveData.selectedHeroes = nextSelected;
+    if (options.save !== false) {
+      SaveManager.save(this.saveData);
+    }
+    const labelEl = document.getElementById("menu-sgs-sync-text");
+    if (labelEl) {
+      labelEl.textContent = sgsSync.isSynced() ? sgsSync.getSyncSummaryText() : "打卡同步";
+    }
+  }
 
-    const selected = this.saveData.selectedHeroes;
-    const recruited = this.saveData.recruitedHeroes;
+  updateSgsSyncModalUI(extraMessage = null, isError = false) {
+    const st = sgsSync.getState();
+    const repoInput = document.getElementById("sgs-sync-repo");
+    const branchInput = document.getElementById("sgs-sync-branch");
+    const tokenInput = document.getElementById("sgs-sync-token");
+    const statusEl = document.getElementById("sgs-sync-status");
+
+    if (repoInput) repoInput.value = st.repo || "Alastair06/family-checkin-data";
+    if (branchInput) branchInput.value = st.branch || "main";
+    if (tokenInput) tokenInput.value = st.token || "";
+
+    if (statusEl) {
+      if (extraMessage) {
+        statusEl.textContent = extraMessage;
+      } else if (st.mode === "synced") {
+        const tsText = st.lastSyncAt ? new Date(st.lastSyncAt).toLocaleString("zh-CN") : "刚刚";
+        statusEl.textContent = `已同步 ${st.unlockedHeroIds.length}/50 名将（更新于 ${tsText}）`;
+      } else {
+        statusEl.textContent = "当前状态：访客体验（试用刘备、关羽、张飞）";
+      }
+      statusEl.style.background = isError ? "#fef2f2" : (st.mode === "synced" ? "#f0fdf4" : "#fffbeb");
+      statusEl.style.borderColor = isError ? "#fca5a5" : (st.mode === "synced" ? "#86efac" : "#fde68a");
+      statusEl.style.color = isError ? "#b91c1c" : (st.mode === "synced" ? "#166534" : "#92400e");
+    }
+  }
+
+  openSgsSyncModal() {
+    this.updateSgsSyncModalUI();
+    document.getElementById("modal-sgs-sync")?.classList.add("open");
+  }
+
+  refreshAfterSgsSyncChange() {
+    this.applySgsSyncToSaveData({ save: true });
+    this.updateSgsSyncModalUI();
+    if (this.currentView === "gallery") {
+      this.renderGalleryView();
+    }
+    if (document.getElementById("prebattle-modal")?.classList.contains("open")) {
+      this.renderPreBattleSquadUI();
+    }
+  }
+
+  bindSgsSyncEvents() {
+    const openBtns = ["btn-menu-sgs-sync", "btn-prebattle-sgs-sync", "btn-gallery-sgs-sync"];
+    openBtns.forEach(id => {
+      document.getElementById(id)?.addEventListener("click", () => {
+        sound.playCoin();
+        this.openSgsSyncModal();
+      });
+    });
+
+    document.getElementById("btn-sgs-sync-close")?.addEventListener("click", () => {
+      document.getElementById("modal-sgs-sync")?.classList.remove("open");
+    });
+    document.getElementById("modal-sgs-sync")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "modal-sgs-sync") {
+        e.currentTarget.classList.remove("open");
+      }
+    });
+
+    document.getElementById("btn-sgs-sync-now")?.addEventListener("click", async () => {
+      const repo = document.getElementById("sgs-sync-repo")?.value?.trim() || "Alastair06/family-checkin-data";
+      const branch = document.getElementById("sgs-sync-branch")?.value?.trim() || "main";
+      const token = document.getElementById("sgs-sync-token")?.value?.trim() || "";
+      const syncBtn = document.getElementById("btn-sgs-sync-now");
+      if (syncBtn) syncBtn.disabled = true;
+      this.updateSgsSyncModalUI("正在只读拉取打卡进度...", false);
+      try {
+        const next = await sgsSync.syncNow({ repo, branch, token });
+        this.refreshAfterSgsSyncChange();
+        sound.playVictory();
+        showToast(`打卡同步成功：已解锁 ${next.unlockedHeroIds.length} / 50 名将`);
+      } catch (err) {
+        this.updateSgsSyncModalUI(`同步失败：${err?.message || "网络异常"}`, true);
+        showToast(`同步失败：${err?.message || "请检查 Token"}`, "error");
+      } finally {
+        if (syncBtn) syncBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-sgs-sync-guest")?.addEventListener("click", () => {
+      sgsSync.switchToGuestMode();
+      this.refreshAfterSgsSyncChange();
+      sound.playCoin();
+      showToast("已切换至访客体验（试用刘备、关羽、张飞）", "info");
+    });
+
+    document.getElementById("btn-sgs-sync-clear-cache")?.addEventListener("click", async () => {
+      await sgsSync.clearPortraitCache();
+      this.updateSgsSyncModalUI("已清空本地私有立绘缓存", false);
+      if (this.currentView === "gallery") this.renderGalleryList();
+      showToast("已清理本地立绘缓存", "info");
+    });
+  }
+
+  renderPreBattleSquadUI() {
+    this.applySgsSyncToSaveData({ save: false });
+    const selected = Array.isArray(this.saveData.selectedHeroes) ? this.saveData.selectedHeroes : [];
+    const recruited = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
 
     const pill = document.getElementById("squad-counter-pill");
     if (pill) {
@@ -1129,7 +1245,11 @@ class PushWarGameApp {
       });
 
       if (displayList.length === 0) {
-        rosterEl.innerHTML = `<span style="font-size:0.8125rem; color:#94a3b8; padding:4px;">暂无待命武将</span>`;
+        if (recruited.length === 0 && sgsSync.isSynced()) {
+          rosterEl.innerHTML = `<span style="font-size:0.875rem; color:#92400e; padding:6px;">当前打卡解锁 0 将，本战可派遣步兵、弓手、铁骑、投石车出征，前往打卡即可解锁名将。</span>`;
+        } else {
+          rosterEl.innerHTML = `<span style="font-size:0.8125rem; color:#94a3b8; padding:4px;">暂无待命武将</span>`;
+        }
       }
 
       displayList.forEach(heroId => {
@@ -1146,7 +1266,7 @@ class PushWarGameApp {
         pillBtn.innerHTML = `
           <img src="${meta.avatar}" alt="${meta.name}" class="squad-roster-pill-img" />
           <span class="squad-camp-badge camp-tag-${camp}">${campName}</span>
-          <span class="squad-roster-pill-name">${tierTag}${meta.name} <span style="color:#0284c7;" style=\"font-size:0.8125rem;\">Lv.${g.lv}</span></span>
+          <span class="squad-roster-pill-name">${tierTag}${meta.name} <span style="color:#0284c7; font-size:0.8125rem;">Lv.${g.lv}</span></span>
           <span class="squad-roster-pill-badge">${isSelected ? "出战" : "待命"}</span>
         `;
 
@@ -1342,7 +1462,7 @@ class PushWarGameApp {
     this.battle.init(ch.castleHp, stageId, ch.objective);
 
     // 注入战前编队激活的羁绊与平衡数值
-    const selected = this.saveData.selectedHeroes || ["liubei", "guanyu", "zhangfei"];
+    const selected = Array.isArray(this.saveData.selectedHeroes) ? this.saveData.selectedHeroes : [];
     const activeSynergies = calculateActiveSynergies(selected);
     const synergyBuffs = aggregateSynergyBuffs(activeSynergies);
     if (this.battle && this.battle.setSynergies) {
@@ -1445,7 +1565,7 @@ class PushWarGameApp {
 
   // 根据当前编队与章节历史解锁状态控制底部卡片可用性 (英雄严格限制为出战编队所选至多3人)
   updateBattleDeckVisibility(allowedStratagems) {
-    const selected = this.saveData.selectedHeroes || ["liubei", "guanyu", "zhangfei"];
+    const selected = Array.isArray(this.saveData.selectedHeroes) ? this.saveData.selectedHeroes : [];
     const container = document.querySelector(".deck-scroll-container");
 
     // 英雄卡牌：隐藏所有卡牌，动态为选中的 3 员大将创建/展示卡牌
@@ -1761,7 +1881,7 @@ class PushWarGameApp {
         return;
       }
 
-      const selected = this.saveData.selectedHeroes || ["liubei", "guanyu", "zhangfei"];
+      const selected = Array.isArray(this.saveData.selectedHeroes) ? this.saveData.selectedHeroes : [];
       if (e.code === "Digit1" || e.code === "Numpad1") {
         if (selected[0]) {
           const meta = HERO_META[selected[0]];
@@ -3075,8 +3195,9 @@ class PushWarGameApp {
       this.galleryFilterCamp = 'all';
     }
 
-    // 重新从本地存储加载最新存档，确保收录名单即时同步
+    // 重新从本地存储加载最新存档并同步打卡解锁名单
     this.saveData = SaveManager.load();
+    this.applySgsSyncToSaveData({ save: false });
 
     this.updateGalleryCountPill();
 
@@ -3091,7 +3212,7 @@ class PushWarGameApp {
           b.style.color = "";
         });
         btn.classList.add("active");
-        btn.style.background = "#3b82f6";
+        btn.style.background = btn.dataset.galCamp === 'god' ? "#b45309" : "#2563eb";
         btn.style.color = "#ffffff";
         this.galleryFilterCamp = btn.dataset.galCamp || 'all';
         this.updateGalleryCountPill();
@@ -3102,18 +3223,18 @@ class PushWarGameApp {
     this.renderGalleryList();
   }
 
-  // 动态更新右上角真实收录统计 (40大名将真实收录统计)
+  // 动态更新右上角真实收录统计 (三国杀 50 将真实收录统计)
   updateGalleryCountPill() {
     const pill = document.getElementById("gal-total-count-pill");
     if (!pill) return;
-    const recruited = this.saveData.recruitedHeroes || ["liubei", "guanyu", "zhangfei"];
-    const namedGenerals = GENERALS_ARCHIVE.filter(g => g.camp && ['shu', 'wei', 'wu', 'qun'].includes(g.camp));
+    const recruited = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
+    const namedGenerals = GENERALS_ARCHIVE.filter(g => g.camp && ['shu', 'wei', 'wu', 'qun', 'god'].includes(g.camp));
     const recruitedGeneralsCount = recruited.filter(id => namedGenerals.some(g => g.id === id)).length;
 
     if (this.galleryFilterCamp === 'other') {
       pill.textContent = `🏹 已收录兵种: 14 / 14`;
     } else {
-      pill.textContent = `📚 已收录名将: ${recruitedGeneralsCount} / ${namedGenerals.length || 40}`;
+      pill.textContent = `📚 已收录名将: ${recruitedGeneralsCount} / ${namedGenerals.length || 50}`;
     }
   }
 
@@ -3128,14 +3249,14 @@ class PushWarGameApp {
       return gen.camp === camp;
     });
 
-    const recruited = this.saveData.recruitedHeroes || ["liubei", "guanyu", "zhangfei"];
-    const jailed = this.saveData.jailedHeroes || [];
+    const recruited = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
+    const jailed = [];
 
     listEl.innerHTML = "";
     filtered.forEach((gen, idx) => {
-      const isNamedGeneral = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun'].includes(gen.camp));
+      const isNamedGeneral = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun', 'god'].includes(gen.camp));
       const isRecruited = isNamedGeneral ? recruited.includes(gen.id) : true;
-      const isJailed = isNamedGeneral ? jailed.includes(gen.id) : false;
+      const isJailed = false;
 
       const card = document.createElement("div");
       card.className = `gal-nav-card ${isRecruited ? 'is-recruited' : (isJailed ? 'is-jailed' : 'is-locked')} ${idx === 0 ? 'active' : ''}`;
@@ -3152,7 +3273,7 @@ class PushWarGameApp {
       const gInfo = (isNamedGeneral && isRecruited)
         ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id])
         : null;
-      const lvChip = gInfo ? ` <span style="color:#0284c7;font-weight:bold;" style=\"font-size:0.8125rem;\">Lv.${gInfo.lv}</span>` : '';
+      const lvChip = gInfo ? ` <span style="color:#0284c7; font-weight:bold; font-size:0.8125rem;">Lv.${gInfo.lv}</span>` : '';
 
       card.innerHTML = `
         <span class="gal-nav-icon">${iconHtml}</span>
@@ -3185,17 +3306,27 @@ class PushWarGameApp {
     } else if (gen && !gen.name && gen.id) {
       gen = GENERALS_ARCHIVE.find(g => g.id === gen.id) || gen;
     }
+    this._activeGalleryHeroId = gen.id;
     const galAvatarEl = document.getElementById("gal-avatar");
     if (gen.image) {
       galAvatarEl.innerHTML = `<img src="${gen.image}" alt="${gen.name}" class="gal-avatar-pixel-img" />`;
     } else {
       galAvatarEl.textContent = gen.icon;
     }
+    const isNamedGen = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun', 'god'].includes(gen.camp));
+    const recruitedList = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
+    const isUnlockedForPortrait = isNamedGen && recruitedList.includes(gen.id) && sgsSync.isSynced();
+    if (isUnlockedForPortrait) {
+      sgsSync.getPortraitObjectUrl(gen.id).then((portraitUrl) => {
+        if (portraitUrl && this._activeGalleryHeroId === gen.id) {
+          galAvatarEl.innerHTML = `<img src="${portraitUrl}" alt="${gen.name}" class="gal-avatar-pixel-img" style="object-fit:cover; width:100%; height:100%; border-radius:10px; image-rendering:auto;" />`;
+        }
+      }).catch(() => {});
+    }
     document.getElementById("gal-name").textContent = gen.name;
     document.getElementById("gal-title").textContent = gen.title;
     document.getElementById("gal-cost").textContent = "🪙 铜钱花费: " + gen.cost;
 
-    const isNamedGen = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun'].includes(gen.camp));
     const galGrowth = isNamedGen ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id]) : null;
     const galGrowthEl = document.getElementById("gal-growth-line");
     if (galGrowthEl) {
@@ -3215,43 +3346,27 @@ class PushWarGameApp {
     document.getElementById("gal-counter").textContent = gen.counter;
     document.getElementById("gal-story").textContent = gen.story;
 
-    // 礼聘招贤与生擒纳降状态展示
+    // 名将解锁严格对齐《家庭每日打卡》，取消游戏内付费招纳
     const statusText = document.getElementById("gal-recruit-status-text");
     const recruitBtn = document.getElementById("btn-gal-recruit");
     if (statusText && recruitBtn) {
-      const recruited = this.saveData.recruitedHeroes || ["liubei", "guanyu", "zhangfei"];
-      const jailed = this.saveData.jailedHeroes || [];
-      const isNamedGeneral = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun'].includes(gen.camp));
+      const recruited = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
+      const isNamedGeneral = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun', 'god'].includes(gen.camp));
       const isRecruited = isNamedGeneral ? recruited.includes(gen.id) : true;
-      const isJailed = isNamedGeneral ? jailed.includes(gen.id) : false;
-      const cond = RECRUIT_CONDITIONS[gen.id];
 
-      if (isRecruited) {
-        statusText.innerHTML = `<span style="color:#16a34a; font-weight:bold; font-size:0.92rem;">🎖️ 已在麾下效命（可直接编队出征）</span>`;
-        recruitBtn.style.display = "none";
-      } else if (isJailed) {
-        statusText.innerHTML = `<span style="color:#b45309; font-weight:bold; font-size:0.92rem;">⛓️ 战役已生擒暂押天牢 · 随时可招纳归顺</span>`;
-        recruitBtn.style.display = "inline-flex";
-        recruitBtn.textContent = `🤝 招纳归顺 (${gen.name})`;
-        recruitBtn.onclick = () => {
-          this.openRecruitModal(gen.id, () => {
-            this.renderGalleryView();
-            this.renderPreBattleSquadUI();
-          });
-        };
-      } else if (cond) {
-        statusText.innerHTML = `<span style="color:#64748b; font-size:0.88rem;">📜 战役未收录 · 通关对应章节生擒或厚礼相聘</span>`;
-        recruitBtn.style.display = "inline-flex";
-        recruitBtn.textContent = `🤝 礼聘招贤 (${cond.name})`;
-        recruitBtn.onclick = () => {
-          this.openRecruitModal(gen.id, () => {
-            this.renderGalleryView();
-            this.renderPreBattleSquadUI();
-          });
-        };
-      } else {
+      if (!isNamedGeneral) {
         statusText.innerHTML = "";
         recruitBtn.style.display = "none";
+      } else if (isRecruited) {
+        const modeNote = sgsSync.isSynced() ? "已通过打卡解锁" : "访客试用名将";
+        statusText.innerHTML = `<span style="color:#16a34a; font-weight:bold; font-size:0.92rem;">🎖️ ${modeNote}（可直接编队出征）</span>`;
+        recruitBtn.style.display = "none";
+      } else {
+        const milestoneHint = gen.isGod ? "（神将需完成打卡里程碑解锁）" : "";
+        statusText.innerHTML = `<span style="color:#92400e; font-size:0.875rem;">🔒 未解锁 · 需在《家庭每日打卡》解锁${milestoneHint}</span>`;
+        recruitBtn.style.display = "inline-flex";
+        recruitBtn.textContent = "🔄 同步解锁进度";
+        recruitBtn.onclick = () => this.openSgsSyncModal();
       }
     }
   }
@@ -3734,7 +3849,7 @@ class PushWarGameApp {
     }
 
     // 仅遍历当前编队名将卡（至多3名），结合缓存节点与脏值比对刷新状态
-    const activeHeroKeys = this.saveData?.selectedHeroes || ["liubei", "guanyu", "zhangfei"];
+    const activeHeroKeys = Array.isArray(this.saveData?.selectedHeroes) ? this.saveData.selectedHeroes : [];
     activeHeroKeys.forEach(heroType => {
       const meta = HERO_META[heroType];
       if (!meta) return;
@@ -4223,43 +4338,27 @@ class PushWarGameApp {
         retryBtn?.classList.add("hidden");
         document.getElementById("btn-res-farm-again")?.classList.remove("hidden");
 
-        // 先播放关后胜利剧情对话，再判定名将生擒纳降，随后弹出神兵大奖或结算面板
+        // 先播放关后胜利剧情对话，随后弹出神兵大奖或结算面板（取消战后付费招降弹窗）
         this.story.playChapterVictory(this.currentStageId, () => {
           try {
-            const candidates = ch.recruitHeroIds || (ch.recruitHeroId ? [ch.recruitHeroId] : []);
-            const recruitId = candidates.find(id => !this.saveData.recruitedHeroes || !this.saveData.recruitedHeroes.includes(id));
-
-            const proceedAfterRecruit = () => {
-              try {
-                if (firstEpicLoot) {
-                  const lootIconEl = document.getElementById("epic-loot-icon");
-                  if (lootIconEl) {
-                    if (firstEpicLoot.image) {
-                      lootIconEl.innerHTML = `<img src="${firstEpicLoot.image}" alt="${firstEpicLoot.name}" class="epic-loot-pixel-img" />`;
-                    } else {
-                      lootIconEl.textContent = firstEpicLoot.icon || "🔱";
-                    }
-                  }
-                  document.getElementById("epic-loot-name").textContent = `【${firstEpicLoot.name} (1星)】`;
-                  document.getElementById("epic-loot-desc").textContent = `已存入武库，可随时穿戴`;
-                  document.getElementById("epic-loot-stat").textContent = `⚔️ ${firstEpicLoot.starStats?.[1]?.desc || firstEpicLoot.desc || '攻击加成'}`;
-                  document.getElementById("modal-epic-loot")?.classList.add("open");
+            if (firstEpicLoot) {
+              const lootIconEl = document.getElementById("epic-loot-icon");
+              if (lootIconEl) {
+                if (firstEpicLoot.image) {
+                  lootIconEl.innerHTML = `<img src="${firstEpicLoot.image}" alt="${firstEpicLoot.name}" class="epic-loot-pixel-img" />`;
                 } else {
-                  document.getElementById("battle-result-modal")?.classList.add("open");
+                  lootIconEl.textContent = firstEpicLoot.icon || "🔱";
                 }
-              } catch (lootErr) {
-                console.error("proceedAfterRecruit error:", lootErr);
-                document.getElementById("battle-result-modal")?.classList.add("open");
               }
-            };
-
-            if (recruitId && RECRUIT_CONDITIONS[recruitId]) {
-              this.openRecruitModal(recruitId, proceedAfterRecruit);
+              document.getElementById("epic-loot-name").textContent = `【${firstEpicLoot.name} (1星)】`;
+              document.getElementById("epic-loot-desc").textContent = `已存入武库，可随时穿戴`;
+              document.getElementById("epic-loot-stat").textContent = `⚔️ ${firstEpicLoot.starStats?.[1]?.desc || firstEpicLoot.desc || '攻击加成'}`;
+              document.getElementById("modal-epic-loot")?.classList.add("open");
             } else {
-              proceedAfterRecruit();
+              document.getElementById("battle-result-modal")?.classList.add("open");
             }
-          } catch (recErr) {
-            console.error("Victory recruit flow error:", recErr);
+          } catch (lootErr) {
+            console.error("Victory loot flow error:", lootErr);
             document.getElementById("battle-result-modal")?.classList.add("open");
           }
         }, this.currentFaction);

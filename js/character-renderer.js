@@ -59,7 +59,19 @@ const SPRITE_CONFIGS = {
   wenchou: { src: "assets/generals/wenchou_128.webp", size: 66, bottomPad: 0.045, slash: "spear", slashColor: "#78350f" },
   jiling: { src: "assets/generals/jiling_128.webp", size: 64, bottomPad: 0.045, slash: "thrust", slashColor: "#ca8a04" },
   zhangren: { src: "assets/generals/zhangren_128.webp", size: 62, bottomPad: 0.045, slash: "shoot", slashColor: "#10b981" },
-  menghuo: { src: "assets/generals/menghuo_128.webp", size: 68, bottomPad: 0.045, slash: "blade", slashColor: "#15803d" }
+  menghuo: { src: "assets/generals/menghuo_128.webp", size: 68, bottomPad: 0.045, slash: "blade", slashColor: "#15803d" },
+  // 三国杀 11 名新增专属像素武将
+  zhenji: { src: "assets/generals/zhenji_128.webp", size: 58, bottomPad: 0.055, slash: "fan", slashColor: "#93c5fd" },
+  huangyueying: { src: "assets/generals/huangyueying_128.webp", size: 58, bottomPad: 0.055, slash: "fan", slashColor: "#34d399" },
+  daqiao: { src: "assets/generals/daqiao_128.webp", size: 58, bottomPad: 0.055, slash: "fan", slashColor: "#fb7185" },
+  sunshangxiang: { src: "assets/generals/sunshangxiang_128.webp", size: 60, bottomPad: 0.055, slash: "shoot", slashColor: "#f59e0b" },
+  huatuo: { src: "assets/generals/huatuo_128.webp", size: 60, bottomPad: 0.055, slash: "fan", slashColor: "#14b8a6" },
+  xiaoqiao: { src: "assets/generals/xiaoqiao_128.webp", size: 58, bottomPad: 0.055, slash: "fan", slashColor: "#38bdf8" },
+  xunyu: { src: "assets/generals/xunyu_128.webp", size: 60, bottomPad: 0.055, slash: "fan", slashColor: "#60a5fa" },
+  xuhuang: { src: "assets/generals/xuhuang_128.webp", size: 64, bottomPad: 0.050, slash: "blade", slashColor: "#94a3b8" },
+  zhurong: { src: "assets/generals/zhurong_128.webp", size: 60, bottomPad: 0.055, slash: "shoot", slashColor: "#f97316" },
+  sunjian: { src: "assets/generals/sunjian_128.webp", size: 64, bottomPad: 0.045, slash: "blade", slashColor: "#dc2626" },
+  jiaxu: { src: "assets/generals/jiaxu_128.webp", size: 60, bottomPad: 0.055, slash: "fan", slashColor: "#a855f7" }
 };
 
 const SPRITE_CACHE = {};
@@ -101,6 +113,17 @@ export class CharacterRenderer {
 
     // 2. 地面阴影与阵营战意光环 (贴地不变形)
     ctx.save();
+    if (customOpts.isGod) {
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.9)";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#f59e0b";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * 0.40, 10, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(250, 204, 21, 0.18)";
+      ctx.fill();
+    }
     ctx.strokeStyle = isBlue ? "rgba(59, 130, 246, 0.45)" : "rgba(239, 68, 68, 0.55)";
     ctx.lineWidth = 2;
     ctx.beginPath();
