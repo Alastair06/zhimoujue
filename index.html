@@ -46,6 +46,13 @@
         </div>
       </div>
 
+      <!-- 右上角轻量工具栏：存档 / App / 音效 -->
+      <div class="title-utility-bar">
+        <button class="title-util-btn" id="btn-menu-archive" type="button">存档</button>
+        <button class="title-util-btn" id="btn-menu-pwa-install" type="button">App</button>
+        <button class="title-util-btn" id="btn-menu-sound" type="button"><span id="title-sound-text">音效开</span></button>
+      </div>
+
       <div class="title-content-box">
         <!-- 装饰角花与古典回纹 -->
         <div class="box-corner corner-tl"></div>
@@ -54,27 +61,25 @@
         <div class="box-corner corner-br"></div>
 
         <div class="main-game-logo-wrapper">
-          <div class="title-seal seal-left"><span>汉</span><span>室</span></div>
           <h1 class="main-game-logo">
             <span class="logo-top">吞食三国传</span>
           </h1>
-          <div class="title-seal seal-right"><span>正</span><span>统</span></div>
         </div>
 
-        <!-- 玩家战绩与三层国库货币展示 -->
+        <!-- 玩家战绩与国库货币（精简图标+数值） -->
         <div class="player-profile-badge">
           <div class="profile-avatar-frame">
             <img src="assets/ui/icon_box_crown.webp" alt="主公" class="ui-avatar-img" />
           </div>
           <div class="profile-info">
             <div class="profile-name">
-              <span class="faction-label">汉室</span> 主公 · <span id="title-player-rank" class="rank-badge-pill" style="cursor:pointer; background:#fef3c7; border:1px solid #d97706; padding:2px 8px; border-radius:12px; color:#92400e; font-weight:bold; box-shadow:0 1px 3px rgba(0,0,0,0.1);" title="点击查看武庙官阶封侯录">🎖️ 从九品 · 义从伍长</span>
+              <span id="title-player-rank" class="rank-badge-pill" style="cursor:pointer; background:#fef3c7; border:1px solid #d97706; padding:2px 10px; border-radius:999px; color:#92400e; font-weight:800;" title="武庙官阶">义从伍长</span>
             </div>
             <div class="profile-stats">
-              <span class="stat-pill" id="btn-title-stars" style="cursor:pointer;" title="点击查看武庙官阶封侯录"><img src="assets/ui/btn_circle_star.webp" class="ui-icon-xs" /> 战功: <strong id="title-total-stars" style="color:#d97706;">0</strong> / 132⭐</span>
-              <span class="stat-pill"><img src="assets/ui/coin_copper.webp" class="ui-icon-xs" /> 铜钱: <strong id="title-total-copper" style="color:#b45309;">1000</strong></span>
-              <span class="stat-pill"><img src="assets/ui/coin_silver.webp" class="ui-icon-xs" /> 银两: <strong id="title-total-silver" style="color:#475569;">400</strong></span>
-              <span class="stat-pill"><img src="assets/ui/coin_gold.webp" class="ui-icon-xs" /> 元宝: <strong id="title-total-gold-ingot" style="color:#d97706;">50</strong></span>
+              <span class="stat-pill" id="btn-title-stars" style="cursor:pointer;" title="战功"><img src="assets/ui/btn_circle_star.webp" class="ui-icon-xs" alt="战功" /> <strong id="title-total-stars" style="color:#d97706;">0</strong>/132</span>
+              <span class="stat-pill" title="铜钱"><img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" /> <strong id="title-total-copper" style="color:#b45309;">1000</strong></span>
+              <span class="stat-pill" title="银两"><img src="assets/ui/coin_silver.webp" class="ui-icon-xs" alt="银两" /> <strong id="title-total-silver" style="color:#475569;">400</strong></span>
+              <span class="stat-pill" title="元宝"><img src="assets/ui/coin_gold.webp" class="ui-icon-xs" alt="元宝" /> <strong id="title-total-gold-ingot" style="color:#d97706;">50</strong></span>
             </div>
           </div>
         </div>
@@ -82,53 +87,39 @@
         <!-- 主菜单导航大按钮 -->
         <div class="main-menu-buttons">
           <div style="display:flex; flex-direction:column; gap:10px; width:100%; max-width:680px; margin:0 auto 12px auto;">
-            <!-- 主战役入口 -->
             <button class="btn-main-action btn-march-campaign" id="btn-menu-campaign" style="width:100%;">
               <img src="assets/ui/icon_box_sword.webp" class="btn-main-ui-icon" alt="征战" />
-              <span class="btn-text">起 兵 · 征 战 天 下</span>
+              <span class="btn-text">征战天下</span>
             </button>
             
-            <!-- 双人对决与无尽试炼 双核模式 -->
             <div style="display:flex; gap:12px; width:100%;">
-              <button class="btn-main-action" id="btn-menu-pvp" style="flex:1; background:linear-gradient(135deg, #1e3a8a, #3b82f6); border:4px solid #93c5fd; box-shadow:0 6px 0 #1e293b; border-radius:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                <span style="font-size:1.8rem;">⚔️</span>
-                <span class="btn-text" style="color:#eff6ff; font-weight:900; font-size:1.15rem;">双雄会盟 · 同屏对决</span>
+              <button class="btn-main-action" id="btn-menu-pvp" style="flex:1; background:linear-gradient(135deg, #1e3a8a, #3b82f6); border:2px solid #93c5fd; box-shadow:0 4px 0 #1e293b; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <span style="font-size:1.4rem;">⚔️</span>
+                <span class="btn-text" style="color:#eff6ff; font-weight:900; font-size:1.08rem;">双人对决</span>
               </button>
-              <button class="btn-main-action" id="btn-menu-endless" style="flex:1; background:linear-gradient(135deg, #7c2d12, #b45309); border:4px solid #f59e0b; box-shadow:0 6px 0 #78350f; border-radius:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                <span style="font-size:1.8rem;">🏯</span>
-                <span class="btn-text" style="color:#fef08a; font-weight:900; font-size:1.15rem;">铜雀演武 · 无尽试炼</span>
+              <button class="btn-main-action" id="btn-menu-endless" style="flex:1; background:linear-gradient(135deg, #7c2d12, #b45309); border:2px solid #f59e0b; box-shadow:0 4px 0 #78350f; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <span style="font-size:1.4rem;">🏯</span>
+                <span class="btn-text" style="color:#fef08a; font-weight:900; font-size:1.08rem;">无尽试炼</span>
               </button>
             </div>
           </div>
 
           <div class="menu-sub-buttons">
-            <button class="btn-sub-action" id="btn-menu-workshop">
-              <img src="assets/ui/icon_box_shield.webp" class="btn-sub-ui-icon" alt="神工坊" />
-              <span>军备神工坊</span>
+            <button class="btn-sub-action" id="btn-menu-gallery">
+              <img src="assets/ui/icon_box_crown.webp" class="btn-sub-ui-icon" alt="名将录" />
+              <span>名将录</span>
             </button>
             <button class="btn-sub-action btn-gold-action" id="btn-menu-armory">
-              <img src="assets/ui/icon_box_shop.webp" class="btn-sub-ui-icon" alt="珍宝阁" />
-              <span>军资珍宝阁</span>
+              <img src="assets/ui/icon_box_shop.webp" class="btn-sub-ui-icon" alt="武库" />
+              <span>武库</span>
             </button>
-            <button class="btn-sub-action btn-green-action" id="btn-menu-archive">
-              <img src="assets/ui/icon_box_scroll.webp" class="btn-sub-ui-icon" alt="存档" />
-              <span>军机存档</span>
-            </button>
-            <button class="btn-sub-action" id="btn-menu-gallery">
-              <img src="assets/ui/icon_box_crown.webp" class="btn-sub-ui-icon" alt="图鉴" />
-              <span>名将图鉴</span>
+            <button class="btn-sub-action" id="btn-menu-workshop">
+              <img src="assets/ui/icon_box_shield.webp" class="btn-sub-ui-icon" alt="神工坊" />
+              <span>神工坊</span>
             </button>
             <button class="btn-sub-action" id="btn-menu-sgs-sync" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
-              <span style="font-size:1.2rem;">🔄</span>
+              <span style="font-size:1.25rem; line-height:1;">🔄</span>
               <span id="menu-sgs-sync-text">打卡同步</span>
-            </button>
-            <button class="btn-sub-action" id="btn-menu-pwa-install" style="background:#eff6ff; border-color:#93c5fd; color:#1e40af;">
-              <span style="font-size:1.2rem;">📱</span>
-              <span>独立 App 体验</span>
-            </button>
-            <button class="btn-sub-action" id="btn-menu-sound">
-              <img src="assets/ui/btn_circle_gear.webp" class="btn-sub-ui-icon" alt="音效" />
-              <span id="title-sound-text">音效: 开</span>
             </button>
           </div>
         </div>
@@ -138,92 +129,40 @@
     <!-- ================= 2. 战役世界大地图 (Campaign Map View) ================= -->
     <section class="game-view hidden" id="view-campaign-map">
       <header class="view-header-bar">
-        <button class="btn-back-nav" id="btn-map-back">
-          <img src="assets/ui/icon_return_arrow.png" class="ui-icon-nano" alt="返回" /> 返回主菜单
-        </button>
-        <h2 class="view-header-title"><img src="assets/ui/icon_map.webp" class="ui-icon-sm" alt="舆图" /> 征战大地图</h2>
+        <button class="btn-back-nav" id="btn-map-back">返回</button>
+        <h2 class="view-header-title">征战</h2>
         <div class="header-currency-group">
-          <div class="header-gold-pill rank-pill" id="btn-map-rank" style="background:#fefce8; border-color:#eab308; cursor:pointer;" title="点击查看武庙官阶荣誉录">
-            <span id="map-rank-icon">🎖️</span>
-            <strong id="map-rank-display" style="color:#854d0e;">义从伍长</strong>
-          </div>
-          <div class="header-gold-pill" style="background:#fffbeb; border-color:#d97706;">
+          <div class="header-gold-pill" title="铜钱">
             <img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" />
-            <span>铜钱:</span>
             <strong id="map-copper-display" style="color:#b45309;">1000</strong>
           </div>
-          <div class="header-gold-pill">
+          <div class="header-gold-pill" title="银两">
             <img src="assets/ui/coin_silver.webp" class="ui-icon-xs" alt="银两" />
-            <span>银两:</span>
             <strong id="map-silver-display">400</strong>
           </div>
-          <div class="header-gold-pill" style="background:#fffbeb; border-color:#f59e0b;">
+          <div class="header-gold-pill" title="元宝">
             <img src="assets/ui/coin_gold.webp" class="ui-icon-xs" alt="元宝" />
-            <span>元宝:</span>
             <strong id="map-gold-ingot-display" style="color:#b45309;">50</strong>
           </div>
-          <button class="btn-sub-action" id="btn-map-to-archive" style="margin-left:8px; padding:4px 12px; font-size:0.85rem; background:#f0fdf4; border:2px solid #22c55e; color:#15803d; display:flex; flex-direction:row; align-items:center; gap:4px;">
-            <img src="assets/ui/icon_box_scroll.webp" class="ui-btn-icon" alt="存档" /> 军机存档
-          </button>
-          <button class="btn-sub-action" id="btn-map-to-armory" style="margin-left:8px; padding:4px 12px; font-size:0.85rem; background:#fffbeb; border:2px solid #f59e0b; color:#b45309; display:flex; flex-direction:row; align-items:center; gap:4px;">
-            <img src="assets/ui/icon_box_shop.webp" class="ui-btn-icon" alt="武库" /> 珍宝武库
-          </button>
         </div>
       </header>
 
-      <!-- 四大势力专属历史传记切换栏 -->
-      <div class="faction-tab-bar" id="faction-tab-bar">
-        <button class="btn-faction-tab active" id="btn-faction-shu" data-faction="shu">
-          <span>🟢 蜀汉传 · 兴复汉室</span>
-        </button>
-        <button class="btn-faction-tab" id="btn-faction-wei" data-faction="wei">
-          <span>🔴 曹魏传 · 魏武霸业</span>
-        </button>
-        <button class="btn-faction-tab" id="btn-faction-wu" data-faction="wu">
-          <span>🔵 东吴传 · 江东风云</span>
-        </button>
-        <button class="btn-faction-tab" id="btn-faction-qun" data-faction="qun">
-          <span>🟡 群雄传 · 诸侯逐鹿</span>
-        </button>
-      </div>
-
-      <!-- 势力誓词与特权信息横幅 -->
-      <div class="faction-banner" id="faction-banner" style="background: linear-gradient(135deg, #14532d, #166534);">
-        <div class="faction-banner-content">
-          <div class="faction-banner-title-row">
-            <span class="faction-banner-badge" id="faction-banner-badge">🟢 蜀汉传 · 兴复汉室</span>
-            <span class="faction-banner-buff" id="faction-banner-buff">⚔️ 出征蜀汉武将：攻速 +10%，军饷消耗 -15</span>
-          </div>
-          <span class="faction-banner-quote" id="faction-banner-quote">“惟贤惟德，能服于人！兴复汉室，还于旧都！”</span>
+      <!-- 单行紧凑控制栏：势力 + 纪元 + 星级宝箱 -->
+      <div class="map-control-bar">
+        <div class="faction-tab-bar" id="faction-tab-bar">
+          <button class="btn-faction-tab active" id="btn-faction-shu" data-faction="shu">蜀</button>
+          <button class="btn-faction-tab" id="btn-faction-wei" data-faction="wei">魏</button>
+          <button class="btn-faction-tab" id="btn-faction-wu" data-faction="wu">吴</button>
+          <button class="btn-faction-tab" id="btn-faction-qun" data-faction="qun">群</button>
         </div>
-        <div class="faction-banner-progress" id="faction-banner-progress">
-          <span>通关: <strong id="faction-progress-num" style="color:#fef08a;">1/18</strong></span>
-          <span>收集: <strong id="faction-stars-num" style="color:#fef08a;">0⭐</strong></span>
-        </div>
-      </div>
 
-      <!-- 章节满星宝箱领取行 (3 档星级丰厚犒赏) -->
-      <div class="faction-chest-row" id="faction-chest-row">
-        <!-- 由 JS 动态渲染当前势力的 3 档宝箱 -->
-      </div>
-
-      <!-- 纪元选项卡与无尽挑战入口 -->
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; width:100%; padding:0 24px; gap:10px;">
-        <div class="era-tab-bar" id="era-tab-bar" style="margin:0;">
-          <button class="btn-era-tab active" id="btn-era-1" data-era="1">
-            📜 纪元一 · 群雄逐鹿 (1~6章)
-          </button>
-          <button class="btn-era-tab" id="btn-era-2" data-era="2">
-            📜 纪元二 · 三分天下 (7~14章)
-          </button>
-          <button class="btn-era-tab" id="btn-era-3" data-era="3">
-            📜 纪元三 · 北伐中原 (15~18章)
-          </button>
+        <div class="era-tab-bar" id="era-tab-bar">
+          <button class="btn-era-tab active" id="btn-era-1" data-era="1">1-6章</button>
+          <button class="btn-era-tab" id="btn-era-2" data-era="2">7-14章</button>
+          <button class="btn-era-tab" id="btn-era-3" data-era="3">15-18章</button>
         </div>
-        <button class="btn-sub-action" id="btn-map-endless" style="padding:8px 16px; background:linear-gradient(135deg, #7c2d12, #b45309); border:2px solid #f59e0b; color:#fef08a; font-weight:900; border-radius:12px; cursor:pointer; display:flex; align-items:center; gap:8px; box-shadow:0 3px 0 #78350f;">
-          <span>🏯 铜雀台演武 · 无尽试炼</span>
-          <span id="map-endless-best-tag" style="background:#fef08a; color:#78350f; font-size:0.8125rem; padding:2px 8px; border-radius:10px; font-weight:900;">最佳: 0波</span>
-        </button>
+
+        <div class="faction-chest-row map-chests-inline" id="faction-chest-row"></div>
       </div>
 
       <div class="campaign-map-container">
@@ -241,23 +180,18 @@
 
         <div class="prebattle-header">
           <div>
-            <h2 class="prebattle-title" id="pre-stage-title">【第一章】桃园结义</h2>
-            <p class="prebattle-sub" id="pre-stage-sub">公元184年 · 讨伐黄巾首战</p>
+            <h2 class="prebattle-title" id="pre-stage-title">第一章 · 桃园结义</h2>
           </div>
           <div class="prebattle-avatar-enemy" id="pre-stage-avatar">🦹</div>
         </div>
 
         <div class="prebattle-body">
-          <!-- 极简军情与目标指示横条 (合并原冗长目标与敌情卡片) -->
           <div class="prebattle-info-banner">
             <div class="info-banner-left">
-              <span class="info-badge" id="pre-obj-badge">战役目标</span>
               <strong id="pre-obj-title">攻城破寨</strong>
-              <span class="info-sep">·</span>
-              <span class="info-sub" id="pre-obj-desc">击溃敌寨大营</span>
             </div>
             <div class="info-banner-right">
-              <span class="intel-badge" id="pre-enemy-hp-badge">敌寨血量: 1300</span>
+              <span class="intel-badge" id="pre-enemy-hp-badge">敌寨 1300</span>
               <span id="pre-enemy-types" style="display:none;"></span>
               <span id="pre-strategy-tip" style="display:none;"></span>
             </div>
@@ -299,44 +233,41 @@
             <!-- 激活羁绊徽章展示 -->
             <div class="pre-squad-synergy-section" id="pre-squad-synergies-section">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                <span style="font-size:0.875rem; font-weight:800; color:#334155; display:flex; align-items:center; gap:4px;">
-                  <span>✨ 激活羁绊</span>
-                </span>
-                <span id="pre-squad-cost-pill">耗资: 585 🪙</span>
+                <span style="font-size:0.8125rem; font-weight:800; color:#334155;">羁绊</span>
+                <span id="pre-squad-cost-pill" style="font-size:0.8125rem; color:#92400e; font-weight:700;">585</span>
               </div>
-              <div class="pre-squad-synergies-list" id="pre-squad-synergies">
-                <!-- 动态生成羁绊徽章 -->
-              </div>
+              <div class="pre-squad-synergies-list" id="pre-squad-synergies"></div>
             </div>
           </div>
 
-          <!-- 战前铜钱军策投资 (精简紧凑版) -->
+          <!-- 战前铜钱军策 -->
           <div class="prebattle-invest-box">
             <div class="invest-title-row">
-              <span style="font-weight:900; color:#b45309; font-size:0.88rem;">
-                <img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" /> 战前军策 (铜钱: <strong id="pre-invest-copper-display" style="color:#d97706;">1000</strong>)
+              <span style="font-weight:800; color:#92400e; font-size:0.8125rem; display:inline-flex; align-items:center; gap:3px;">
+                <img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" />
+                <strong id="pre-invest-copper-display" style="color:#b45309;">1000</strong>
               </span>
             </div>
             <div class="invest-options-grid">
               <label class="invest-option-card" id="card-invest-gold">
                 <input type="checkbox" id="chk-invest-gold">
                 <div class="invest-card-content">
-                  <div class="invest-name">🪙 +150 启动金</div>
-                  <div class="invest-cost">150 铜钱</div>
+                  <div class="invest-name">+150 军饷</div>
+                  <div class="invest-cost">150</div>
                 </div>
               </label>
               <label class="invest-option-card" id="card-invest-farm">
                 <input type="checkbox" id="chk-invest-farm">
                 <div class="invest-card-content">
-                  <div class="invest-name">🌾 急速屯田</div>
-                  <div class="invest-cost">120 铜钱</div>
+                  <div class="invest-name">急速屯田</div>
+                  <div class="invest-cost">120</div>
                 </div>
               </label>
               <label class="invest-option-card" id="card-invest-catapult">
                 <input type="checkbox" id="chk-invest-catapult">
                 <div class="invest-card-content">
-                  <div class="invest-name">🚜 投石巨车</div>
-                  <div class="invest-cost">180 铜钱</div>
+                  <div class="invest-name">投石巨车</div>
+                  <div class="invest-cost">180</div>
                 </div>
               </label>
             </div>
@@ -432,10 +363,10 @@
       <!-- 战役多元目标指示悬浮条 -->
       <div class="battle-objective-strip" id="battle-objective-strip">
         <div class="objective-strip-inner">
-          <span class="obj-strip-badge" id="hud-obj-badge">战役目标</span>
-          <span class="obj-strip-desc" id="hud-obj-desc">攻破敌营寨要塞！</span>
-          <span class="obj-strip-status" id="hud-obj-status">要塞完好</span>
-          <span class="terrain-strip-badge" id="hud-terrain-badge" title="当前战场天时地形与特殊兵略效果">🌾 中原沃野</span>
+          <span class="obj-strip-badge hidden" id="hud-obj-badge"></span>
+          <span class="obj-strip-desc hidden" id="hud-obj-desc"></span>
+          <span class="obj-strip-status" id="hud-obj-status" style="border-left:none; padding-left:0;">要塞完好</span>
+          <span class="terrain-strip-badge" id="hud-terrain-badge" title="战场地形">🌾 中原沃野</span>
         </div>
       </div>
 
@@ -729,208 +660,129 @@
     <!-- ================= 7. 军备神工坊科技树界面 (Workshop Screen) ================= -->
     <section class="game-view hidden" id="view-workshop-screen">
       <header class="view-header-bar">
-        <button class="btn-back-nav" id="btn-workshop-back">
-          <img src="assets/ui/icon_return_arrow.png" class="ui-icon-nano" alt="返回" /> 返回主菜单
-        </button>
-        <h2 class="view-header-title">
-          <img src="assets/ui/icon_box_shield.webp" class="ui-icon-sm" alt="工坊" /> 军备神工坊 · 科技天机阁
-        </h2>
+        <button class="btn-back-nav" id="btn-workshop-back">返回</button>
+        <h2 class="view-header-title">神工坊</h2>
         <div class="header-currency-group">
-          <div class="header-gold-pill" style="background:#fffbeb; border-color:#d97706;">
+          <div class="header-gold-pill" title="铜钱">
             <img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" />
-            <span>国库铜钱:</span>
             <strong id="workshop-copper-display" style="color:#b45309;">1000</strong>
           </div>
-          <div class="header-gold-pill">
+          <div class="header-gold-pill" title="银两">
             <img src="assets/ui/coin_silver.webp" class="ui-icon-xs" alt="银两" />
-            <span>国库总银两:</span>
             <strong id="workshop-silver-display">400</strong>
           </div>
         </div>
       </header>
 
       <div class="workshop-container">
-        <div class="workshop-header-tip">
-          💡 <strong>【🪙 铜钱】</strong>可兑换银两或加固城堡；<strong>【🥈 银两】</strong>用于升级兵种与研习战术。
-        </div>
+        <div class="workshop-section-title" style="margin:4px 0 8px 0; font-size:0.98rem; font-weight:900; color:#78350f;">军需</div>
 
-        <!-- 铜钱兑银加固专区 -->
-        <div class="workshop-section-title" style="margin:16px 0 10px 0; font-size:1.1rem; font-weight:900; color:#b45309; display:flex; align-items:center; gap:6px;">
-          <span>🪙 铜钱兑银加固</span>
-        </div>
-
-        <div class="workshop-grid" style="margin-bottom:24px;">
-          <div class="shop-item-card" style="background:#fffbeb; border-color:#f59e0b;">
-            <div class="shop-item-icon">🪙</div>
-            <div class="shop-item-name">兑换银两</div>
-            <div class="shop-item-desc">消耗 500 铜钱，兑换 100 银两</div>
-            <button class="btn-buy-upgrade" id="btn-copper-exchange-100" style="background:#d97706; border-color:#b45309;">
-              🪙 500 换 100 银
-            </button>
+        <div class="workshop-grid grid-cols-3" style="margin-bottom:18px;">
+          <div class="shop-item-card">
+            <div class="shop-item-icon"><img src="assets/ui/coin_silver.webp" alt="银两" style="width:32px; height:32px; image-rendering:pixelated; vertical-align:middle;" /></div>
+            <div class="shop-item-name">换 100 银</div>
+            <div class="shop-item-desc">500 铜钱</div>
+            <button class="btn-buy-upgrade btn-copper-tone" id="btn-copper-exchange-100">500 铜</button>
           </div>
 
-          <div class="shop-item-card" style="background:#fffbeb; border-color:#f59e0b;">
+          <div class="shop-item-card">
             <div class="shop-item-icon">💰</div>
-            <div class="shop-item-name">大额兑换</div>
-            <div class="shop-item-desc">消耗 1200 铜钱，兑换 260 银两</div>
-            <button class="btn-buy-upgrade" id="btn-copper-exchange-260" style="background:#d97706; border-color:#b45309;">
-              🪙 1200 换 260 银
-            </button>
+            <div class="shop-item-name">换 260 银</div>
+            <div class="shop-item-desc">1200 铜钱</div>
+            <button class="btn-buy-upgrade btn-copper-tone" id="btn-copper-exchange-260">1200 铜</button>
           </div>
 
-          <div class="shop-item-card" style="background:#fffbeb; border-color:#f59e0b;">
+          <div class="shop-item-card">
             <div class="shop-item-icon">🛠️</div>
-            <div class="shop-item-name">加固城堡</div>
-            <div class="shop-item-desc">消耗 400 铜钱，城堡生命永久 +150 (已加: <span id="val-copper-wall-hp">0</span>)</div>
-            <button class="btn-buy-upgrade" id="btn-copper-upgrade-wall" style="background:#d97706; border-color:#b45309;">
-              🪙 400 加固
-            </button>
+            <div class="shop-item-name">城防 +150</div>
+            <div class="shop-item-desc">已加 <span id="val-copper-wall-hp">0</span></div>
+            <button class="btn-buy-upgrade btn-copper-tone" id="btn-copper-upgrade-wall">400 铜</button>
           </div>
         </div>
 
-        <!-- ⚔️ 全军战术军略研习专区 -->
-        <div class="workshop-section-title" style="margin:20px 0 10px; font-size:1.15rem; font-weight:900; color:#1e293b; display:flex; align-items:center; gap:8px;">
-          <span>⚔️ 全军战术研习</span>
-          <span style="font-size:0.875rem; font-weight:normal; color:#64748b; background:#f1f5f9; padding:2px 8px; border-radius:12px;">全员生效</span>
-        </div>
+        <div class="workshop-section-title" style="margin:12px 0 8px; font-size:0.98rem; font-weight:900; color:#1c1917;">战术</div>
 
-        <div class="workshop-grid" id="workshop-army-tactic-grid" style="margin-bottom:20px;">
-          <!-- 1. 全军神行闪避 -->
+        <div class="workshop-grid grid-cols-5" id="workshop-army-tactic-grid" style="margin-bottom:18px;">
           <div class="shop-item-card" id="card-up-army-dodge">
             <div class="shop-item-icon">💨</div>
-            <div class="shop-item-name">全军闪避</div>
-            <div class="shop-item-desc">
-              概率完全闪避敌方伤害<br>
-              <strong style="color:#0284c7;">当前: <span id="val-army-dodge-rank">Lv.0</span> (<span id="val-army-dodge-pct">+0%</span>)</strong> | 上限 15%
-            </div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-dodge">
-              🥈 140 研习
-            </button>
+            <div class="shop-item-name">闪避</div>
+            <div class="shop-item-desc"><span id="val-army-dodge-rank">Lv.0/5</span> · <span id="val-army-dodge-pct">+0%</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-army-dodge">140 银</button>
           </div>
 
-          <!-- 2. 百战铁志抗性 -->
           <div class="shop-item-card" id="card-up-army-stun-resist">
             <div class="shop-item-icon">🛡️</div>
-            <div class="shop-item-name">眩晕抗性</div>
-            <div class="shop-item-desc">
-              缩短被眩晕与受控时间<br>
-              <strong style="color:#059669;">当前: <span id="val-army-stun-resist-rank">Lv.0</span> (<span id="val-army-stun-resist-pct">+0%</span>)</strong> | 上限 40%
-            </div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-stun-resist">
-              🥈 130 研习
-            </button>
+            <div class="shop-item-name">抗控</div>
+            <div class="shop-item-desc"><span id="val-army-stun-resist-rank">Lv.0/5</span> · <span id="val-army-stun-resist-pct">+0%</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-army-stun-resist">130 银</button>
           </div>
 
-          <!-- 3. 会心破阵暴击 -->
           <div class="shop-item-card" id="card-up-army-crit">
             <div class="shop-item-icon">💥</div>
-            <div class="shop-item-name">会心暴击</div>
-            <div class="shop-item-desc">
-              普攻触发 1.75倍 暴击<br>
-              <strong style="color:#ea580c;">当前: <span id="val-army-crit-rank">Lv.0</span> (<span id="val-army-crit-pct">+0%</span>)</strong> | 上限 17.5%
-            </div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-crit">
-              🥈 150 研习
-            </button>
+            <div class="shop-item-name">暴击</div>
+            <div class="shop-item-desc"><span id="val-army-crit-rank">Lv.0/5</span> · <span id="val-army-crit-pct">+0%</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-army-crit">150 银</button>
           </div>
 
-          <!-- 4. 陷阵饮血刀法 -->
           <div class="shop-item-card" id="card-up-army-lifesteal">
             <div class="shop-item-icon">🩸</div>
-            <div class="shop-item-name">攻击吸血</div>
-            <div class="shop-item-desc">
-              普攻伤害 50% 转化为自身生命<br>
-              <strong style="color:#dc2626;">当前: <span id="val-army-lifesteal-rank">Lv.0</span> (<span id="val-army-lifesteal-pct">+0%</span>)</strong> | 上限 15%
-            </div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-lifesteal">
-              🥈 160 研习
-            </button>
+            <div class="shop-item-name">吸血</div>
+            <div class="shop-item-desc"><span id="val-army-lifesteal-rank">Lv.0/5</span> · <span id="val-army-lifesteal-pct">+0%</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-army-lifesteal">160 银</button>
           </div>
 
-          <!-- 5. 重装玄铁护甲 -->
           <div class="shop-item-card" id="card-up-army-defense">
             <div class="shop-item-icon">🥋</div>
-            <div class="shop-item-name">全军防御</div>
-            <div class="shop-item-desc">
-              直接减免等额普通伤害<br>
-              <strong style="color:#475569;">当前: <span id="val-army-defense-rank">Lv.0</span> (<span id="val-army-defense-val">+0防</span>)</strong> | 上限 +40防
-            </div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-defense">
-              🥈 120 研习
-            </button>
+            <div class="shop-item-name">防御</div>
+            <div class="shop-item-desc"><span id="val-army-defense-rank">Lv.0/5</span> · <span id="val-army-defense-val">+0防</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-army-defense">120 银</button>
           </div>
         </div>
 
-        <!-- 银两科技库专区 -->
-        <div class="workshop-section-title" style="margin-bottom:10px; font-size:1.1rem; font-weight:900; color:#1e293b; display:flex; align-items:center; gap:6px;">
-          <span>🥈 兵械研习升级</span>
-        </div>
+        <div class="workshop-section-title" style="margin:12px 0 8px; font-size:0.98rem; font-weight:900; color:#1c1917;">兵械</div>
 
-        <div class="workshop-grid" id="workshop-grid">
-          
+        <div class="workshop-grid grid-cols-6" id="workshop-grid">
           <div class="shop-item-card" id="card-up-infantry">
             <div class="shop-item-icon">🛡️</div>
             <div class="shop-item-name">步兵生命</div>
-            <div class="shop-item-desc">步兵生命 +60 (已加: <span id="val-infantry-hp">0</span>)</div>
-            <button class="btn-buy-upgrade" id="btn-buy-infantry" data-cost="120">
-              🥈 120 升级
-            </button>
+            <div class="shop-item-desc">+60 · 已加 <span id="val-infantry-hp">0</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-infantry" data-cost="120">120 银</button>
           </div>
 
           <div class="shop-item-card" id="card-up-archer">
             <div class="shop-item-icon">🏹</div>
             <div class="shop-item-name">弓兵攻击</div>
-            <div class="shop-item-desc">弓兵攻击 +8，射速加快 (已加: <span id="val-archer-atk">0</span>)</div>
-            <button class="btn-buy-upgrade" id="btn-buy-archer" data-cost="150">
-              🥈 150 升级
-            </button>
+            <div class="shop-item-desc">+8 · 已加 <span id="val-archer-atk">0</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-archer" data-cost="150">150 银</button>
           </div>
 
           <div class="shop-item-card" id="card-up-economy">
             <div class="shop-item-icon">🌾</div>
-            <div class="shop-item-name">铜钱产速</div>
-            <div class="shop-item-desc">局内铜钱 +4/秒 (当前: <span id="val-economy-rate">12</span>/秒)</div>
-            <button class="btn-buy-upgrade" id="btn-buy-economy" data-cost="200" style="background:#f59e0b; border-color:#d97706;">
-              🥈 200 升级
-            </button>
+            <div class="shop-item-name">产速</div>
+            <div class="shop-item-desc"><span id="val-economy-rate">12</span>/秒</div>
+            <button class="btn-buy-upgrade" id="btn-buy-economy" data-cost="200">200 银</button>
           </div>
 
           <div class="shop-item-card" id="card-up-bomb">
             <div class="shop-item-icon">💣</div>
-            <div class="shop-item-name">定点炸弹</div>
-            <div class="shop-item-desc">炸药伤害 +90，范围更大 (已加: <span id="val-bomb-dmg">0</span>)</div>
-            <button class="btn-buy-upgrade" id="btn-buy-bomb" data-cost="180">
-              🥈 180 升级
-            </button>
+            <div class="shop-item-name">炸弹伤害</div>
+            <div class="shop-item-desc">+90 · 已加 <span id="val-bomb-dmg">0</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-bomb" data-cost="180">180 银</button>
           </div>
 
           <div class="shop-item-card" id="card-up-castle">
             <div class="shop-item-icon">🏰</div>
-            <div class="shop-item-name">要塞城墙</div>
-            <div class="shop-item-desc">城堡生命上限 +500 (已加: <span id="val-castle-hp">0</span>)</div>
-            <button class="btn-buy-upgrade" id="btn-buy-castle" data-cost="140">
-              🥈 140 升级
-            </button>
+            <div class="shop-item-name">城墙上限</div>
+            <div class="shop-item-desc">+500 · 已加 <span id="val-castle-hp">0</span></div>
+            <button class="btn-buy-upgrade" id="btn-buy-castle" data-cost="140">140 银</button>
           </div>
 
           <div class="shop-item-card" id="card-up-tower">
             <div class="shop-item-icon">🗼</div>
-            <div class="shop-item-name">箭塔伤害</div>
-            <div class="shop-item-desc">城堡箭塔单发伤害提升至 28 点</div>
-            <button class="btn-buy-upgrade" id="btn-buy-tower" data-cost="160">
-              🥈 160 升级
-            </button>
+            <div class="shop-item-name">箭塔</div>
+            <div class="shop-item-desc">单发 28</div>
+            <button class="btn-buy-upgrade" id="btn-buy-tower" data-cost="160">160 银</button>
           </div>
-
-          <div class="shop-item-card" id="card-up-charm">
-            <div class="shop-item-icon">💃</div>
-            <div class="shop-item-name">美人计时间</div>
-            <div class="shop-item-desc">美人计魅惑时间延长至 12.5 秒</div>
-            <button class="btn-buy-upgrade" id="btn-buy-charm" data-cost="130">
-              🥈 130 升级
-            </button>
-          </div>
-
         </div>
       </div>
     </section>
@@ -938,62 +790,41 @@
     <!-- ================= 8. 军资武库 · 珍宝阁 (Armory & Shop Screen) ================= -->
     <section class="game-view hidden" id="view-armory-screen">
       <header class="view-header-bar">
-        <button class="btn-back-nav" id="btn-armory-back">
-          <img src="assets/ui/icon_return_arrow.png" class="ui-icon-nano" alt="返回" /> 返回
-        </button>
-        <h2 class="view-header-title">
-          <img src="assets/ui/icon_box_shop.webp" class="ui-icon-sm" alt="武库" /> 军资武库 · 珍宝阁
-        </h2>
+        <button class="btn-back-nav" id="btn-armory-back">返回</button>
+        <h2 class="view-header-title">武库</h2>
         <div class="header-currency-group">
-          <div class="header-gold-pill" style="background:#fffbeb; border-color:#d97706;">
+          <div class="header-gold-pill" title="铜钱">
             <img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" />
-            <span>铜钱:</span>
             <strong id="armory-copper-display" style="color:#b45309;">1000</strong>
           </div>
-          <div class="header-gold-pill">
+          <div class="header-gold-pill" title="银两">
             <img src="assets/ui/coin_silver.webp" class="ui-icon-xs" alt="银两" />
-            <span>银两:</span>
             <strong id="armory-silver-display">400</strong>
           </div>
-          <div class="header-gold-pill" style="background:#fffbeb; border-color:#f59e0b;">
+          <div class="header-gold-pill" title="元宝">
             <img src="assets/ui/coin_gold.webp" class="ui-icon-xs" alt="元宝" />
-            <span>元宝:</span>
             <strong id="armory-gold-ingot-display" style="color:#b45309;">50</strong>
           </div>
         </div>
       </header>
 
-      <!-- 武库三大子功能 Tab 切换 -->
-      <div class="armory-tab-bar" style="display:flex; justify-content:center; gap:12px; margin:10px 0; background:rgba(255,255,255,0.7); padding:6px; border-radius:12px;">
-        <button class="btn-era-tab active" id="btn-armory-tab-heroes">
-          <img src="assets/ui/icon_box_crown.webp" class="ui-icon-nano" alt="名将" /> 名将配装
-        </button>
-        <button class="btn-era-tab" id="btn-armory-tab-forge">
-          <img src="assets/ui/icon_box_sword.webp" class="ui-icon-nano" alt="神兵" /> 神兵铸造升星
-        </button>
-        <button class="btn-era-tab" id="btn-armory-tab-shop">
-          <img src="assets/ui/icon_box_shop.webp" class="ui-icon-nano" alt="集市" /> 珍宝集市
-        </button>
+      <div class="armory-tab-bar" style="display:flex; justify-content:center; gap:10px; margin:8px 0; padding:4px;">
+        <button class="btn-era-tab active" id="btn-armory-tab-heroes">配装</button>
+        <button class="btn-era-tab" id="btn-armory-tab-forge">锻造</button>
+        <button class="btn-era-tab" id="btn-armory-tab-shop">集市</button>
       </div>
 
       <!-- 面板 1: 名将配装 (Hero Loadout) -->
       <div class="armory-panel" id="panel-armory-heroes">
         <div class="hero-loadout-container" style="width:100%; padding:10px 24px;">
-          <!-- 顶部名将选择横条 -->
-          <div class="hero-nav-scroll" id="hero-equip-nav" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px;">
-            <!-- 动态渲染名将标签 -->
-          </div>
+          <div class="hero-nav-scroll" id="hero-equip-nav" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px;"></div>
 
-          <!-- 武将详情与三槽位卡片 -->
           <div class="hero-loadout-grid" style="display:grid; grid-template-columns: 280px 1fr; gap:16px;">
-            <!-- 左侧武将立绘与属性 -->
             <div class="hero-card-left sgs-framed faction-shu" id="armory-hero-card-left" style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:16px; text-align:center;">
               <div class="sgs-card-topbar" id="armory-sgs-topbar"></div>
               <div class="hero-avatar-large" id="hero-current-avatar" style="font-size:3.5rem; margin-bottom:6px;">🐉</div>
-              <h3 class="hero-name-large" id="hero-current-name" style="font-size:1.4rem; color:#1e293b; margin-bottom:4px;">武圣关羽</h3>
-              <div class="hero-tag-pill" id="hero-current-title" style="color:#64748b; font-size:0.875rem; margin-bottom:6px;">蜀汉五虎上将之首</div>
-              <div class="sgs-skill-chips" id="armory-skill-chips" style="justify-content:center; margin-bottom:8px;"></div>
-              <div id="hero-growth-bar" style="margin-bottom:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px;">
+              <h3 class="hero-name-large" id="hero-current-name" style="font-size:1.3rem; color:#1c1917; margin-bottom:8px;">关羽</h3>
+              <div id="hero-growth-bar" style="margin-bottom:10px; background:#f7f3eb; border:1px solid #e6dec9; border-radius:8px; padding:8px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.875rem; margin-bottom:4px;">
                   <strong id="hero-class-badge" style="color:#0284c7;">Lv.1 · 陷阵甲士</strong>
                   <span id="hero-exp-text" style="color:#475569; font-size:0.8125rem;">0 / 100</span>
@@ -1003,57 +834,53 @@
                 </div>
                 <div style="display:flex; gap:6px;">
                   <button class="btn-sub-action" id="btn-hero-drill" style="flex:1; display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:3px; white-space:nowrap; background:#fffbeb; border:1px solid #f59e0b; color:#b45309; padding:5px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; cursor:pointer;"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" alt="" />300 演练</button>
-                  <button class="btn-sub-action" id="btn-hero-promote" style="flex:1; background:#eff6ff; border:1px solid #3b82f6; color:#1d4ed8; padding:5px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; cursor:pointer;">📜 转职</button>
+                  <button class="btn-sub-action" id="btn-hero-promote" style="flex:1; background:#eff6ff; border:1px solid #3b82f6; color:#1d4ed8; padding:5px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; cursor:pointer;">转职</button>
                 </div>
               </div>
               
-              <div class="hero-stats-box" style="background:#f8fafc; border-radius:8px; padding:10px; text-align:left; font-size:0.9rem; line-height:1.8;">
-                <div>❤️ 生命值: <strong id="hero-attr-hp" style="color:#ef4444;">580</strong> <span id="hero-bonus-hp" style="color:#16a34a; font-size:0.875rem;">(+0)</span></div>
-                <div>⚔️ 攻击力: <strong id="hero-attr-atk" style="color:#f59e0b;">70</strong> <span id="hero-bonus-atk" style="color:#16a34a; font-size:0.875rem;">(+0)</span></div>
-                <div>🏃 移动速度: <strong id="hero-attr-speed" style="color:#0284c7;">1.3</strong> <span id="hero-bonus-speed" style="color:#16a34a; font-size:0.875rem;">(+0)</span></div>
-                <div>✨ 已激活特技: <span id="hero-skills-summary" style="color:#d97706; font-weight:bold;">无</span></div>
+              <div class="hero-stats-box" style="background:#f7f3eb; border-radius:8px; padding:10px; text-align:left; font-size:0.875rem; line-height:1.8;">
+                <div>生命 <strong id="hero-attr-hp" style="color:#dc2626;">580</strong> <span id="hero-bonus-hp" style="color:#16a34a; font-size:0.8125rem;">(+0)</span></div>
+                <div>攻击 <strong id="hero-attr-atk" style="color:#d97706;">70</strong> <span id="hero-bonus-atk" style="color:#16a34a; font-size:0.8125rem;">(+0)</span></div>
+                <div>速度 <strong id="hero-attr-speed" style="color:#0284c7;">1.3</strong> <span id="hero-bonus-speed" style="color:#16a34a; font-size:0.8125rem;">(+0)</span></div>
+                <div id="hero-skills-summary-row" class="hidden">特技 <span id="hero-skills-summary" style="color:#d97706; font-weight:bold;"></span></div>
               </div>
             </div>
 
-            <!-- 右侧三大装备槽位 (神兵 / 宝甲 / 坐骑) -->
             <div class="hero-slots-container" style="display:flex; flex-direction:column; gap:12px;">
-              <!-- 1. 武器槽位 -->
-              <div class="equip-slot-card" id="slot-card-weapon" style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
-                <div class="slot-icon-box" style="width:60px; height:60px; background:#eff6ff; border:2px dashed #93c5fd; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2rem;" id="slot-icon-weapon">🗡️</div>
+              <div class="equip-slot-card" id="slot-card-weapon" style="background:#fdfbf7; border:1.5px solid #e6dec9; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
+                <div class="slot-icon-box" style="width:56px; height:56px; background:#eff6ff; border:1.5px dashed #93c5fd; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem;" id="slot-icon-weapon">🗡️</div>
                 <div style="flex:1;">
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-weight:bold; color:#1e293b; font-size:1.05rem;" id="slot-name-weapon">【神兵武器】未佩戴</span>
-                    <span class="star-badge" id="slot-star-weapon" style="color:#f59e0b; font-size:0.9rem;"></span>
+                    <span style="font-weight:800; color:#1c1917; font-size:1rem;" id="slot-name-weapon">武器 · 空</span>
+                    <span class="star-badge" id="slot-star-weapon" style="color:#f59e0b; font-size:0.875rem;"></span>
                   </div>
-                  <div style="font-size:0.85rem; color:#64748b; margin-top:2px;" id="slot-desc-weapon">主加物理攻击力与破阵攻击特技</div>
+                  <div style="font-size:0.875rem; color:#8c7d62; margin-top:2px;" id="slot-desc-weapon"></div>
                 </div>
-                <button class="btn-sub-action" id="btn-change-weapon" style="background:#f1f5f9; border:1px solid #94a3b8; padding:6px 14px;">装配 / 更换</button>
+                <button class="btn-sub-action" id="btn-change-weapon" style="background:#f7f3eb; border:1px solid #cfc3a6; padding:6px 14px; flex-direction:row;">装配</button>
               </div>
 
-              <!-- 2. 防具槽位 -->
-              <div class="equip-slot-card" id="slot-card-armor" style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
-                <div class="slot-icon-box" style="width:60px; height:60px; background:#f0fdf4; border:2px dashed #86efac; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2rem;" id="slot-icon-armor">🦺</div>
+              <div class="equip-slot-card" id="slot-card-armor" style="background:#fdfbf7; border:1.5px solid #e6dec9; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
+                <div class="slot-icon-box" style="width:56px; height:56px; background:#f0fdf4; border:1.5px dashed #86efac; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem;" id="slot-icon-armor">🦺</div>
                 <div style="flex:1;">
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-weight:bold; color:#1e293b; font-size:1.05rem;" id="slot-name-armor">【宝甲防具】未佩戴</span>
-                    <span class="star-badge" id="slot-star-armor" style="color:#f59e0b; font-size:0.9rem;"></span>
+                    <span style="font-weight:800; color:#1c1917; font-size:1rem;" id="slot-name-armor">防具 · 空</span>
+                    <span class="star-badge" id="slot-star-armor" style="color:#f59e0b; font-size:0.875rem;"></span>
                   </div>
-                  <div style="font-size:0.85rem; color:#64748b; margin-top:2px;" id="slot-desc-armor">主加生命上限、减免远程/火雷伤害</div>
+                  <div style="font-size:0.875rem; color:#8c7d62; margin-top:2px;" id="slot-desc-armor"></div>
                 </div>
-                <button class="btn-sub-action" id="btn-change-armor" style="background:#f1f5f9; border:1px solid #94a3b8; padding:6px 14px;">装配 / 更换</button>
+                <button class="btn-sub-action" id="btn-change-armor" style="background:#f7f3eb; border:1px solid #cfc3a6; padding:6px 14px; flex-direction:row;">装配</button>
               </div>
 
-              <!-- 3. 坐骑槽位 -->
-              <div class="equip-slot-card" id="slot-card-mount" style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
-                <div class="slot-icon-box" style="width:60px; height:60px; background:#fffbeb; border:2px dashed #fcd34d; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2rem;" id="slot-icon-mount">🐎</div>
+              <div class="equip-slot-card" id="slot-card-mount" style="background:#fdfbf7; border:1.5px solid #e6dec9; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
+                <div class="slot-icon-box" style="width:56px; height:56px; background:#fffbeb; border:1.5px dashed #fcd34d; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem;" id="slot-icon-mount">🐎</div>
                 <div style="flex:1;">
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-weight:bold; color:#1e293b; font-size:1.05rem;" id="slot-name-mount">【坐骑名驹】未佩戴</span>
-                    <span class="star-badge" id="slot-star-mount" style="color:#f59e0b; font-size:0.9rem;"></span>
+                    <span style="font-weight:800; color:#1c1917; font-size:1rem;" id="slot-name-mount">坐骑 · 空</span>
+                    <span class="star-badge" id="slot-star-mount" style="color:#f59e0b; font-size:0.875rem;"></span>
                   </div>
-                  <div style="font-size:0.85rem; color:#64748b; margin-top:2px;" id="slot-desc-mount">主加移动速度与开局极速冲阵特权</div>
+                  <div style="font-size:0.875rem; color:#8c7d62; margin-top:2px;" id="slot-desc-mount"></div>
                 </div>
-                <button class="btn-sub-action" id="btn-change-mount" style="background:#f1f5f9; border:1px solid #94a3b8; padding:6px 14px;">装配 / 更换</button>
+                <button class="btn-sub-action" id="btn-change-mount" style="background:#f7f3eb; border:1px solid #cfc3a6; padding:6px 14px; flex-direction:row;">装配</button>
               </div>
             </div>
           </div>
@@ -1179,97 +1006,58 @@
     <!-- ================= 9. 三国名将录与兵种图鉴 (Gallery Screen) ================= -->
     <section class="game-view hidden" id="view-gallery-screen">
       <header class="view-header-bar">
-        <button class="btn-back-nav" id="btn-gallery-back">⬅️ 返回主菜单</button>
-        <h2 class="view-header-title">📜 三国名将录</h2>
+        <button class="btn-back-nav" id="btn-gallery-back">返回</button>
+        <h2 class="view-header-title">名将录</h2>
         <div style="display:flex; align-items:center; gap:8px;">
-          <button type="button" id="btn-gallery-sgs-sync" style="padding:6px 12px; font-size:0.875rem; font-weight:800; border-radius:10px; border:1px solid #d97706; background:#fef3c7; color:#92400e; cursor:pointer;">🔄 同步打卡</button>
+          <button type="button" id="btn-gallery-sgs-sync" style="padding:5px 12px; font-size:0.875rem; font-weight:800; border-radius:999px; border:1px solid #d97706; background:#fef3c7; color:#92400e; cursor:pointer;">同步</button>
           <div class="header-gold-pill">
-            <span id="gal-total-count-pill">📚 已收录名将: 3 / 50</span>
+            <span id="gal-total-count-pill">3 / 50</span>
           </div>
         </div>
       </header>
 
       <div class="gallery-layout-container">
-        
-        <!-- 左侧图鉴名册列表及阵营筛选 -->
-        <div class="gallery-sidebar-box" style="width:280px; display:flex; flex-direction:column; gap:8px;">
-          <div class="gal-filter-bar" id="gal-camp-filter-bar" style="display:flex; flex-wrap:wrap; gap:4px; padding:6px; background:#f8fafc; border:2px solid #cbd5e1; border-radius:12px;">
+        <div class="gallery-sidebar-box" style="width:260px; display:flex; flex-direction:column; gap:8px;">
+          <div class="gal-filter-bar" id="gal-camp-filter-bar" style="display:flex; flex-wrap:wrap; gap:4px; padding:6px; background:#fdfbf7; border:1px solid #e6dec9; border-radius:10px;">
             <button class="gal-camp-btn active" data-gal-camp="all" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #2563eb; background:#2563eb; color:#fff; cursor:pointer;">全部</button>
             <button class="gal-camp-btn" data-gal-camp="wei" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #1d4ed8; background:#eff6ff; color:#1d4ed8; cursor:pointer;">魏</button>
             <button class="gal-camp-btn" data-gal-camp="shu" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #15803d; background:#f0fdf4; color:#15803d; cursor:pointer;">蜀</button>
             <button class="gal-camp-btn" data-gal-camp="wu" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #b91c1c; background:#fef2f2; color:#b91c1c; cursor:pointer;">吴</button>
             <button class="gal-camp-btn" data-gal-camp="qun" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #57534e; background:#f5f5f4; color:#44403c; cursor:pointer;">群</button>
             <button class="gal-camp-btn" data-gal-camp="god" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #b45309; background:#fffbeb; color:#b45309; cursor:pointer;">神</button>
-            <button class="gal-camp-btn" data-gal-camp="other" style="flex:1; min-width:54px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #cbd5e1; background:#f1f5f9; color:#334155; cursor:pointer;">兵械</button>
+            <button class="gal-camp-btn" data-gal-camp="other" style="flex:1; min-width:50px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #cbd5e1; background:#f1f5f9; color:#334155; cursor:pointer;">兵械</button>
           </div>
-          <div class="gallery-sidebar" id="gallery-sidebar-list" style="flex:1;">
-            <!-- 动态渲染卡片列表 -->
-          </div>
+          <div class="gallery-sidebar" id="gallery-sidebar-list" style="flex:1; width:100%;"></div>
         </div>
 
-        <!-- 右侧图鉴详情展示面板 -->
         <div class="gallery-detail-panel" id="gallery-detail-panel">
           <div class="sgs-card-topbar hidden" id="gal-sgs-topbar"></div>
           <div class="gallery-detail-header">
             <div class="gallery-avatar-preview" id="gal-avatar">👑</div>
             <div>
-              <h2 class="gallery-detail-name" id="gal-name">主公刘备</h2>
-              <p class="gallery-detail-title" id="gal-title">汉室宗亲 · 仁德之风</p>
-              <div id="gal-growth-line" style="font-size:0.875rem; color:#0284c7; font-weight:bold; margin-top:2px;"></div>
-              <div class="sgs-skill-chips" id="gal-skill-chips"></div>
+              <h2 class="gallery-detail-name" id="gal-name">刘备</h2>
+              <p class="gallery-detail-title" id="gal-title">汉室宗亲</p>
+              <div id="gal-growth-line" style="font-size:0.875rem; color:#0284c7; font-weight:700; margin-top:2px;"></div>
             </div>
-            <div class="gallery-cost-tag" id="gal-cost">🪙 出战花费: 180</div>
+            <div class="gallery-cost-tag" id="gal-cost">180 铜</div>
           </div>
 
-          <!-- 属性面板 -->
-          <div class="gallery-stats-grid">
-            <div class="gal-stat-card">
-              <span class="gal-stat-k">生命值:</span>
-              <strong class="gal-stat-v" id="gal-hp">450</strong>
-            </div>
-            <div class="gal-stat-card">
-              <span class="gal-stat-k">攻击力:</span>
-              <strong class="gal-stat-v" id="gal-atk">48</strong>
-            </div>
-            <div class="gal-stat-card">
-              <span class="gal-stat-k">攻击距离:</span>
-              <strong class="gal-stat-v" id="gal-range">双剑 (45)</strong>
-            </div>
-            <div class="gal-stat-card">
-              <span class="gal-stat-k">移动速度:</span>
-              <strong class="gal-stat-v" id="gal-speed">稳健 (1.1)</strong>
-            </div>
-          </div>
-
-          <!-- 战术特性与定位 -->
-          <div class="gal-section-box">
-            <div class="gal-sec-title">⚔️ 专属特技:</div>
-            <p class="gal-sec-text" id="gal-feature">
-              专属光环【仁德之风】：刘备在场时，全军士兵攻击力 +15%，移速 +10%
-            </p>
+          <div class="gal-stats-inline">
+            <span class="gal-stat-inline-item"><span class="gal-stat-k">生命</span><strong class="gal-stat-v" id="gal-hp">450</strong></span>
+            <span class="gal-stat-inline-item"><span class="gal-stat-k">攻击</span><strong class="gal-stat-v" id="gal-atk">48</strong></span>
+            <span class="gal-stat-inline-item"><span class="gal-stat-k">射程</span><strong class="gal-stat-v" id="gal-range">45</strong></span>
+            <span class="gal-stat-inline-item"><span class="gal-stat-k">移速</span><strong class="gal-stat-v" id="gal-speed">1.1</strong></span>
           </div>
 
           <div class="gal-section-box">
-            <div class="gal-sec-title">🔄 定位:</div>
-            <p class="gal-sec-text" id="gal-counter" style="color:#d97706;">
-              全军增益核心辅助主帅
-            </p>
+            <div class="gal-sec-text" id="gal-feature"></div>
           </div>
 
-          <div class="gal-section-box">
-            <div class="gal-sec-title">📖 传略:</div>
-            <p class="gal-sec-text" id="gal-story" style="color:#475569; font-style:italic;">
-              汉景帝之子中山靖王之后，桃园结义，以仁义得天下人心！
-            </p>
-          </div>
           <div class="sgs-quote-box hidden" id="gal-quote-box"></div>
 
-          <!-- 招募操作栏 -->
-          <div class="gal-action-bar" id="gal-action-bar" style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center;">
-            <div id="gal-recruit-status-text" style="font-weight:bold;"></div>
-            <button id="btn-gal-recruit" class="btn-primary" style="display:none; padding:8px 18px; font-size:0.92rem; font-weight:bold; border-radius:8px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#fff; border:none; cursor:pointer; box-shadow:0 3px 6px rgba(217,119,6,0.3); transition:transform 0.15s ease;">
-              🤝 招募
-            </button>
+          <div class="gal-action-bar hidden" id="gal-action-bar" style="margin-top:12px; padding-top:10px; border-top:1px dashed #e6dec9; display:flex; justify-content:space-between; align-items:center;">
+            <div id="gal-recruit-status-text" style="font-weight:700;"></div>
+            <button id="btn-gal-recruit" class="btn-primary" style="display:none; padding:6px 14px; font-size:0.875rem; font-weight:800; border-radius:8px; background:#d97706; color:#fff; border:none; cursor:pointer;">同步</button>
           </div>
         </div>
       </div>
@@ -1520,44 +1308,34 @@
   <div id="modal-sgs-sync" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sgs-sync-modal-title">
     <div style="width:92%; max-width:520px; background:#fefce8; border:3px solid #92400e; border-radius:18px; padding:20px 22px; box-shadow:0 20px 50px rgba(15,23,42,0.35); color:#1e293b; position:relative;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 id="sgs-sync-modal-title" style="margin:0; font-size:1.35rem; font-weight:900; color:#78350f;">家庭打卡名将同步</h2>
-        <button type="button" id="btn-sgs-sync-close" aria-label="关闭同步窗口" style="width:34px; height:34px; border-radius:50%; border:2px solid #cbd5e1; background:#f8fafc; color:#334155; font-size:1rem; font-weight:900; cursor:pointer;">✕</button>
+        <h2 id="sgs-sync-modal-title" style="margin:0; font-size:1.25rem; font-weight:900; color:#78350f;">打卡同步</h2>
+        <button type="button" id="btn-sgs-sync-close" aria-label="关闭同步窗口" style="width:32px; height:32px; border-radius:50%; border:1.5px solid #e6dec9; background:#fdfbf7; color:#3e362a; font-size:0.95rem; font-weight:900; cursor:pointer;">✕</button>
       </div>
 
-      <p style="margin:0 0 12px 0; font-size:0.875rem; line-height:1.55; color:#475569;">
-        只读拉取《家庭每日打卡》的 50 将解锁进度及私有立绘。令牌仅保存在本机浏览器，不写入游戏代码库。
-      </p>
-
-      <div id="sgs-sync-status" style="padding:10px 12px; border-radius:10px; border:1px solid #fde68a; background:#fffbeb; color:#92400e; font-size:0.875rem; font-weight:700; margin-bottom:12px;">
-        当前状态：访客体验（试用刘备、关羽、张飞）
+      <div id="sgs-sync-status" style="padding:8px 12px; border-radius:10px; border:1px solid #fde68a; background:#fffbeb; color:#92400e; font-size:0.875rem; font-weight:700; margin-bottom:12px;">
+        访客模式 · 试用刘关张
       </div>
 
       <div style="display:grid; grid-template-columns:1.6fr 0.8fr; gap:10px; margin-bottom:10px;">
-        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#334155;">
-          私有仓库
-          <input id="sgs-sync-repo" type="text" value="Alastair06/family-checkin-data" style="padding:8px 10px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:0.875rem; color:#0f172a; background:#ffffff;" />
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#3e362a;">
+          仓库
+          <input id="sgs-sync-repo" type="text" value="Alastair06/family-checkin-data" style="padding:8px 10px; border-radius:8px; border:1.5px solid #e6dec9; font-size:0.875rem; color:#1c1917; background:#ffffff;" />
         </label>
-        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#334155;">
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#3e362a;">
           分支
-          <input id="sgs-sync-branch" type="text" value="main" style="padding:8px 10px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:0.875rem; color:#0f172a; background:#ffffff;" />
+          <input id="sgs-sync-branch" type="text" value="main" style="padding:8px 10px; border-radius:8px; border:1.5px solid #e6dec9; font-size:0.875rem; color:#1c1917; background:#ffffff;" />
         </label>
       </div>
 
-      <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#334155; margin-bottom:14px;">
-        GitHub 只读 Token (Fine-grained Contents: Read-only)
-        <input id="sgs-sync-token" type="password" placeholder="粘贴 gh_... 或 github_pat_..." autocomplete="off" style="padding:8px 10px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:0.875rem; color:#0f172a; background:#ffffff;" />
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:0.875rem; font-weight:700; color:#3e362a; margin-bottom:14px;">
+        只读 Token
+        <input id="sgs-sync-token" type="password" placeholder="ghp_... / github_pat_..." autocomplete="off" style="padding:8px 10px; border-radius:8px; border:1.5px solid #e6dec9; font-size:0.875rem; color:#1c1917; background:#ffffff;" />
       </label>
 
-      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
-        <button type="button" id="btn-sgs-sync-now" style="flex:1; min-width:140px; padding:10px 14px; border-radius:12px; border:2px solid #92400e; background:linear-gradient(135deg, #d97706, #b45309); color:#fefce8; font-size:0.9375rem; font-weight:900; cursor:pointer;">
-          立即只读同步
-        </button>
-        <button type="button" id="btn-sgs-sync-guest" style="padding:10px 14px; border-radius:12px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:0.875rem; font-weight:800; cursor:pointer;">
-          切换访客体验
-        </button>
-        <button type="button" id="btn-sgs-sync-clear-cache" style="padding:10px 14px; border-radius:12px; border:1.5px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:0.875rem; font-weight:800; cursor:pointer;">
-          清理立绘缓存
-        </button>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
+        <button type="button" id="btn-sgs-sync-now" style="flex:1; min-width:120px; padding:9px 14px; border-radius:10px; border:none; background:#b45309; color:#fdfbf7; font-size:0.9375rem; font-weight:800; cursor:pointer;">同步</button>
+        <button type="button" id="btn-sgs-sync-guest" style="padding:9px 14px; border-radius:10px; border:1.5px solid #e6dec9; background:#ffffff; color:#3e362a; font-size:0.875rem; font-weight:700; cursor:pointer;">访客</button>
+        <button type="button" id="btn-sgs-sync-clear-cache" style="padding:9px 14px; border-radius:10px; border:1.5px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:0.875rem; font-weight:700; cursor:pointer;">清缓存</button>
       </div>
     </div>
   </div>

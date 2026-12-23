@@ -530,43 +530,25 @@ class PushWarGameApp {
       const canClaim = !isClaimed && (totalFactionStars >= chest.stars);
       const progressRatio = Math.min(1.0, totalFactionStars / chest.stars);
 
-      const card = document.createElement("div");
-      card.className = `star-chest-card ${isClaimed ? 'claimed' : (canClaim ? 'can-claim' : '')}`;
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = `star-chest-pill ${isClaimed ? 'claimed' : (canClaim ? 'can-claim' : '')}`;
+      pill.title = `${chest.name} (${totalFactionStars}/${chest.stars}⭐) ${chest.desc || ''}`;
+      pill.textContent = isClaimed ? `✓ ${chest.stars}⭐` : (canClaim ? `🎁 ${chest.stars}⭐` : `🔒 ${chest.stars}⭐`);
 
-      card.innerHTML = `
-        <div class="chest-icon-box">
-          <span>${isClaimed ? '📦' : (canClaim ? '🎁' : '🔒')}</span>
-        </div>
-        <div class="chest-info-col">
-          <div class="chest-name-title">
-            <span>${chest.name}</span>
-          </div>
-          <div class="chest-prog-text">
-            <span>需达到: ${chest.stars}⭐ (当前: ${totalFactionStars}/${chest.stars})</span>
-          </div>
-          <div class="chest-bar-bg">
-            <div class="chest-bar-fill" style="width: ${Math.floor(progressRatio * 100)}%;"></div>
-          </div>
-        </div>
-        <button class="btn-chest-claim ${isClaimed ? 'claim-done' : (canClaim ? 'claim-ready' : 'claim-locked')}" data-chest-id="${chest.id}">
-          ${isClaimed ? '已领取 √' : (canClaim ? '领取宝物 🎁' : '待达标 🔒')}
-        </button>
-      `;
-
-      const btn = card.querySelector(".btn-chest-claim");
       if (canClaim) {
-        btn?.addEventListener("click", (e) => {
+        pill.addEventListener("click", (e) => {
           e.stopPropagation();
           this.claimFactionStarChest(chest);
         });
       } else if (!isClaimed) {
-        btn?.addEventListener("click", (e) => {
+        pill.addEventListener("click", (e) => {
           e.stopPropagation();
-          showToast(`该宝箱需当前势力累积满 ${chest.stars}⭐！当前已有 ${totalFactionStars}⭐，内含:${chest.desc}`, "info");
+          showToast(`需 ${chest.stars}⭐（当前 ${totalFactionStars}⭐）`, "info");
         });
       }
 
-      container.appendChild(card);
+      container.appendChild(pill);
     });
   }
 
@@ -813,8 +795,9 @@ class PushWarGameApp {
 
     const rankEl = document.getElementById("title-player-rank");
     if (rankEl) {
-      rankEl.innerHTML = `${rankInfo.curRank.icon} ${rankInfo.curRank.name}`;
-      rankEl.title = `武庙官阶: ${rankInfo.curRank.name}\n${rankInfo.curRank.buffDesc}\n点击查看封侯录`;
+      const shortRank = rankInfo.curRank.name.split(' · ')[1] || rankInfo.curRank.name;
+      rankEl.textContent = shortRank;
+      rankEl.title = `${rankInfo.curRank.name}\n${rankInfo.curRank.buffDesc}`;
     }
   }
 
@@ -931,23 +914,24 @@ class PushWarGameApp {
       const dropEquipId = factionDropMap[ch.id];
       const dropEquip = dropEquipId ? EQUIPMENT_DATABASE.find(e => e.id === dropEquipId) : null;
       const isEquipOwned = dropEquipId ? !!this.saveData.inventory[dropEquipId] : false;
-      const dropHintText = dropEquip 
-        ? (isEquipOwned ? `🧩 搜集残卷: ${dropEquip.name} x2~5` : `🎁 首捷必获: ${dropEquip.name}`)
-        : `🥈+${ch.rewardSilver} 💰+${ch.rewardGoldIngot}`;
+      const dropHintText = dropEquip
+        ? (isEquipOwned ? `${dropEquip.name} ×2-5` : dropEquip.name)
+        : `🥈${ch.rewardSilver}`;
 
-      const btnLabel = isUnlocked ? (isThreeStars ? '演兵再战 ⚔️' : (stars > 0 ? '再搴敌阵 ⚔️' : '出征 ⚔️')) : '🔒 待解锁';
+      const btnLabel = isUnlocked ? (stars > 0 ? '再战' : '出征') : '🔒';
+      const shortName = (ch.title.split(" · ")[1] || ch.name || ch.title).trim();
 
       card.innerHTML = `
         <div class="chapter-card-top">
           <div class="chapter-avatar">${chapterAvatarHtml}</div>
           <div class="chapter-card-info">
-            <div class="chapter-num-tag">第 ${ch.id} 章 · ${ch.name}</div>
-            <div class="chapter-name-title">${ch.title.split(" · ")[1] || ch.title}</div>
+            <div class="chapter-num-tag">第${ch.id}章</div>
+            <div class="chapter-name-title">${shortName}</div>
           </div>
         </div>
         <div class="chapter-stars-row">${starStr}</div>
         <div class="chapter-card-bottom">
-          <span class="chapter-reward-tag" style="background:${isEquipOwned ? '#f0fdf4' : '#fffbeb'}; color:${isEquipOwned ? '#166534' : '#b45309'}; border:1px solid ${isEquipOwned ? '#bbf7d0' : '#fde68a'}; font-size:0.8125rem; font-weight:bold;">
+          <span class="chapter-reward-tag" style="background:${isEquipOwned ? '#f0fdf4' : '#fffbeb'}; color:${isEquipOwned ? '#166534' : '#92400e'}; border:1px solid ${isEquipOwned ? '#bbf7d0' : '#fde68a'}; font-size:0.8125rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:165px;">
             ${dropHintText}
           </span>
           <button class="btn-enter-stage">${btnLabel}</button>
@@ -992,8 +976,10 @@ class PushWarGameApp {
       ch = this.getCurrentChapterConfig(stageId);
     }
 
-    document.getElementById("pre-stage-title").textContent = ch.title;
-    document.getElementById("pre-stage-sub").textContent = ch.subtitle;
+    const preTitleEl = document.getElementById("pre-stage-title");
+    if (preTitleEl) preTitleEl.textContent = ch.title;
+    const preSubEl = document.getElementById("pre-stage-sub");
+    if (preSubEl) preSubEl.textContent = ch.subtitle;
 
     const preAvatarEl = document.getElementById("pre-stage-avatar");
     if (ch.enemyAvatar && (ch.enemyAvatar.endsWith('.png') || ch.enemyAvatar.includes('/'))) {
@@ -1001,9 +987,12 @@ class PushWarGameApp {
     } else {
       preAvatarEl.textContent = ch.enemyAvatar;
     }
-    document.getElementById("pre-enemy-hp-badge").textContent = stageId === 'endless' ? `纪录: ${this.saveData.maxEndlessWave || 0} 波` : ("敌寨血量: " + ch.castleHp);
-    document.getElementById("pre-enemy-types").textContent = "敌军主力：" + ch.briefing.enemyType;
-    document.getElementById("pre-strategy-tip").textContent = ch.briefing.strategyTip;
+    const preEnemyHpEl = document.getElementById("pre-enemy-hp-badge");
+    if (preEnemyHpEl) preEnemyHpEl.textContent = stageId === 'endless' ? `最佳 ${this.saveData.maxEndlessWave || 0} 波` : `敌寨 ${ch.castleHp}`;
+    const preEnemyTypesEl = document.getElementById("pre-enemy-types");
+    if (preEnemyTypesEl) preEnemyTypesEl.textContent = ch.briefing.enemyType;
+    const preTipEl = document.getElementById("pre-strategy-tip");
+    if (preTipEl) preTipEl.textContent = ch.briefing.strategyTip;
 
     // 渲染战役多元目标与名将出征编队
     this.renderPreBattleObjectiveAndSquad(ch);
@@ -1084,10 +1073,9 @@ class PushWarGameApp {
       if (extraMessage) {
         statusEl.textContent = extraMessage;
       } else if (st.mode === "synced") {
-        const tsText = st.lastSyncAt ? new Date(st.lastSyncAt).toLocaleString("zh-CN") : "刚刚";
-        statusEl.textContent = `已同步 ${st.unlockedHeroIds.length}/50 名将（更新于 ${tsText}）`;
+        statusEl.textContent = `已同步 ${st.unlockedHeroIds.length} / 50`;
       } else {
-        statusEl.textContent = "当前状态：访客体验（试用刘备、关羽、张飞）";
+        statusEl.textContent = "访客模式 · 试用刘关张";
       }
       statusEl.style.background = isError ? "#fef2f2" : (st.mode === "synced" ? "#f0fdf4" : "#fffbeb");
       statusEl.style.borderColor = isError ? "#fca5a5" : (st.mode === "synced" ? "#86efac" : "#fde68a");
@@ -1171,7 +1159,7 @@ class PushWarGameApp {
 
     const pill = document.getElementById("squad-counter-pill");
     if (pill) {
-      pill.textContent = `已遣 ${selected.length} / 3`;
+      pill.textContent = `${selected.length} / 3`;
       pill.style.background = selected.length === 3 ? '#dbeafe' : '#fef3c7';
       pill.style.color = selected.length === 3 ? '#1e40af' : '#b45309';
     }
@@ -1190,18 +1178,13 @@ class PushWarGameApp {
           const sgs = SGS_BY_HERO_ID[heroId];
           const camp = sgs?.camp || meta.camp || HERO_CAMP_MAP[heroId] || 'shu';
           const g = getHeroGrowthBonuses(heroId, this.saveData.heroProgress?.[heroId]);
-          const tierTag = g.tier >= 2 ? '👑' : (g.tier === 1 ? '🥈' : '');
-          const firstSkill = sgs?.skills?.[0]?.name || '';
           slotCard.classList.add('sgs-framed', getFactionStyle(camp).cls);
+          slotCard.title = "点击换下";
           slotCard.innerHTML = `
             <div class="sgs-card-topbar">${renderSgsTopBarHtml(sgs, { compact: true })}</div>
             <img src="${meta.avatar}" alt="${meta.name}" class="squad-slot-avatar" />
-            <div class="squad-slot-name">${tierTag}${meta.name}</div>
-            <div style="font-size:0.8125rem; color:#475569; margin-top:1px; display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;">
-              <span style="color:#0284c7; font-weight:800;">Lv.${g.lv}</span>
-              ${firstSkill ? `<span class="sgs-skill-chip">${firstSkill}</span>` : ''}
-            </div>
-            <div class="squad-slot-remove-tag">换下</div>
+            <div class="squad-slot-name">${meta.name}</div>
+            <div style="font-size:0.8125rem; color:#0284c7; font-weight:800; margin-top:1px;">Lv.${g.lv}</div>
           `;
           const slotImg = slotCard.querySelector('.squad-slot-avatar');
           if (slotImg) hydrateSgsPortrait(slotImg, heroId, sgsSync);
@@ -1230,29 +1213,26 @@ class PushWarGameApp {
 
     const costPill = document.getElementById("pre-squad-cost-pill");
     if (costPill) {
-      costPill.textContent = `耗资: ${totalCost} 🪙`;
+      costPill.textContent = `${totalCost} 铜`;
     }
 
+    const synSection = document.getElementById("pre-squad-synergies-section");
     const synEl = document.getElementById("pre-squad-synergies");
+    if (synSection) synSection.classList.toggle("hidden", activeSynergies.length === 0);
     if (synEl) {
       synEl.innerHTML = "";
-      if (activeSynergies.length === 0) {
-        synEl.innerHTML = `<span style="font-size:0.8125rem; color:#94a3b8; padding:2px 0;">暂无羁绊</span>`;
-      } else {
-        activeSynergies.forEach(syn => {
-          const badge = document.createElement("div");
-          badge.className = `synergy-pill-badge ${syn.category}`;
-          badge.title = syn.desc;
-          // 只保留简短精炼的核心效果
-          const cleanBonus = (syn.shortBonus || syn.desc || '').split(/[，,]/)[0];
-          badge.innerHTML = `
-            <span>${syn.icon}</span>
-            <strong>${syn.name}</strong>
-            <span class="synergy-short-desc">${cleanBonus}</span>
-          `;
-          synEl.appendChild(badge);
-        });
-      }
+      activeSynergies.forEach(syn => {
+        const badge = document.createElement("div");
+        badge.className = `synergy-pill-badge ${syn.category}`;
+        badge.title = syn.desc;
+        const cleanBonus = (syn.shortBonus || syn.desc || '').split(/[，,]/)[0];
+        badge.innerHTML = `
+          <span>${syn.icon}</span>
+          <strong>${syn.name}</strong>
+          <span class="synergy-short-desc">${cleanBonus}</span>
+        `;
+        synEl.appendChild(badge);
+      });
     }
 
     // 绑定阵营分类筛选按钮
@@ -1297,11 +1277,8 @@ class PushWarGameApp {
         const pillBtn = document.createElement("div");
         pillBtn.className = `squad-roster-pill sgs-framed ${fStyle.cls} ${isSelected ? "active" : ""}`;
         pillBtn.innerHTML = `
-          <span class="sgs-faction-seal is-compact">${sgs?.faction || fStyle.label}</span>
           <img src="${meta.avatar}" alt="${meta.name}" class="squad-roster-pill-img" />
-          <span class="squad-roster-pill-name">${tierTag}${meta.name} <span style="color:#0284c7; font-size:0.8125rem;">Lv.${g.lv}</span></span>
-          <span class="sgs-pack-badge is-compact">${sgs?.packShort || '标'}</span>
-          <span class="squad-roster-pill-badge">${isSelected ? "出战" : "待命"}</span>
+          <span class="squad-roster-pill-name">${meta.name}</span>
         `;
 
         pillBtn.onclick = () => {
@@ -2006,7 +1983,7 @@ class PushWarGameApp {
 
     const syncSoundButtonsUI = () => {
       const titleSoundText = document.getElementById("title-sound-text");
-      if (titleSoundText) titleSoundText.textContent = sound.enabled ? "音效: 开" : "音效: 关";
+      if (titleSoundText) titleSoundText.textContent = sound.enabled ? "音效开" : "音效关";
       const hudSoundLabel = document.getElementById("hud-sound-label");
       if (hudSoundLabel) hudSoundLabel.textContent = sound.enabled ? "音效" : "静音";
       const soundBtn = document.getElementById("btn-sound-toggle");
@@ -2315,27 +2292,27 @@ class PushWarGameApp {
 
     if (btnEx100) {
       btnEx100.disabled = copper < 500;
-      btnEx100.textContent = copper >= 500 ? "🪙 500 熔铸 100 银两" : "铜钱不足 (需 500)";
+      btnEx100.textContent = copper >= 500 ? "500 铜" : "不足";
     }
     if (btnEx260) {
       btnEx260.disabled = copper < 1200;
-      btnEx260.textContent = copper >= 1200 ? "🪙 1200 拨付 260 银两" : "铜钱不足 (需 1200)";
+      btnEx260.textContent = copper >= 1200 ? "1200 铜" : "不足";
     }
     if (btnWall) {
       const isWallMax = (this.saveData.upgrades.copperWallHp || 0) >= 1500;
       if (isWallMax) {
         btnWall.disabled = true;
-        btnWall.textContent = "✅ 要塞血量已达最高防度";
+        btnWall.textContent = "满级";
         btnWall.classList.add("btn-upgrade-maxed");
       } else {
         btnWall.disabled = copper < 400;
-        btnWall.textContent = copper >= 400 ? "🪙 400 劳役加固 (+150血)" : "铜钱不足 (需 400)";
+        btnWall.textContent = copper >= 400 ? "400 铜" : "不足";
         btnWall.classList.remove("btn-upgrade-maxed");
       }
     }
 
     // 辅助函数：根据银两和铜钱自动设置升级按钮文字与智能补齐
-    const updateUpgradeBtn = (btnId, costSilver, isMax, maxText = "✅ 已升至满级 (MAX)") => {
+    const updateUpgradeBtn = (btnId, costSilver, isMax, maxText = "满级") => {
       const btn = document.getElementById(btnId);
       if (!btn) return;
       if (isMax) {
@@ -2349,18 +2326,18 @@ class PushWarGameApp {
 
       if (silver >= costSilver) {
         btn.disabled = false;
-        btn.textContent = `🥈 ${costSilver} 银两研习`;
+        btn.textContent = `${costSilver} 银`;
         btn.classList.remove("btn-upgrade-autoconvert");
       } else {
         const deficit = costSilver - silver;
-        const neededCopper = deficit * 5; // 5 铜钱 = 1 银两折算率
+        const neededCopper = deficit * 5;
         if (copper >= neededCopper) {
           btn.disabled = false;
-          btn.textContent = `🪙 补齐差额升级 (耗 ${neededCopper} 铜钱)`;
+          btn.textContent = `补 ${neededCopper} 铜`;
           btn.classList.add("btn-upgrade-autoconvert");
         } else {
           btn.disabled = true;
-          btn.textContent = `银两不足 (还差 ${deficit} 银两)`;
+          btn.textContent = "不足";
           btn.classList.remove("btn-upgrade-autoconvert");
         }
       }
@@ -2404,19 +2381,19 @@ class PushWarGameApp {
     const stealCost = stealRank >= 5 ? 0 : [160, 200, 240, 280, 320][stealRank];
     const defCost = defRank >= 5 ? 0 : [120, 150, 180, 210, 240][defRank];
 
-    updateUpgradeBtn("btn-buy-army-dodge", dodgeCost, dodgeRank >= 5, "✅ 身法已登峰造极 (MAX)");
-    updateUpgradeBtn("btn-buy-army-stun-resist", stunCost, stunRank >= 5, "✅ 铁志百战不屈 (MAX)");
-    updateUpgradeBtn("btn-buy-army-crit", critCost, critRank >= 5, "✅ 破阵枪芒无双 (MAX)");
-    updateUpgradeBtn("btn-buy-army-lifesteal", stealCost, stealRank >= 5, "✅ 嗜血刀法大成 (MAX)");
-    updateUpgradeBtn("btn-buy-army-defense", defCost, defRank >= 5, "✅ 玄铁重甲大成 (MAX)");
+    updateUpgradeBtn("btn-buy-army-dodge", dodgeCost, dodgeRank >= 5);
+    updateUpgradeBtn("btn-buy-army-stun-resist", stunCost, stunRank >= 5);
+    updateUpgradeBtn("btn-buy-army-crit", critCost, critRank >= 5);
+    updateUpgradeBtn("btn-buy-army-lifesteal", stealCost, stealRank >= 5);
+    updateUpgradeBtn("btn-buy-army-defense", defCost, defRank >= 5);
 
     updateUpgradeBtn("btn-buy-infantry", 120, this.saveData.upgrades.infantryHp >= 240);
     updateUpgradeBtn("btn-buy-archer", 150, this.saveData.upgrades.archerPower >= 32);
     updateUpgradeBtn("btn-buy-economy", 200, this.saveData.upgrades.economyRate >= 28);
     updateUpgradeBtn("btn-buy-bomb", 180, this.saveData.upgrades.bombPower >= 270);
     updateUpgradeBtn("btn-buy-castle", 140, this.saveData.upgrades.castleHp >= 2000);
-    updateUpgradeBtn("btn-buy-tower", 160, this.saveData.upgrades.towerDmg, "✅ 箭塔守军已研习");
-    updateUpgradeBtn("btn-buy-charm", 130, this.saveData.upgrades.superCharm, "✅ 倾国倾城已生效");
+    updateUpgradeBtn("btn-buy-tower", 160, this.saveData.upgrades.towerDmg);
+    updateUpgradeBtn("btn-buy-charm", 130, this.saveData.upgrades.superCharm);
   }
 
   // 绑定神工坊科技升级与铜钱兑换事件 (支持铜钱自动补齐银两)
@@ -2705,7 +2682,8 @@ class PushWarGameApp {
       heroCurrentAvatarEl.textContent = currentHero.icon;
     }
     document.getElementById("hero-current-name").textContent = currentHero.name;
-    document.getElementById("hero-current-title").textContent = currentHero.title;
+    const heroTitleEl = document.getElementById("hero-current-title");
+    if (heroTitleEl) heroTitleEl.textContent = currentHero.title;
 
     const classBadgeEl = document.getElementById("hero-class-badge");
     if (classBadgeEl) {
@@ -2783,13 +2761,16 @@ class PushWarGameApp {
     document.getElementById("hero-attr-speed").textContent = totalSpeed.toFixed(2);
     document.getElementById("hero-bonus-speed").textContent = bonusSpdVal > 0 ? `(+${bonusSpdVal.toFixed(2)})` : `(+0)`;
 
+    const skillsRow = document.getElementById("hero-skills-summary-row");
+    const skillsSummaryEl = document.getElementById("hero-skills-summary");
     if (bonus.skills.length > 0) {
-      document.getElementById("hero-skills-summary").textContent = bonus.skills.map(s => s.name).join("、");
+      if (skillsRow) skillsRow.classList.remove("hidden");
+      if (skillsSummaryEl) skillsSummaryEl.textContent = bonus.skills.map(s => s.name).join("、");
     } else {
-      document.getElementById("hero-skills-summary").textContent = "暂无 (升至3星解锁神技)";
+      if (skillsRow) skillsRow.classList.add("hidden");
+      if (skillsSummaryEl) skillsSummaryEl.textContent = "";
     }
 
-    // 渲染三大装备槽位
     const updateSlot = (slotKey, defaultIcon, defaultTitle) => {
       const equipId = loadout[slotKey];
       const iconEl = document.getElementById(`slot-icon-${slotKey}`);
@@ -2812,15 +2793,15 @@ class PushWarGameApp {
         if (descEl) descEl.textContent = data.stats.desc;
       } else {
         if (iconEl) iconEl.textContent = defaultIcon;
-        if (nameEl) nameEl.textContent = `【${defaultTitle}】未穿戴`;
+        if (nameEl) nameEl.textContent = `${defaultTitle} · 空`;
         if (starEl) starEl.textContent = "";
-        if (descEl) descEl.textContent = "点击右侧按钮选择装备佩戴，大幅强化属性！";
+        if (descEl) descEl.textContent = "";
       }
     };
 
-    updateSlot("weapon", "🗡️", "神兵武器");
-    updateSlot("armor", "🦺", "宝甲防具");
-    updateSlot("mount", "🐎", "坐骑名驹");
+    updateSlot("weapon", "🗡️", "武器");
+    updateSlot("armor", "🦺", "防具");
+    updateSlot("mount", "🐎", "坐骑");
   }
 
   // 打开装配选择浮层
@@ -3299,9 +3280,9 @@ class PushWarGameApp {
     const recruitedGeneralsCount = recruited.filter(id => namedGenerals.some(g => g.id === id)).length;
 
     if (this.galleryFilterCamp === 'other') {
-      pill.textContent = `🏹 已收录兵种: 14 / 14`;
+      pill.textContent = `兵械 14`;
     } else {
-      pill.textContent = `📚 已收录名将: ${recruitedGeneralsCount} / ${namedGenerals.length || 50}`;
+      pill.textContent = `${recruitedGeneralsCount} / ${namedGenerals.length || 50}`;
     }
   }
 
@@ -3331,27 +3312,17 @@ class PushWarGameApp {
       card.className = `gal-nav-card ${sgs ? `sgs-framed ${fStyle.cls}` : ''} ${isRecruited ? 'is-recruited' : 'is-locked'} ${idx === 0 ? 'active' : ''}`;
       const iconHtml = gen.image ? `<img src="${gen.image}" class="gal-nav-img" alt="${gen.name}" />` : gen.icon;
 
-      const statusBadgeHtml = isNamedGeneral
-        ? (isRecruited
-            ? `<span class="gal-status-pill recruited">已解锁</span>`
-            : `<span class="gal-status-pill locked">未解锁</span>`)
-        : `<span class="gal-status-pill recruited">常用</span>`;
-
       const gInfo = (isNamedGeneral && isRecruited)
         ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id])
         : null;
-      const lvChip = gInfo ? ` <span style="color:#0284c7; font-weight:bold; font-size:0.8125rem;">Lv.${gInfo.lv}</span>` : '';
-      const sealHtml = sgs ? `<span class="sgs-faction-seal is-compact">${sgs.faction}</span>` : '';
-      const packHtml = sgs ? `<span class="sgs-pack-badge is-compact">${sgs.packShort}</span>` : '';
+      const lvChip = gInfo ? ` <span style="color:#0284c7; font-weight:700; font-size:0.8125rem;">Lv.${gInfo.lv}</span>` : '';
+      const lockMark = (isNamedGeneral && !isRecruited) ? `<span style="color:#8c7d62; font-size:0.8125rem;" aria-label="未解锁">🔒</span>` : '';
 
       card.innerHTML = `
         <span class="gal-nav-icon">${iconHtml}</span>
-        <div style="flex:1; min-width:0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-            <div class="gal-nav-name" style="display:flex; align-items:center; gap:4px; min-width:0;">${sealHtml}<span>${gen.name}</span>${lvChip}</div>
-            ${statusBadgeHtml}
-          </div>
-          <div class="gal-nav-tag" style="display:flex; align-items:center; gap:5px; margin-top:2px;">${packHtml}<span>${gInfo ? `${gInfo.classBadge} ${gInfo.className}` : (gen.title ? gen.title.split(" · ")[0] : (gen.camp || '兵种'))}</span></div>
+        <div style="flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <div class="gal-nav-name" style="display:flex; align-items:center; gap:5px; min-width:0;"><span>${gen.name}</span>${lvChip}</div>
+          ${lockMark}
         </div>
       `;
 
@@ -3430,14 +3401,12 @@ class PushWarGameApp {
 
     document.getElementById("gal-name").textContent = gen.name;
     document.getElementById("gal-title").textContent = gen.title;
-    document.getElementById("gal-cost").textContent = "🪙 铜钱花费: " + gen.cost;
+    document.getElementById("gal-cost").textContent = `${gen.cost} 铜`;
 
     const galGrowth = isNamedGen ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id]) : null;
     const galGrowthEl = document.getElementById("gal-growth-line");
     if (galGrowthEl) {
-      galGrowthEl.textContent = galGrowth
-        ? `${galGrowth.classBadge} Lv.${galGrowth.lv} · ${galGrowth.className} (EXP ${galGrowth.lv >= MAX_HERO_LEVEL ? 'MAX' : `${galGrowth.exp}/${galGrowth.nextExp}`})`
-        : "";
+      galGrowthEl.textContent = galGrowth ? `Lv.${galGrowth.lv} · ${galGrowth.className}` : "";
     }
 
     const gBaseHp = typeof gen.hp === 'number' ? gen.hp : (parseInt(gen.hp) || 0);
@@ -3452,10 +3421,12 @@ class PushWarGameApp {
       if (sgs) featureEl.innerHTML = renderSgsSkillCardsHtml(sgs);
       else featureEl.textContent = gen.feature;
     }
-    document.getElementById("gal-counter").textContent = gen.counter;
-    document.getElementById("gal-story").textContent = gen.story;
+    const galCounterEl = document.getElementById("gal-counter");
+    if (galCounterEl) galCounterEl.textContent = gen.counter;
+    const galStoryEl = document.getElementById("gal-story");
+    if (galStoryEl) galStoryEl.textContent = gen.story;
 
-    // 名将解锁严格对齐《家庭每日打卡》，取消游戏内付费招纳
+    const actionBar = document.getElementById("gal-action-bar");
     const statusText = document.getElementById("gal-recruit-status-text");
     const recruitBtn = document.getElementById("btn-gal-recruit");
     if (statusText && recruitBtn) {
@@ -3463,18 +3434,15 @@ class PushWarGameApp {
       const isNamedGeneral = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun', 'god'].includes(gen.camp));
       const isRecruited = isNamedGeneral ? recruited.includes(gen.id) : true;
 
-      if (!isNamedGeneral) {
+      if (!isNamedGeneral || isRecruited) {
+        if (actionBar) actionBar.classList.add("hidden");
         statusText.innerHTML = "";
         recruitBtn.style.display = "none";
-      } else if (isRecruited) {
-        const modeNote = sgsSync.isSynced() ? "已通过打卡解锁" : "访客试用名将";
-        statusText.innerHTML = `<span style="color:#16a34a; font-weight:bold; font-size:0.92rem;">🎖️ ${modeNote}（可直接编队出征）</span>`;
-        recruitBtn.style.display = "none";
       } else {
-        const milestoneHint = gen.isGod ? "（神将需完成打卡里程碑解锁）" : "";
-        statusText.innerHTML = `<span style="color:#92400e; font-size:0.875rem;">🔒 未解锁 · 需在《家庭每日打卡》解锁${milestoneHint}</span>`;
+        if (actionBar) actionBar.classList.remove("hidden");
+        statusText.innerHTML = `<span style="color:#92400e; font-size:0.875rem;">🔒 未解锁</span>`;
         recruitBtn.style.display = "inline-flex";
-        recruitBtn.textContent = "🔄 同步解锁进度";
+        recruitBtn.textContent = "同步";
         recruitBtn.onclick = () => this.openSgsSyncModal();
       }
     }
