@@ -15,6 +15,16 @@
   --jade-9: #059669;
   --azure-9: #0284C7;
   --amber-9: #D97706;
+  --sgs-wei-border: #1D4ED8;
+  --sgs-wei-tint: #EFF6FF;
+  --sgs-shu-border: #15803D;
+  --sgs-shu-tint: #F0FDF4;
+  --sgs-wu-border: #B91C1C;
+  --sgs-wu-tint: #FEF2F2;
+  --sgs-qun-border: #57534E;
+  --sgs-qun-tint: #F5F5F4;
+  --sgs-god-border: #B45309;
+  --sgs-god-tint: #FFFBEB;
   --ease-damped: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -4178,4 +4188,307 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
   .sgs-hand-divider { height: 58px; margin: 0 2px; }
   .sgs-tactical-banner { top: 92px; font-size: 0.875rem; padding: 6px 14px; }
   .hero-deployed-badge, .hero-deployed-text { white-space: nowrap; padding: 1px 4px; font-size: 0.8125rem; }
+  .gallery-layout-container { grid-template-columns: 1fr !important; display: flex !important; flex-direction: column !important; overflow-y: auto; padding: 10px !important; gap: 10px !important; }
+  .gallery-sidebar-box { width: 100% !important; max-width: 100% !important; max-height: 158px !important; }
+  .gallery-sidebar { width: 100% !important; max-width: 100% !important; min-width: 0 !important; display: flex !important; flex-direction: row !important; overflow-x: auto !important; overflow-y: hidden !important; gap: 8px; padding-bottom: 4px; align-items: stretch; }
+  .gal-nav-card { flex: 0 0 232px !important; width: 232px !important; min-width: 232px !important; min-height: 62px !important; }
+  .gal-nav-card .gal-nav-name, .gal-nav-card .gal-nav-tag { white-space: nowrap; }
+  .gallery-detail-panel { width: 100% !important; padding: 12px !important; }
+  .gallery-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hero-loadout-container { padding: 8px 12px !important; }
+  .hero-loadout-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
+  #view-armory-screen { overflow-y: auto; }
+  .prebattle-dialog-box { max-width: 96vw !important; max-height: 94vh !important; overflow-y: auto !important; padding: 12px !important; }
+  .squad-slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .squad-slot-card.occupied.sgs-framed { padding: 0 0 6px 0 !important; }
+  .sgs-card-topbar { padding: 4px 6px !important; }
 }
+
+/* ================= 三国杀五势力武将牌框（图鉴 / 武库 / 战前编队） ================= */
+.faction-wei { --card-border: var(--sgs-wei-border); --card-tint: var(--sgs-wei-tint); --seal-bg: #1D4ED8; }
+.faction-shu { --card-border: var(--sgs-shu-border); --card-tint: var(--sgs-shu-tint); --seal-bg: #15803D; }
+.faction-wu  { --card-border: var(--sgs-wu-border);  --card-tint: var(--sgs-wu-tint);  --seal-bg: #B91C1C; }
+.faction-qun { --card-border: var(--sgs-qun-border); --card-tint: var(--sgs-qun-tint); --seal-bg: #44403C; }
+.faction-god { --card-border: var(--sgs-god-border); --card-tint: var(--sgs-god-tint); --seal-bg: #B45309; }
+
+.sgs-card-topbar {
+  width: 100%;
+  background: var(--card-tint, #F7F3EB);
+  border-bottom: 1.5px solid var(--card-border, #CFC3A6);
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sgs-card-topbar.hidden {
+  display: none !important;
+}
+
+.sgs-top-left,
+.sgs-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sgs-faction-seal {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--seal-bg, #44403C);
+  color: #FFFFFF;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.sgs-faction-seal.is-compact {
+  width: 19px;
+  height: 19px;
+  font-size: 0.8125rem;
+  border-radius: 5px;
+}
+
+.sgs-hp-magatamas {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sgs-magatama-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.sgs-pack-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border, #92400e);
+  background: #FFFFFF;
+  color: #1C1917;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.sgs-pack-badge.is-compact {
+  padding: 0 6px;
+}
+
+.sgs-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.sgs-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--card-tint, #FEF3C7);
+  border: 1px solid var(--card-border, #D97706);
+  color: #1C1917;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sgs-skill-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #E2E8F0;
+}
+
+.sgs-skill-detail-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.sgs-skill-desc {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #1E293B;
+}
+
+.sgs-quote-box {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--card-border, #B45309);
+  background: var(--card-tint, #FFFBEB);
+  color: #3E362A;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border-radius: 0 8px 8px 0;
+}
+
+.sgs-quote-box.hidden {
+  display: none !important;
+}
+
+/* 图鉴五势力牌框 */
+.gal-nav-card.sgs-framed {
+  border-left: 4px solid var(--card-border, #94a3b8);
+}
+
+.gal-nav-card.sgs-framed.active {
+  background: var(--card-tint, #EFF6FF) !important;
+  border-color: var(--card-border, #2563EB) !important;
+}
+
+.gallery-detail-panel.sgs-framed {
+  border: 2.5px solid var(--card-border, #cbd5e1);
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.gallery-detail-panel.sgs-framed > *:not(.sgs-card-topbar) {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+
+.gallery-detail-panel.sgs-framed > .gallery-detail-header {
+  margin-top: 14px;
+}
+
+.gallery-detail-panel.sgs-framed > .gal-action-bar {
+  margin-bottom: 16px;
+}
+
+.gallery-avatar-preview.sgs-portrait-frame {
+  position: relative;
+  border: 2px solid var(--card-border, #d97706);
+  background: var(--card-tint, #fefce8);
+  overflow: hidden;
+}
+
+.sgs-lock-ribbon {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(28, 25, 23, 0.86);
+  color: #FEF08A;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  text-align: center;
+  padding: 2px 0;
+}
+
+.is-real-portrait {
+  object-fit: cover !important;
+  image-rendering: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 8px;
+}
+
+/* 武库五势力名将页签与左侧牌框 */
+.hero-nav-sgs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--card-border, #cbd5e1);
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: 0.875rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.16s var(--ease-damped), background 0.16s;
+}
+
+.hero-nav-sgs-btn.active {
+  background: var(--card-tint, #EFF6FF);
+  box-shadow: 0 2px 0 var(--card-border, #2563eb);
+}
+
+.hero-nav-sgs-btn.is-sgs-locked {
+  opacity: 0.62;
+  filter: grayscale(0.5);
+}
+
+.hero-card-left.sgs-framed {
+  border: 2.5px solid var(--card-border, #cbd5e1) !important;
+  padding: 0 0 14px 0 !important;
+  overflow: hidden;
+}
+
+.hero-card-left.sgs-framed > *:not(.sgs-card-topbar) {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+
+.hero-card-left.sgs-framed > .hero-avatar-large {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  border-radius: 12px;
+  border: 2px solid var(--card-border, #d97706);
+  background: var(--card-tint, #fefce8);
+  overflow: hidden;
+}
+
+/* 战前编队五势力出战卡槽与待命列表 */
+.squad-slot-card.occupied.sgs-framed {
+  border: 2px solid var(--card-border, #d97706);
+  background: #FFFFFF;
+  padding: 0 0 6px 0;
+  overflow: hidden;
+}
+
+.squad-slot-card.occupied.sgs-framed .squad-slot-avatar {
+  margin-top: 4px;
+  border-radius: 8px;
+}
+
+.squad-roster-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.squad-roster-pill.sgs-framed {
+  border: 1.5px solid var(--card-border, #cbd5e1);
+  border-left: 4px solid var(--card-border, #cbd5e1);
+  background: #FFFFFF;
+  padding: 4px 8px;
+  gap: 5px;
+}
+
+.squad-roster-pill.sgs-framed.active {
+  background: var(--card-tint, #EFF6FF);
+  box-shadow: 0 2px 0 var(--card-border, #2563EB);
+}
+
+.roster-camp-btn[data-camp="wei"] { border-color: #1D4ED8; color: #1D4ED8; }
+.roster-camp-btn[data-camp="shu"] { border-color: #15803D; color: #15803D; }
+.roster-camp-btn[data-camp="wu"]  { border-color: #B91C1C; color: #B91C1C; }
+.roster-camp-btn[data-camp="qun"] { border-color: #57534E; color: #44403C; }
+.roster-camp-btn[data-camp="god"] { border-color: #B45309; color: #B45309; }
+.roster-camp-btn.active[data-camp="wei"] { background: #1D4ED8; color: #FFFFFF; }
+.roster-camp-btn.active[data-camp="shu"] { background: #15803D; color: #FFFFFF; }
+.roster-camp-btn.active[data-camp="wu"]  { background: #B91C1C; color: #FFFFFF; }
+.roster-camp-btn.active[data-camp="qun"] { background: #44403C; color: #FFFFFF; }
+.roster-camp-btn.active[data-camp="god"] { background: #B45309; color: #FFFFFF; }

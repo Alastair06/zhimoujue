@@ -285,11 +285,11 @@
               <div style="font-size:0.875rem; color:#475569; font-weight:bold;">待命名将</div>
               <div class="roster-camp-filter-bar" id="roster-camp-filter-bar">
                 <button class="roster-camp-btn active" data-camp="all">全部</button>
-                <button class="roster-camp-btn" data-camp="shu">🟢 蜀</button>
-                <button class="roster-camp-btn" data-camp="wu">🔵 吴</button>
-                <button class="roster-camp-btn" data-camp="wei">🔴 魏</button>
-                <button class="roster-camp-btn" data-camp="qun">🟡 群</button>
-                <button class="roster-camp-btn" data-camp="god">✨ 神</button>
+                <button class="roster-camp-btn" data-camp="wei">魏</button>
+                <button class="roster-camp-btn" data-camp="shu">蜀</button>
+                <button class="roster-camp-btn" data-camp="wu">吴</button>
+                <button class="roster-camp-btn" data-camp="qun">群</button>
+                <button class="roster-camp-btn" data-camp="god">神</button>
               </div>
             </div>
             <div class="squad-roster-list" id="pre-squad-roster">
@@ -987,10 +987,12 @@
           <!-- 武将详情与三槽位卡片 -->
           <div class="hero-loadout-grid" style="display:grid; grid-template-columns: 280px 1fr; gap:16px;">
             <!-- 左侧武将立绘与属性 -->
-            <div class="hero-card-left" style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:16px; text-align:center;">
+            <div class="hero-card-left sgs-framed faction-shu" id="armory-hero-card-left" style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:16px; text-align:center;">
+              <div class="sgs-card-topbar" id="armory-sgs-topbar"></div>
               <div class="hero-avatar-large" id="hero-current-avatar" style="font-size:3.5rem; margin-bottom:6px;">🐉</div>
               <h3 class="hero-name-large" id="hero-current-name" style="font-size:1.4rem; color:#1e293b; margin-bottom:4px;">武圣关羽</h3>
-              <div class="hero-tag-pill" id="hero-current-title" style="color:#64748b; font-size:0.85rem; margin-bottom:6px;">蜀汉五虎上将之首</div>
+              <div class="hero-tag-pill" id="hero-current-title" style="color:#64748b; font-size:0.875rem; margin-bottom:6px;">蜀汉五虎上将之首</div>
+              <div class="sgs-skill-chips" id="armory-skill-chips" style="justify-content:center; margin-bottom:8px;"></div>
               <div id="hero-growth-bar" style="margin-bottom:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.875rem; margin-bottom:4px;">
                   <strong id="hero-class-badge" style="color:#0284c7;">Lv.1 · 陷阵甲士</strong>
@@ -1000,7 +1002,7 @@
                   <div id="hero-exp-fill" style="width:0%; height:100%; background:linear-gradient(90deg, #38bdf8, #2563eb); transition:width 0.2s;"></div>
                 </div>
                 <div style="display:flex; gap:6px;">
-                  <button class="btn-sub-action" id="btn-hero-drill" style="flex:1; background:#fffbeb; border:1px solid #f59e0b; color:#b45309; padding:5px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; cursor:pointer;">🪙300 演练</button>
+                  <button class="btn-sub-action" id="btn-hero-drill" style="flex:1; display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:3px; white-space:nowrap; background:#fffbeb; border:1px solid #f59e0b; color:#b45309; padding:5px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; cursor:pointer;"><img src="assets/ui/coin_copper.webp" class="ui-icon-nano" alt="" />300 演练</button>
                   <button class="btn-sub-action" id="btn-hero-promote" style="flex:1; background:#eff6ff; border:1px solid #3b82f6; color:#1d4ed8; padding:5px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; cursor:pointer;">📜 转职</button>
                 </div>
               </div>
@@ -1192,13 +1194,13 @@
         <!-- 左侧图鉴名册列表及阵营筛选 -->
         <div class="gallery-sidebar-box" style="width:280px; display:flex; flex-direction:column; gap:8px;">
           <div class="gal-filter-bar" id="gal-camp-filter-bar" style="display:flex; flex-wrap:wrap; gap:4px; padding:6px; background:#f8fafc; border:2px solid #cbd5e1; border-radius:12px;">
-            <button class="gal-camp-btn active" data-gal-camp="all" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:none; background:#3b82f6; color:#fff; cursor:pointer;">全部</button>
-            <button class="gal-camp-btn" data-gal-camp="shu" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #86efac; background:#f0fdf4; color:#16a34a; cursor:pointer;">🟢 蜀</button>
-            <button class="gal-camp-btn" data-gal-camp="wu" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #7dd3fc; background:#f0f9ff; color:#0284c7; cursor:pointer;">🔵 吴</button>
-            <button class="gal-camp-btn" data-gal-camp="wei" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #d8b4fe; background:#faf5ff; color:#7e22ce; cursor:pointer;">🔴 魏</button>
-            <button class="gal-camp-btn" data-gal-camp="qun" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #fed7aa; background:#fff7ed; color:#ea580c; cursor:pointer;">🟡 群</button>
-            <button class="gal-camp-btn" data-gal-camp="god" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #fcd34d; background:#fefce8; color:#b45309; cursor:pointer;">✨ 神</button>
-            <button class="gal-camp-btn" data-gal-camp="other" style="flex:1; min-width:54px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #cbd5e1; background:#f1f5f9; color:#475569; cursor:pointer;">🛡️ 兵械</button>
+            <button class="gal-camp-btn active" data-gal-camp="all" style="flex:1; min-width:44px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #2563eb; background:#2563eb; color:#fff; cursor:pointer;">全部</button>
+            <button class="gal-camp-btn" data-gal-camp="wei" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #1d4ed8; background:#eff6ff; color:#1d4ed8; cursor:pointer;">魏</button>
+            <button class="gal-camp-btn" data-gal-camp="shu" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #15803d; background:#f0fdf4; color:#15803d; cursor:pointer;">蜀</button>
+            <button class="gal-camp-btn" data-gal-camp="wu" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #b91c1c; background:#fef2f2; color:#b91c1c; cursor:pointer;">吴</button>
+            <button class="gal-camp-btn" data-gal-camp="qun" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #57534e; background:#f5f5f4; color:#44403c; cursor:pointer;">群</button>
+            <button class="gal-camp-btn" data-gal-camp="god" style="flex:1; min-width:40px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #b45309; background:#fffbeb; color:#b45309; cursor:pointer;">神</button>
+            <button class="gal-camp-btn" data-gal-camp="other" style="flex:1; min-width:54px; padding:4px 6px; font-size:0.8125rem; font-weight:bold; border-radius:6px; border:1px solid #cbd5e1; background:#f1f5f9; color:#334155; cursor:pointer;">兵械</button>
           </div>
           <div class="gallery-sidebar" id="gallery-sidebar-list" style="flex:1;">
             <!-- 动态渲染卡片列表 -->
@@ -1207,12 +1209,14 @@
 
         <!-- 右侧图鉴详情展示面板 -->
         <div class="gallery-detail-panel" id="gallery-detail-panel">
+          <div class="sgs-card-topbar hidden" id="gal-sgs-topbar"></div>
           <div class="gallery-detail-header">
             <div class="gallery-avatar-preview" id="gal-avatar">👑</div>
             <div>
               <h2 class="gallery-detail-name" id="gal-name">主公刘备</h2>
               <p class="gallery-detail-title" id="gal-title">汉室宗亲 · 仁德之风</p>
               <div id="gal-growth-line" style="font-size:0.875rem; color:#0284c7; font-weight:bold; margin-top:2px;"></div>
+              <div class="sgs-skill-chips" id="gal-skill-chips"></div>
             </div>
             <div class="gallery-cost-tag" id="gal-cost">🪙 出战花费: 180</div>
           </div>
@@ -1258,6 +1262,7 @@
               汉景帝之子中山靖王之后，桃园结义，以仁义得天下人心！
             </p>
           </div>
+          <div class="sgs-quote-box hidden" id="gal-quote-box"></div>
 
           <!-- 招募操作栏 -->
           <div class="gal-action-bar" id="gal-action-bar" style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center;">

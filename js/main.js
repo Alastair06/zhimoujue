@@ -36,6 +36,16 @@ import {
 import { SaveManager } from './save-manager.js';
 import { sgsSync } from './sgs-sync.js';
 import { SgsHandManager, SGS_CARDS } from './sgs-cards.js';
+import { SGS_BY_HERO_ID } from './sgs-generals-data.js';
+import {
+  getFactionStyle,
+  clearFactionClasses,
+  applyFactionClasses,
+  renderSgsTopBarHtml,
+  renderSgsSkillChipsHtml,
+  renderSgsSkillCardsHtml,
+  hydrateSgsPortrait
+} from './sgs-card-ui.js';
 export { HERO_META, MILITARY_RANKS, getMilitaryRank, FACTION_STAR_CHESTS, SaveManager, sgsSync, SGS_CARDS };
 
 // 全局悬浮 Toast 提示体系
@@ -1177,16 +1187,24 @@ class PushWarGameApp {
 
         if (heroId && HERO_META[heroId]) {
           const meta = HERO_META[heroId];
-          const camp = meta.camp || HERO_CAMP_MAP[heroId] || 'shu';
-          const campName = CAMP_META[camp]?.name || '蜀汉';
+          const sgs = SGS_BY_HERO_ID[heroId];
+          const camp = sgs?.camp || meta.camp || HERO_CAMP_MAP[heroId] || 'shu';
           const g = getHeroGrowthBonuses(heroId, this.saveData.heroProgress?.[heroId]);
           const tierTag = g.tier >= 2 ? '👑' : (g.tier === 1 ? '🥈' : '');
+          const firstSkill = sgs?.skills?.[0]?.name || '';
+          slotCard.classList.add('sgs-framed', getFactionStyle(camp).cls);
           slotCard.innerHTML = `
+            <div class="sgs-card-topbar">${renderSgsTopBarHtml(sgs, { compact: true })}</div>
             <img src="${meta.avatar}" alt="${meta.name}" class="squad-slot-avatar" />
             <div class="squad-slot-name">${tierTag}${meta.name}</div>
-            <div style="font-size:0.8125rem; color:#64748b; margin-top:1px;"><span class="squad-camp-badge camp-tag-${camp}">${campName}</span> <span style="color:#0284c7;font-weight:bold;">Lv.${g.lv}</span></div>
+            <div style="font-size:0.8125rem; color:#475569; margin-top:1px; display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;">
+              <span style="color:#0284c7; font-weight:800;">Lv.${g.lv}</span>
+              ${firstSkill ? `<span class="sgs-skill-chip">${firstSkill}</span>` : ''}
+            </div>
             <div class="squad-slot-remove-tag">换下</div>
           `;
+          const slotImg = slotCard.querySelector('.squad-slot-avatar');
+          if (slotImg) hydrateSgsPortrait(slotImg, heroId, sgsSync);
           slotCard.onclick = () => {
             if (this.saveData.selectedHeroes.length <= 1) {
               showToast("至少需派遣 1 员大将领军！", "error");
@@ -1269,18 +1287,20 @@ class PushWarGameApp {
       displayList.forEach(heroId => {
         const meta = HERO_META[heroId];
         if (!meta) return;
+        const sgs = SGS_BY_HERO_ID[heroId];
         const isSelected = selected.includes(heroId);
-        const camp = meta.camp || HERO_CAMP_MAP[heroId] || 'shu';
-        const campName = CAMP_META[camp]?.name || '蜀';
+        const camp = sgs?.camp || meta.camp || HERO_CAMP_MAP[heroId] || 'shu';
+        const fStyle = getFactionStyle(camp);
         const g = getHeroGrowthBonuses(heroId, this.saveData.heroProgress?.[heroId]);
         const tierTag = g.tier >= 2 ? '👑' : (g.tier === 1 ? '🥈' : '');
 
         const pillBtn = document.createElement("div");
-        pillBtn.className = `squad-roster-pill ${isSelected ? "active" : ""}`;
+        pillBtn.className = `squad-roster-pill sgs-framed ${fStyle.cls} ${isSelected ? "active" : ""}`;
         pillBtn.innerHTML = `
+          <span class="sgs-faction-seal is-compact">${sgs?.faction || fStyle.label}</span>
           <img src="${meta.avatar}" alt="${meta.name}" class="squad-roster-pill-img" />
-          <span class="squad-camp-badge camp-tag-${camp}">${campName}</span>
           <span class="squad-roster-pill-name">${tierTag}${meta.name} <span style="color:#0284c7; font-size:0.8125rem;">Lv.${g.lv}</span></span>
+          <span class="sgs-pack-badge is-compact">${sgs?.packShort || '标'}</span>
           <span class="squad-roster-pill-badge">${isSelected ? "出战" : "待命"}</span>
         `;
 
@@ -2615,27 +2635,51 @@ class PushWarGameApp {
     }
   }
 
-  // 1. 渲染名将配装武库
+  // 1. 渲染名将配装武库（仅展示 50 名三国杀名将，已解锁优先）
   renderHeroLoadoutView() {
     const nav = document.getElementById("hero-equip-nav");
     if (!nav) return;
     nav.innerHTML = "";
 
-    GENERALS_ARCHIVE.forEach(gen => {
+    const recruited = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
+    const sgsHeroes = GENERALS_ARCHIVE.filter(g => Boolean(SGS_BY_HERO_ID[g.id]));
+    const orderedHeroes = [
+      ...sgsHeroes.filter(g => recruited.includes(g.id)),
+      ...sgsHeroes.filter(g => !recruited.includes(g.id))
+    ];
+    if (!SGS_BY_HERO_ID[this.selectedHeroForEquip] || (!this._armoryHeroManualPick && recruited.length > 0 && !recruited.includes(this.selectedHeroForEquip))) {
+      this.selectedHeroForEquip = orderedHeroes[0].id;
+    }
+
+    orderedHeroes.forEach(gen => {
+      const sgs = SGS_BY_HERO_ID[gen.id];
+      const fStyle = getFactionStyle(sgs?.camp || gen.camp);
+      const isUnlocked = recruited.includes(gen.id);
       const btn = document.createElement("button");
-      btn.className = `btn-era-tab ${gen.id === this.selectedHeroForEquip ? 'active' : ''}`;
-      btn.style.cssText = "display:flex; align-items:center; gap:6px; white-space:nowrap; padding:6px 12px;";
-      const tabIconHtml = gen.image ? `<img src="${gen.image}" style="width:22px; height:22px; object-fit:contain; image-rendering:pixelated; vertical-align:middle;" />` : gen.icon;
-      btn.innerHTML = `<span>${tabIconHtml}</span><span>${gen.name}</span>`;
+      btn.type = "button";
+      btn.className = `hero-nav-sgs-btn ${fStyle.cls} ${gen.id === this.selectedHeroForEquip ? 'active' : ''} ${isUnlocked ? '' : 'is-sgs-locked'}`;
+      const tabIconHtml = gen.image ? `<img src="${gen.image}" alt="" style="width:22px; height:22px; object-fit:contain; image-rendering:pixelated; vertical-align:middle;" />` : gen.icon;
+      btn.innerHTML = `<span class="sgs-faction-seal is-compact">${sgs?.faction || fStyle.label}</span><span>${tabIconHtml}</span><span>${gen.name}${isUnlocked ? '' : ' 🔒'}</span>`;
       btn.addEventListener("click", () => {
         this.selectedHeroForEquip = gen.id;
+        this._armoryHeroManualPick = true;
         sound.playCoin();
         this.renderHeroLoadoutView();
       });
       nav.appendChild(btn);
     });
 
-    const currentHero = GENERALS_ARCHIVE.find(g => g.id === this.selectedHeroForEquip) || GENERALS_ARCHIVE[0];
+    const currentHero = orderedHeroes.find(g => g.id === this.selectedHeroForEquip) || orderedHeroes[0];
+    if (!currentHero) return;
+    const currentSgs = SGS_BY_HERO_ID[currentHero.id];
+    const currentUnlocked = recruited.includes(currentHero.id);
+    const armoryCard = document.getElementById("armory-hero-card-left");
+    if (armoryCard && currentSgs) applyFactionClasses(armoryCard, currentSgs.camp, !currentUnlocked);
+    const armoryTopbar = document.getElementById("armory-sgs-topbar");
+    if (armoryTopbar && currentSgs) armoryTopbar.innerHTML = renderSgsTopBarHtml(currentSgs);
+    const armorySkills = document.getElementById("armory-skill-chips");
+    if (armorySkills && currentSgs) armorySkills.innerHTML = renderSgsSkillChipsHtml(currentSgs, 2);
+
     const loadout = this.saveData.generalEquip[currentHero.id] || { weapon: null, armor: null, mount: null };
     const bonus = calculateHeroEquipBonuses(loadout, this.saveData.inventory);
     const growth = getHeroGrowthBonuses(currentHero.id, this.saveData.heroProgress?.[currentHero.id]);
@@ -2655,6 +2699,8 @@ class PushWarGameApp {
     const heroCurrentAvatarEl = document.getElementById("hero-current-avatar");
     if (currentHero.image) {
       heroCurrentAvatarEl.innerHTML = `<img src="${currentHero.image}" alt="${currentHero.name}" class="hero-current-pixel-img" />`;
+      const armImg = heroCurrentAvatarEl.querySelector('img');
+      if (armImg) hydrateSgsPortrait(armImg, currentHero.id, sgsSync);
     } else {
       heroCurrentAvatarEl.textContent = currentHero.icon;
     }
@@ -2682,7 +2728,7 @@ class PushWarGameApp {
     if (drillBtn) {
       const canDrill = growth.lv < MAX_HERO_LEVEL && (this.saveData.copper || 0) >= 300;
       drillBtn.disabled = growth.lv >= MAX_HERO_LEVEL;
-      drillBtn.textContent = growth.lv >= MAX_HERO_LEVEL ? "已满级" : "🪙300 演练";
+      drillBtn.innerHTML = growth.lv >= MAX_HERO_LEVEL ? "已满级" : `<img src="assets/ui/coin_copper.webp" class="ui-icon-nano" alt="" />300 演练`;
       drillBtn.style.opacity = canDrill || growth.lv >= MAX_HERO_LEVEL ? "1" : "0.65";
       drillBtn.onclick = () => {
         if (growth.lv >= MAX_HERO_LEVEL) return;
@@ -3218,7 +3264,10 @@ class PushWarGameApp {
 
     this.updateGalleryCountPill();
 
-    // 绑定阵营标签点击事件
+    // 绑定五势力阵营标签点击事件
+    const filterColors = {
+      all: '#2563eb', wei: '#1d4ed8', shu: '#15803d', wu: '#b91c1c', qun: '#44403c', god: '#b45309', other: '#2563eb'
+    };
     const filterBtns = document.querySelectorAll(".gal-camp-btn");
     filterBtns.forEach(btn => {
       btn.onclick = (e) => {
@@ -3229,9 +3278,10 @@ class PushWarGameApp {
           b.style.color = "";
         });
         btn.classList.add("active");
-        btn.style.background = btn.dataset.galCamp === 'god' ? "#b45309" : "#2563eb";
+        const cKey = btn.dataset.galCamp || 'all';
+        btn.style.background = filterColors[cKey] || '#2563eb';
         btn.style.color = "#ffffff";
-        this.galleryFilterCamp = btn.dataset.galCamp || 'all';
+        this.galleryFilterCamp = cKey;
         this.updateGalleryCountPill();
         this.renderGalleryList();
       };
@@ -3275,31 +3325,33 @@ class PushWarGameApp {
       const isRecruited = isNamedGeneral ? recruited.includes(gen.id) : true;
       const isJailed = false;
 
+      const sgs = SGS_BY_HERO_ID[gen.id];
+      const fStyle = sgs ? getFactionStyle(sgs.camp) : null;
       const card = document.createElement("div");
-      card.className = `gal-nav-card ${isRecruited ? 'is-recruited' : (isJailed ? 'is-jailed' : 'is-locked')} ${idx === 0 ? 'active' : ''}`;
+      card.className = `gal-nav-card ${sgs ? `sgs-framed ${fStyle.cls}` : ''} ${isRecruited ? 'is-recruited' : 'is-locked'} ${idx === 0 ? 'active' : ''}`;
       const iconHtml = gen.image ? `<img src="${gen.image}" class="gal-nav-img" alt="${gen.name}" />` : gen.icon;
 
       const statusBadgeHtml = isNamedGeneral
-        ? (isRecruited 
-            ? `<span class="gal-status-pill recruited">已收录</span>`
-            : (isJailed 
-                ? `<span class="gal-status-pill jailed">已生擒</span>`
-                : `<span class="gal-status-pill locked">未收录</span>`))
+        ? (isRecruited
+            ? `<span class="gal-status-pill recruited">已解锁</span>`
+            : `<span class="gal-status-pill locked">未解锁</span>`)
         : `<span class="gal-status-pill recruited">常用</span>`;
 
       const gInfo = (isNamedGeneral && isRecruited)
         ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id])
         : null;
       const lvChip = gInfo ? ` <span style="color:#0284c7; font-weight:bold; font-size:0.8125rem;">Lv.${gInfo.lv}</span>` : '';
+      const sealHtml = sgs ? `<span class="sgs-faction-seal is-compact">${sgs.faction}</span>` : '';
+      const packHtml = sgs ? `<span class="sgs-pack-badge is-compact">${sgs.packShort}</span>` : '';
 
       card.innerHTML = `
         <span class="gal-nav-icon">${iconHtml}</span>
         <div style="flex:1; min-width:0;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div class="gal-nav-name">${gen.name}${lvChip}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+            <div class="gal-nav-name" style="display:flex; align-items:center; gap:4px; min-width:0;">${sealHtml}<span>${gen.name}</span>${lvChip}</div>
             ${statusBadgeHtml}
           </div>
-          <div class="gal-nav-tag">${gInfo ? `${gInfo.classBadge} ${gInfo.className}` : (gen.title ? gen.title.split(" · ")[0] : (gen.camp || '兵种'))}</div>
+          <div class="gal-nav-tag" style="display:flex; align-items:center; gap:5px; margin-top:2px;">${packHtml}<span>${gInfo ? `${gInfo.classBadge} ${gInfo.className}` : (gen.title ? gen.title.split(" · ")[0] : (gen.camp || '兵种'))}</span></div>
         </div>
       `;
 
@@ -3324,22 +3376,58 @@ class PushWarGameApp {
       gen = GENERALS_ARCHIVE.find(g => g.id === gen.id) || gen;
     }
     this._activeGalleryHeroId = gen.id;
+    const sgs = SGS_BY_HERO_ID[gen.id] || null;
+    const isNamedGen = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun', 'god'].includes(gen.camp));
+    const recruitedList = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
+    const isRecruitedNow = isNamedGen ? recruitedList.includes(gen.id) : true;
+
+    const detailPanel = document.getElementById("gallery-detail-panel");
+    const topbarEl = document.getElementById("gal-sgs-topbar");
+    const skillChipsEl = document.getElementById("gal-skill-chips");
+    const quoteBoxEl = document.getElementById("gal-quote-box");
+
+    if (sgs) {
+      applyFactionClasses(detailPanel, sgs.camp, !isRecruitedNow);
+      if (topbarEl) {
+        topbarEl.classList.remove("hidden");
+        topbarEl.innerHTML = renderSgsTopBarHtml(sgs);
+      }
+      if (skillChipsEl) skillChipsEl.innerHTML = renderSgsSkillChipsHtml(sgs, 3);
+      if (quoteBoxEl) {
+        const quote = sgs.quotes?.[0];
+        if (quote) {
+          quoteBoxEl.textContent = `“${quote}”`;
+          quoteBoxEl.classList.remove("hidden");
+        } else {
+          quoteBoxEl.classList.add("hidden");
+        }
+      }
+    } else {
+      clearFactionClasses(detailPanel);
+      if (topbarEl) {
+        topbarEl.classList.add("hidden");
+        topbarEl.innerHTML = "";
+      }
+      if (skillChipsEl) skillChipsEl.innerHTML = "";
+      if (quoteBoxEl) {
+        quoteBoxEl.classList.add("hidden");
+        quoteBoxEl.textContent = "";
+      }
+    }
+
     const galAvatarEl = document.getElementById("gal-avatar");
+    galAvatarEl.classList.toggle("sgs-portrait-frame", Boolean(sgs));
     if (gen.image) {
-      galAvatarEl.innerHTML = `<img src="${gen.image}" alt="${gen.name}" class="gal-avatar-pixel-img" />`;
+      const lockRibbon = (sgs && !isRecruitedNow) ? `<span class="sgs-lock-ribbon">未解锁</span>` : '';
+      galAvatarEl.innerHTML = `<img src="${gen.image}" alt="${gen.name}" class="gal-avatar-pixel-img" />${lockRibbon}`;
+      const galImg = galAvatarEl.querySelector('img');
+      if (galImg && sgs && isRecruitedNow) {
+        hydrateSgsPortrait(galImg, gen.id, sgsSync);
+      }
     } else {
       galAvatarEl.textContent = gen.icon;
     }
-    const isNamedGen = Boolean(gen.camp && ['shu', 'wei', 'wu', 'qun', 'god'].includes(gen.camp));
-    const recruitedList = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
-    const isUnlockedForPortrait = isNamedGen && recruitedList.includes(gen.id) && sgsSync.isSynced();
-    if (isUnlockedForPortrait) {
-      sgsSync.getPortraitObjectUrl(gen.id).then((portraitUrl) => {
-        if (portraitUrl && this._activeGalleryHeroId === gen.id) {
-          galAvatarEl.innerHTML = `<img src="${portraitUrl}" alt="${gen.name}" class="gal-avatar-pixel-img" style="object-fit:cover; width:100%; height:100%; border-radius:10px; image-rendering:auto;" />`;
-        }
-      }).catch(() => {});
-    }
+
     document.getElementById("gal-name").textContent = gen.name;
     document.getElementById("gal-title").textContent = gen.title;
     document.getElementById("gal-cost").textContent = "🪙 铜钱花费: " + gen.cost;
@@ -3359,7 +3447,11 @@ class PushWarGameApp {
     document.getElementById("gal-range").textContent = gen.range;
     document.getElementById("gal-speed").textContent = gen.speed;
 
-    document.getElementById("gal-feature").textContent = gen.feature;
+    const featureEl = document.getElementById("gal-feature");
+    if (featureEl) {
+      if (sgs) featureEl.innerHTML = renderSgsSkillCardsHtml(sgs);
+      else featureEl.textContent = gen.feature;
+    }
     document.getElementById("gal-counter").textContent = gen.counter;
     document.getElementById("gal-story").textContent = gen.story;
 
