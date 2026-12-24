@@ -2376,9 +2376,14 @@ export class BattleWorld {
     this.synergyBuffs = {};
     this.mainRef = null;
     this.taoyuanSaved = false;
+    this.checkinBuffs = { armyHpMult: 0 };
     this.heroBattleExp = {};
     this.heroBattleKills = {};
     this.heroBattleDeployed = {};
+  }
+
+  setCheckinBuff(buffs) {
+    this.checkinBuffs = buffs && typeof buffs === 'object' ? { armyHpMult: Number(buffs.armyHpMult) || 0 } : { armyHpMult: 0 };
   }
 
   recordHeroExp(heroType, exp = 0, kills = 0) {
@@ -2635,10 +2640,10 @@ export class BattleWorld {
       };
     }
 
-    // 注入战前编队平衡羁绊与阵营底色增益
-    if (team === 'blue' && this.synergyBuffs) {
+    // 注入战前编队平衡羁绊、阵营底色与每日打卡增益
+    if (team === 'blue' && (this.synergyBuffs || this.checkinBuffs?.armyHpMult)) {
       const isHero = this.isHeroType(type);
-      const hpBonus = (this.synergyBuffs.armyHpMult || 0) + (isHero ? (this.synergyBuffs.heroHpMult || 0) : 0);
+      const hpBonus = (this.synergyBuffs?.armyHpMult || 0) + (isHero ? (this.synergyBuffs?.heroHpMult || 0) : 0) + (this.checkinBuffs?.armyHpMult || 0);
       if (hpBonus > 0) config.hp = Math.round(config.hp * (1 + hpBonus));
 
       const spdBonus = (this.synergyBuffs.armySpeedMult || 0) + (isHero ? (this.synergyBuffs.heroSpeedMult || 0) : 0);

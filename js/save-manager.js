@@ -154,6 +154,12 @@ export class SaveManager {
       },
       shopStock: (raw?.shopStock && Array.isArray(raw.shopStock) && raw.shopStock.length > 0) ? raw.shopStock : generateShopStock(),
       claimedStarChests: (raw?.claimedStarChests && Array.isArray(raw.claimedStarChests)) ? [...raw.claimedStarChests] : [],
+      dailyCheckinClaims: (raw?.dailyCheckinClaims && typeof raw.dailyCheckinClaims === 'object')
+        ? {
+            date: typeof raw.dailyCheckinClaims.date === 'string' ? raw.dailyCheckinClaims.date : '',
+            claimed: Array.isArray(raw.dailyCheckinClaims.claimed) ? [...new Set(raw.dailyCheckinClaims.claimed.filter(k => typeof k === 'string'))] : []
+          }
+        : { date: '', claimed: [] },
       heroProgress: (() => {
         const map = {};
         if (raw?.heroProgress && typeof raw.heroProgress === 'object' && !Array.isArray(raw.heroProgress)) {

@@ -10,12 +10,119 @@ import {
 } from './sgs-generals-data.js';
 
 const SYNC_STORAGE_KEY = 'zhimoujue_sgs_sync_v1';
+const SHARED_FC_CONFIG_KEY = 'fc_github_config_v1';
 const PORTRAIT_IDB_NAME = 'zhimoujue_sgs_portraits_v1';
 const PORTRAIT_IDB_STORE = 'blobs';
 const DEFAULT_REPO = 'Alastair06/family-checkin-data';
 const DEFAULT_BRANCH = 'main';
+const DEFAULT_DATA_FOLDER = 'data';
 const STATE_PATH = 'unicorn-study/state.json';
 const PORTRAITS_DIR = 'unicorn-study/portraits';
+
+export function getLocalDateStr(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function shiftDateStr(dateStr, deltaDays) {
+  const parts = String(dateStr || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return getLocalDateStr();
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  dt.setDate(dt.getDate() + deltaDays);
+  return getLocalDateStr(dt);
+}
+
+function isKSportDone(rec) {
+  if (!rec || typeof rec !== 'object') return false;
+  const ropeDone = Boolean(rec.k_rope_done) && (Number(rec.k_rope_rate) || 0) > 0;
+  const situpDone = Boolean(rec.k_situp) && (Number(rec.k_situp_count) || 0) > 0;
+  const sportsDone = Array.isArray(rec.k_sports) && rec.k_sports.length > 0;
+  return ropeDone || situpDone || sportsDone;
+}
+
+function isKEngDone(rec) {
+  return Boolean(rec && Array.isArray(rec.k_eng_items) && rec.k_eng_items.length > 0);
+}
+
+function isKMathDone(rec) {
+  return Boolean(rec && (rec.k_math ?? rec.k_study));
+}
+
+function isKRecordDone(rec) {
+  return Boolean(rec && Array.isArray(rec.k_record_items) && rec.k_record_items.length > 0);
+}
+
+function isStudyStateDoneToday(studyState, todayStr) {
+  const ds = studyState?.dailyStudy;
+  if (!ds || ds.date !== todayStr) return false;
+  return Boolean(
+    ds.methodDone ||
+    ds.diaryDone ||
+    (Array.isArray(ds.sentenceDoneIds) && ds.sentenceDoneIds.length > 0)
+  );
+}
+
+function isKimiAnyActiveRecord(rec) {
+  return isKSportDone(rec) || isKEngDone(rec) || isKMathDone(rec) || isKRecordDone(rec);
+}
+
+function computeKimiDailySnapshot(recordsObj, studyState, todayStr = getLocalDateStr()) {
+  const records = (recordsObj && typeof recordsObj === 'object') ? recordsObj : {};
+  const todayRec = records[todayStr] || null;
+  const sport = isKSportDone(todayRec);
+  const eng = isKEngDone(todayRec);
+  const math = isKMathDone(todayRec);
+  const study = isKRecordDone(todayRec) || isStudyStateDoneToday(studyState, todayStr);
+
+  const activeDates = new Set();
+  for (const [dk, rec] of Object.entries(records)) {
+    if (isKimiAnyActiveRecord(rec)) activeDates.add(String(rec?.date || dk));
+  }
+  if (study) activeDates.add(todayStr);
+
+  const yesterdayStr = shiftDateStr(todayStr, -1);
+  let cursor = activeDates.has(todayStr) ? todayStr : (activeDates.has(yesterdayStr) ? yesterdayStr : '');
+  let streak = 0;
+  while (cursor && activeDates.has(cursor)) {
+    streak += 1;
+    cursor = shiftDateStr(cursor, -1);
+  }
+
+  return {
+    date: todayStr,
+    sport,
+    eng,
+    math,
+    study,
+    streak
+  };
+}
+
+function readSharedFamilyCheckinConfig() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(SHARED_FC_CONFIG_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const token = String(parsed.token || '').trim();
+    if (!token) return null;
+    const owner = String(parsed.owner || 'Alastair06').trim() || 'Alastair06';
+    const repoName = String(parsed.repo || 'family-checkin-data').trim() || 'family-checkin-data';
+    const branch = String(parsed.branch || DEFAULT_BRANCH).trim() || DEFAULT_BRANCH;
+    const folder = String(parsed.folder || DEFAULT_DATA_FOLDER).trim().replace(/^\/+|\/+$/g, '') || DEFAULT_DATA_FOLDER;
+    return {
+      repo: `${owner}/${repoName}`,
+      branch,
+      folder,
+      token
+    };
+  } catch (_) {
+    return null;
+  }
+}
 
 const MIME_MAP = {
   '.gif': 'image/gif',
@@ -184,14 +291,40 @@ function matchPortraitEntries(dirFiles) {
   return result;
 }
 
+function defaultKimiDaily(dateStr = '') {
+  return {
+    date: dateStr,
+    sport: false,
+    eng: false,
+    math: false,
+    study: false,
+    streak: 0
+  };
+}
+
+function normalizeKimiDaily(raw) {
+  if (!raw || typeof raw !== 'object') return defaultKimiDaily();
+  return {
+    date: typeof raw.date === 'string' ? raw.date : '',
+    sport: Boolean(raw.sport),
+    eng: Boolean(raw.eng),
+    math: Boolean(raw.math),
+    study: Boolean(raw.study),
+    streak: Math.max(0, Math.floor(Number(raw.streak) || 0))
+  };
+}
+
 function defaultState() {
   return {
     mode: 'guest',
     repo: DEFAULT_REPO,
     branch: DEFAULT_BRANCH,
+    folder: DEFAULT_DATA_FOLDER,
     token: '',
+    configSource: 'none', // none | shared | manual
     unlockedSgsIds: [],
     unlockedHeroIds: [],
+    kimiDaily: defaultKimiDaily(),
     lastSyncAt: null,
     lastError: null
   };
@@ -203,7 +336,9 @@ function normalizeState(raw) {
   const mode = raw.mode === 'synced' ? 'synced' : 'guest';
   const repo = String(raw.repo || DEFAULT_REPO).trim() || DEFAULT_REPO;
   const branch = String(raw.branch || DEFAULT_BRANCH).trim() || DEFAULT_BRANCH;
+  const folder = String(raw.folder || DEFAULT_DATA_FOLDER).trim().replace(/^\/+|\/+$/g, '') || DEFAULT_DATA_FOLDER;
   const token = String(raw.token || '').trim();
+  const configSource = raw.configSource === 'manual' ? 'manual' : (raw.configSource === 'shared' ? 'shared' : (token ? 'manual' : 'none'));
   const rawIds = Array.isArray(raw.unlockedSgsIds) ? raw.unlockedSgsIds : [];
   const validSgsIds = [...new Set(rawIds.filter(id => Boolean(SGS_ID_TO_HERO_ID[id])))];
   const validHeroIds = validSgsIds.map(id => SGS_ID_TO_HERO_ID[id]);
@@ -211,9 +346,12 @@ function normalizeState(raw) {
     mode,
     repo,
     branch,
+    folder,
     token,
+    configSource,
     unlockedSgsIds: validSgsIds,
     unlockedHeroIds: validHeroIds,
+    kimiDaily: normalizeKimiDaily(raw.kimiDaily),
     lastSyncAt: raw.lastSyncAt || null,
     lastError: raw.lastError || null
   };
@@ -235,6 +373,31 @@ class SgsSyncService {
     this._portraitIndexLoaded = false;
     this._objectUrls = new Map();
     this._inFlight = new Map();
+    this._autoSynced = false;
+    this._hydrateFromSharedConfig();
+  }
+
+  _hydrateFromSharedConfig() {
+    const shared = readSharedFamilyCheckinConfig();
+    if (!shared) return false;
+    if (!this._state.token || this._state.configSource === 'shared') {
+      this._state.repo = shared.repo;
+      this._state.branch = shared.branch;
+      this._state.folder = shared.folder;
+      this._state.token = shared.token;
+      this._state.configSource = 'shared';
+      return true;
+    }
+    return false;
+  }
+
+  hasSharedConfig() {
+    return Boolean(readSharedFamilyCheckinConfig());
+  }
+
+  getEffectiveToken() {
+    this._hydrateFromSharedConfig();
+    return this._state.token || '';
   }
 
   _loadState() {
@@ -266,11 +429,69 @@ class SgsSyncService {
   }
 
   getState() {
+    this._hydrateFromSharedConfig();
     return {
       ...this._state,
       unlockedSgsIds: [...this._state.unlockedSgsIds],
-      unlockedHeroIds: [...this._state.unlockedHeroIds]
+      unlockedHeroIds: [...this._state.unlockedHeroIds],
+      kimiDaily: normalizeKimiDaily(this._state.kimiDaily)
     };
+  }
+
+  getTodayKimiCheckin() {
+    const todayStr = getLocalDateStr();
+    const d = normalizeKimiDaily(this._state.kimiDaily);
+    const yesterdayStr = shiftDateStr(todayStr, -1);
+    if (d.date !== todayStr) {
+      return {
+        date: todayStr,
+        sport: false,
+        eng: false,
+        math: false,
+        study: false,
+        doneCount: 0,
+        allDone: false,
+        streak: d.date === yesterdayStr ? d.streak : 0
+      };
+    }
+    const doneCount = [d.sport, d.eng, d.math, d.study].filter(Boolean).length;
+    return {
+      ...d,
+      doneCount,
+      allDone: doneCount === 4
+    };
+  }
+
+  getTodayBattleBuffs() {
+    const t = this.getTodayKimiCheckin();
+    const armyHpMult = t.sport ? 0.08 : 0;
+    const startGoldBonus = ((t.eng ? 1 : 0) + (t.math ? 1 : 0) + (t.study ? 1 : 0)) * 40;
+    const expMult = t.streak >= 14 ? 1.5 : (t.streak >= 7 ? 1.3 : (t.streak >= 3 ? 1.15 : 1.0));
+    const summaryTags = [];
+    if (armyHpMult > 0) summaryTags.push('生命+8%');
+    if (startGoldBonus > 0) summaryTags.push(`军饷+${startGoldBonus}`);
+    if (expMult > 1) summaryTags.push(`经验×${expMult}`);
+    return {
+      armyHpMult,
+      startGoldBonus,
+      expMult,
+      streak: t.streak,
+      summaryTags
+    };
+  }
+
+  applyTestKimiDaily(dailyObj = {}) {
+    const todayStr = dailyObj.date || getLocalDateStr();
+    this._state.kimiDaily = normalizeKimiDaily({
+      date: todayStr,
+      sport: Boolean(dailyObj.sport),
+      eng: Boolean(dailyObj.eng),
+      math: Boolean(dailyObj.math),
+      study: Boolean(dailyObj.study),
+      streak: Number(dailyObj.streak) || 0
+    });
+    this._saveState();
+    return this.getTodayKimiCheckin();
   }
 
   isSynced() {
@@ -325,6 +546,7 @@ class SgsSyncService {
     this._state.lastError = null;
     if (options.clearToken) {
       this._state.token = '';
+      this._state.configSource = 'none';
     }
     this._saveState();
     return this.getState();
@@ -357,26 +579,51 @@ class SgsSyncService {
   }
 
   /**
-   * 仅发起只读 GET 请求读取私有仓库 unicorn-study/state.json 的 sgsProgress.unlockedIds。
+   * 仅发起只读 GET 请求读取私有仓库 unicorn-study/state.json 与 data/YYYY.json。
    */
   async syncNow(config = {}) {
+    this._hydrateFromSharedConfig();
+    const hasExplicitToken = config.token !== undefined && String(config.token).trim() !== '';
     const token = String(config.token !== undefined ? config.token : this._state.token).trim();
     const repoStr = String(config.repo !== undefined ? config.repo : this._state.repo).trim() || DEFAULT_REPO;
     const branch = String(config.branch !== undefined ? config.branch : this._state.branch).trim() || DEFAULT_BRANCH;
+    const folder = String(config.folder !== undefined ? config.folder : this._state.folder).trim().replace(/^\/+|\/+$/g, '') || DEFAULT_DATA_FOLDER;
 
     if (!token) {
       throw new Error('请先填入只读 GitHub Token');
     }
 
     const { owner, repo } = splitRepo(repoStr);
-    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${STATE_PATH}?ref=${encodeURIComponent(branch)}`;
+    const todayStr = getLocalDateStr();
+    const year = todayStr.slice(0, 4);
+    const stateUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${STATE_PATH}?ref=${encodeURIComponent(branch)}`;
+    const yearUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeURIComponent(folder)}/${year}.json?ref=${encodeURIComponent(branch)}`;
 
     try {
-      const data = await this._fetchGitHubJson(url, token);
-      const rawText = base64ToUtf8(data.content || '');
+      const [stateRes, yearRes] = await Promise.all([
+        this._fetchGitHubJson(stateUrl, token),
+        this._fetchGitHubJson(yearUrl, token).catch(() => null)
+      ]);
+      const rawText = base64ToUtf8(stateRes.content || '');
       const parsed = rawText.trim() ? JSON.parse(rawText) : {};
       const unlockedList = parsed?.sgsProgress?.unlockedIds;
       const sgsIds = Array.isArray(unlockedList) ? unlockedList : [];
+
+      let recordsObj = {};
+      if (yearRes && yearRes.content) {
+        try {
+          const yearParsed = JSON.parse(base64ToUtf8(yearRes.content || '') || '{}');
+          recordsObj = yearParsed?.records && typeof yearParsed.records === 'object' ? yearParsed.records : {};
+        } catch (_) {
+          recordsObj = {};
+        }
+      }
+
+      this._state.kimiDaily = computeKimiDailySnapshot(recordsObj, parsed, todayStr);
+      this._state.folder = folder;
+      if (hasExplicitToken && !config.fromShared) {
+        this._state.configSource = 'manual';
+      }
 
       this._revokeMemoryUrls();
       this._portraitIndex.clear();
@@ -396,6 +643,24 @@ class SgsSyncService {
       this._state.lastError = err?.message || '同步失败';
       this._saveState();
       throw err;
+    }
+  }
+
+  async autoSyncOnStartup() {
+    if (this._autoSynced) return null;
+    this._autoSynced = true;
+    const token = this.getEffectiveToken();
+    if (!token) return null;
+    try {
+      return await this.syncNow({
+        repo: this._state.repo,
+        branch: this._state.branch,
+        folder: this._state.folder,
+        token,
+        fromShared: this._state.configSource === 'shared'
+      });
+    } catch (_) {
+      return null;
     }
   }
 
