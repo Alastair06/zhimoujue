@@ -375,6 +375,7 @@
           <span class="obj-strip-status" id="hud-obj-status" style="border-left:none; padding-left:0;">要塞完好</span>
           <span class="terrain-strip-badge" id="hud-terrain-badge" title="战场地形">🌾 中原沃野</span>
         </div>
+        <div class="endless-relic-bar hidden" id="endless-relic-bar" aria-label="无尽神装栏"></div>
       </div>
 
       <!-- 主战场 Canvas 画布容器 -->
@@ -661,6 +662,10 @@
           <div class="res-stat-item hidden" id="res-hero-exp-row" style="background:#eff6ff; padding:4px 8px; border-radius:6px; border:1px solid #bfdbfe; grid-column:1 / -1;">
             <span class="stat-lbl">历练</span>
             <strong class="stat-val" id="res-hero-exp-text" style="color:#1d4ed8; font-size:0.875rem;">无</strong>
+          </div>
+          <div class="res-stat-item hidden" id="res-endless-relics-row" style="background:#fffbeb; padding:5px 8px; border-radius:6px; border:1px solid #fde68a; grid-column:1 / -1; align-items:center; gap:8px;">
+            <span class="stat-lbl" style="white-space:nowrap; flex-shrink:0;">神装</span>
+            <div class="res-endless-relics-list" id="res-endless-relics-list"></div>
           </div>
         </div>
 
@@ -1398,6 +1403,29 @@
       <div class="pvp-setup-footer">
         <button type="button" class="btn-back-nav" id="btn-raid-cancel">返回</button>
         <button type="button" class="btn-start-war" id="btn-raid-start" style="padding:8px 26px; font-size:1rem;">开战</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 15. 无尽试炼 · 三国杀神装三选一弹窗 ================= -->
+  <div id="endless-draft-modal" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="endless-draft-title">
+    <div class="endless-draft-box">
+      <div class="endless-draft-header">
+        <h2 id="endless-draft-title" class="endless-draft-title">过关斩将 · 三选一</h2>
+        <span class="raid-daily-badge" id="endless-draft-wave-badge">第 2 波</span>
+      </div>
+
+      <div class="endless-draft-cards" id="endless-draft-cards"></div>
+
+      <div class="endless-replace-bar hidden" id="endless-replace-bar">
+        <span class="endless-replace-label" id="endless-replace-label">选择要替换的旧装</span>
+        <div class="endless-replace-btns" id="endless-replace-btns"></div>
+        <button type="button" class="pvp-chip-btn" id="btn-endless-replace-cancel">取消</button>
+      </div>
+
+      <div class="endless-draft-footer">
+        <div class="endless-draft-loadout" id="endless-draft-loadout" aria-label="当前神装"></div>
+        <button type="button" class="btn-endless-reroll" id="btn-endless-reroll">🎲 制衡 (1/1)</button>
       </div>
     </div>
   </div>

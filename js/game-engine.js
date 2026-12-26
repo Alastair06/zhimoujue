@@ -289,38 +289,51 @@ export class Unit {
         frames = Math.max(15, Math.round(frames * Math.max(0.25, 1 - syn.controlDurationReduction)));
       }
     }
-    if (!ignoreResists && this.stunResist > 0) {
-      if (Math.random() < this.stunResist) {
-        battle?.addFloatingText("🛡️ 铁志抵抗眩晕！", this.x, this.y - 50, "#059669", 1.3);
-        return 0;
+    if (!ignoreResists) {
+      const relicResist = (this.team === 'blue' && battle?.endlessRelicBuffs?.stunResistBonus) || 0;
+      const totalResist = Math.min(0.95, (this.stunResist || 0) + relicResist);
+      if (totalResist > 0) {
+        if (Math.random() < totalResist) {
+          battle?.addFloatingText("🛡️ 铁志抵抗眩晕！", this.x, this.y - 50, "#059669", 1.3);
+          return 0;
+        }
+        frames = Math.max(20, Math.floor(frames * (1 - totalResist * 0.8)));
       }
-      frames = Math.max(20, Math.floor(frames * (1 - this.stunResist * 0.8)));
     }
     this.stunTimer = Math.max(this.stunTimer || 0, frames);
     return frames;
   }
 
-  getSpeedMult() {
+  getSpeedMult(battle = null) {
     let mult = 1.0;
     if (this.timedBuffs?.haste) mult *= this.timedBuffs.haste.val;
     if (this.timedBuffs?.slow) mult *= this.timedBuffs.slow.val;
     if (this.timedBuffs?.breakthrough) mult *= this.timedBuffs.breakthrough.val;
     if (hasEquipSkill(this, 'chitu_chongzhen') && this.lifetime < 240) mult *= 2.0;
-    return Math.max(0.35, Math.min(2.4, mult));
+    if (this.team === 'blue' && battle?.endlessRelicBuffs?.moveSpeedBonus > 0) {
+      mult *= (1 + battle.endlessRelicBuffs.moveSpeedBonus);
+    }
+    return Math.max(0.35, Math.min(2.6, mult));
   }
 
-  getEffectiveAtk() {
+  getEffectiveAtk(battle = null) {
     let mult = 1.0;
     if (this.timedBuffs?.atkBoost) mult *= this.timedBuffs.atkBoost.val;
     if (this.ultBerserkTimer > 0) mult *= 1.25;
+    if (this.team === 'blue' && battle?.endlessRelicBuffs?.atkPct > 0) {
+      mult *= (1 + battle.endlessRelicBuffs.atkPct);
+    }
     return Math.max(1, Math.round(this.atk * mult));
   }
 
-  getEffectiveAtkCooldown() {
+  getEffectiveAtkCooldown(battle = null) {
     let spdMult = this.attackSpeedBuff || 1.0;
     if (this.timedBuffs?.atkSpd) spdMult *= this.timedBuffs.atkSpd.val;
     if (this.timedBuffs?.enrageAtkSpd) spdMult *= this.timedBuffs.enrageAtkSpd.val;
-    return Math.max(10, Math.round(this.atkCooldown / Math.min(2.2, spdMult)));
+    if (this.team === 'blue' && battle?.endlessRelicBuffs?.atkSpeedBonus > 0) {
+      spdMult *= (1 + battle.endlessRelicBuffs.atkSpeedBonus);
+    }
+    return Math.max(8, Math.round(this.atkCooldown / Math.min(2.6, spdMult)));
   }
 
   getEffectiveDefense() {
@@ -582,7 +595,11 @@ export class Unit {
     const cleanUnitType = (this.bossType || this.type || '').replace(/_ch\d+$/, '');
     const isRangedUnit = Boolean(RANGED_UNIT_MODES[cleanUnitType]) || this.type === 'catapult';
     let effectiveRange = this.range;
-    let effectiveSpeed = this.speed * this.getSpeedMult();
+    let effectiveSpeed = this.speed * this.getSpeedMult(battle);
+
+    if (this.team === 'blue' && isRangedUnit && battle?.endlessRelicBuffs?.rangedRangeBonus > 0) {
+      effectiveRange += battle.endlessRelicBuffs.rangedRangeBonus;
+    }
 
     if (terrain) {
       effectiveSpeed *= (terrain.speedMult || 1.0);
@@ -614,7 +631,7 @@ export class Unit {
       this.state = "attack";
       if (this.cooldownTimer <= 0) {
         this.performAttack(target, battle);
-        this.cooldownTimer = this.getEffectiveAtkCooldown();
+        this.cooldownTimer = this.getEffectiveAtkCooldown(battle);
         this.attackAnimTimer = 15;
       }
     } else {
@@ -882,17 +899,22 @@ export class Unit {
   performAttack(target, battle) {
     const cleanUnitType = (this.bossType || this.type || '').replace(/_ch\d+$/, '');
     const rangedCfg = RANGED_UNIT_MODES[cleanUnitType];
-    const effectiveBaseAtk = this.getEffectiveAtk();
+    const effectiveBaseAtk = this.getEffectiveAtk(battle);
+    const relicBuffs = (this.team === 'blue' && battle?.endlessRelicBuffs) ? battle.endlessRelicBuffs : null;
 
     if (rangedCfg) {
       let dmg = effectiveBaseAtk;
       const terrain = battle ? battle.terrainConfig : null;
-      // 定军神弓 5★ / 黄忠暴击加成
-      let effectiveCrit = this.team === 'blue' ? (this.critRate || 0) : 0;
+      // 定军神弓 5★ / 黄忠暴击加成 + 无尽紫骍暴击
+      let effectiveCrit = this.team === 'blue' ? ((this.critRate || 0) + (relicBuffs?.critBonus || 0)) : 0;
       if (effectiveCrit > 0 && Math.random() < effectiveCrit) {
         const critMult = hasEquipSkill(this, 'dingjun_shenyong') ? 2.5 : (1.75 + (this.equipCritDmg || 0));
         dmg = Math.floor(dmg * critMult);
         battle.addFloatingText("💥 会心神射！", target.x, target.y - 35, "#ea580c", 1.3);
+      }
+      // 无尽古锭刀：对半血以下目标增伤
+      if (relicBuffs?.executeBonus > 0 && !(target instanceof Castle) && target.maxHp > 0 && (target.hp / target.maxHp) < 0.5) {
+        dmg = Math.floor(dmg * (1 + relicBuffs.executeBonus));
       }
       // 关黄刀箭联动：关羽破甲命中后黄忠狙击增伤 15%
       if (this.team === 'blue' && this.type === 'huangzhong' && battle.synergyBuffs?.crossSkillDmgBonus > 0 && target.guanyuArmorBrokenTimer > 0) {
@@ -910,14 +932,21 @@ export class Unit {
       }
 
       const pierceCount = hasEquipSkill(this, 'chuanyun_gong') ? 1 : 0;
+      const totalArrowPierce = Math.min(1, (this.pierce || 0) + (relicBuffs?.armorPierce || 0));
+      const totalBurnDmg = (this.arrowBurnDmg || 0) + (relicBuffs?.fireBurnDmg || 0);
       battle.spawnArrow(this.x, this.y - 15, target, dmg, this.team, {
-        kind: rangedCfg.kind,
-        color: rangedCfg.color,
-        burnDmg: this.arrowBurnDmg || 0,
-        pierce: this.pierce || 0,
+        kind: relicBuffs?.fireBurnDmg > 0 ? 'fire' : rangedCfg.kind,
+        color: relicBuffs?.fireBurnDmg > 0 ? '#ea580c' : rangedCfg.color,
+        burnDmg: totalBurnDmg,
+        pierce: totalArrowPierce,
         pierceCount,
         attacker: this
       });
+      if (relicBuffs?.chillChance > 0 && !(target instanceof Castle) && !target.isDead && Math.random() < relicBuffs.chillChance) {
+        target.slowTimer = Math.max(target.slowTimer || 0, 150);
+        if (relicBuffs.freezeOnMax) target.applyStun(45, battle);
+        battle.addFloatingText("❄️ 寒冰减速", target.x, target.y - 46, "#38bdf8", 1.1);
+      }
       sound.playCoin();
 
       if (this.isHero && this.team === 'blue') {
@@ -995,8 +1024,8 @@ export class Unit {
         }
       }
 
-      // ⚔️ 我方全军战术军略与装备暴击/吸血 (结合大漠近战暴击与马超魏延神威西凉吸血)
-      let effectiveCrit = (this.team === 'blue' ? (this.critRate || 0) : 0);
+      // ⚔️ 我方全军战术军略与装备暴击/吸血 (结合大漠近战暴击、无尽紫骍与马超魏延神威西凉吸血)
+      let effectiveCrit = (this.team === 'blue' ? ((this.critRate || 0) + (relicBuffs?.critBonus || 0)) : 0);
       if (this.team === 'blue' && this.type === 'ganning' && syn?.ganningCritBonus) effectiveCrit += syn.ganningCritBonus;
       if (terrain && terrain.meleeCritBonus && this.type !== 'archer' && this.type !== 'catapult') {
         effectiveCrit += terrain.meleeCritBonus;
@@ -1031,11 +1060,14 @@ export class Unit {
         battle.addFloatingText('🍶 酒杀暴击', this.x, this.y - 60, '#f59e0b', 1.5);
       }
 
-      // 三国杀 50 将普攻被动
+      // 三国杀 50 将普攻被动 + 无尽神装青釭破甲/古锭斩杀
       const sgsAtk = onSgsUnitAttack(this, target, battle, damage);
       damage += sgsAtk.bonusDamage || 0;
       totalHits += sgsAtk.extraHits || 0;
-      attackPierce = Math.min(1, attackPierce + (sgsAtk.pierceBonus || 0));
+      attackPierce = Math.min(1, attackPierce + (sgsAtk.pierceBonus || 0) + (relicBuffs?.armorPierce || 0));
+      if (relicBuffs?.executeBonus > 0 && !(target instanceof Castle) && target.maxHp > 0 && (target.hp / target.maxHp) < 0.5) {
+        damage = Math.floor(damage * (1 + relicBuffs.executeBonus));
+      }
       if (this.duanliangTimer > 0) {
         this.cooldownTimer = Math.max(this.cooldownTimer, Math.round(this.atkCooldown * 0.45));
       }
@@ -1062,6 +1094,32 @@ export class Unit {
           target.takeDamage(damage, battle, this.type, attackPierce, this);
           if (mod.stunSec > 0 && !target.isDead) {
             target.applyStun(Math.round(mod.stunSec * 60), battle);
+          }
+          if (relicBuffs && h === 0) {
+            // 贯石斧击退
+            if (relicBuffs.knockbackPx > 0 && !target.isDead) {
+              const maxB = (battle.redCastle && !battle.redCastle.isDead) ? (battle.redCastle.x - 35) : (battle.canvas.width - 40);
+              target.x = Math.min(maxB, target.x + relicBuffs.knockbackPx);
+            }
+            // 寒冰剑减速/Lv.3冰封
+            if (relicBuffs.chillChance > 0 && !target.isDead && Math.random() < relicBuffs.chillChance) {
+              target.slowTimer = Math.max(target.slowTimer || 0, 150);
+              if (relicBuffs.freezeOnMax) target.applyStun(45, battle);
+              battle.addFloatingText("❄️ 寒冰", target.x, target.y - 46, "#38bdf8", 1.1);
+            }
+            // 丈八蛇矛近战溅射
+            if (relicBuffs.meleeSplash > 0) {
+              const splashDmg = Math.max(5, Math.floor(damage * relicBuffs.meleeSplash));
+              battle.redUnits.forEach(e => {
+                if (!e.isDead && e !== target && Math.abs(e.x - target.x) <= 60) {
+                  e.takeDamage(splashDmg, battle, 'splash', attackPierce * 0.5, this);
+                }
+              });
+            }
+            // 朱雀羽扇附带火焰伤害（可联动铁索连环传导）
+            if (relicBuffs.fireBurnDmg > 0 && !target.isDead) {
+              target.takeDamage(relicBuffs.fireBurnDmg, battle, 'fire', 0, this);
+            }
           }
         }
 
@@ -1175,7 +1233,16 @@ export class Unit {
       }
     }
 
-    // 💨 我方全军神行闪避训练
+    // 💨 我方全军神行闪避训练 + 无尽八卦阵判红闪避
+    const relicDef = (this.team === 'blue' && battle?.endlessRelicBuffs) ? battle.endlessRelicBuffs : null;
+    if (relicDef?.baguaChance > 0 && Math.random() < relicDef.baguaChance * 2) {
+      const jc = drawDeckCard();
+      if (jc && jc.isRed) {
+        battle.addFloatingText(`☯️ 八卦(${jc.suit}${jc.rank})闪避`, this.x, this.y - 50, "#16a34a", 1.2);
+        battle.spawnSpark(this.x, this.y - 20);
+        return;
+      }
+    }
     if (this.team === 'blue' && this.dodgeRate > 0 && Math.random() < this.dodgeRate) {
       battle.addFloatingText("💨 灵巧闪避！", this.x, this.y - 45, "#38bdf8", 1.2);
       battle.spawnSpark(this.x, this.y - 20);
@@ -1212,6 +1279,27 @@ export class Unit {
     const sgsDef = onSgsUnitDamaged(this, attackerUnit, battle, finalDmg, attackType);
     if (sgsDef.negated) return;
     finalDmg = sgsDef.modifiedDmg;
+
+    // 无尽防具：藤甲 / 仁王盾 / 白银狮子
+    if (relicDef) {
+      if (relicDef.tengjiaDR > 0) {
+        if (attackType === 'fire') {
+          finalDmg = Math.round(finalDmg * (1 + (relicDef.fireVuln || 0.2)));
+        } else if (attackType !== 'lightning' && attackType !== 'true_damage' && attackType !== 'skill' && attackType !== 'chain_sgs') {
+          finalDmg = Math.max(2, Math.floor(finalDmg * (1 - relicDef.tengjiaDR)));
+        }
+      }
+      if (relicDef.minionFlatBlock > 0 && attackerUnit && !attackerUnit.isHero && !attackerUnit.isRaidLandlord && !attackerUnit.bossType) {
+        finalDmg = Math.max(2, finalDmg - relicDef.minionFlatBlock);
+      }
+      if (relicDef.maxHitCapRatio > 0 && this.maxHp > 0) {
+        const hitCap = Math.max(10, Math.floor(this.maxHp * relicDef.maxHitCapRatio));
+        if (finalDmg > hitCap) {
+          finalDmg = hitCap;
+          battle.addFloatingText("🦁 白银限伤", this.x, this.y - 54, "#64748b", 1.1);
+        }
+      }
+    }
 
     // 🛡️ 装备与曹魏宗亲夏侯惇近战反伤
     const totalReflect = (this.reflect || 0) + ((this.team === 'blue' && this.type === 'xiahoudun' && syn?.reflectDamageRatio) ? syn.reflectDamageRatio : 0);
@@ -1360,6 +1448,11 @@ export class Unit {
       } else if (this.team === 'blue' && battle.isHeroType(this.type)) {
         const hName = battle.getHeroName(this.type);
         battle.addFloatingText(`⚠️【${hName}】力竭阵亡！可重新召集出征！`, this.x, this.y - 70, "#fca5a5", 1.8);
+        if (battle.endlessRelicBuffs?.heroDeathCastleHeal > 0 && battle.blueCastle && !battle.blueCastle.isDead) {
+          const healC = battle.endlessRelicBuffs.heroDeathCastleHeal;
+          battle.blueCastle.hp = Math.min(battle.blueCastle.maxHp, battle.blueCastle.hp + healC);
+          battle.addFloatingText(`🦁 白银修城 +${healC}`, battle.blueCastle.x + 55, battle.groundY - 102, "#16a34a", 1.5);
+        }
         if (typeof battle.onBlueHeroDeath === 'function') battle.onBlueHeroDeath(this);
       }
     }
@@ -1375,6 +1468,11 @@ export class Unit {
     if (this.team === 'blue' && battle.isHeroType(this.type)) {
       const hName = battle.getHeroName(this.type);
       battle.addFloatingText(`⚠️【${hName}】力竭阵亡！可重新召集出征！`, this.x, this.y - 70, "#fca5a5", 1.8);
+      if (battle.endlessRelicBuffs?.heroDeathCastleHeal > 0 && battle.blueCastle && !battle.blueCastle.isDead) {
+        const healC = battle.endlessRelicBuffs.heroDeathCastleHeal;
+        battle.blueCastle.hp = Math.min(battle.blueCastle.maxHp, battle.blueCastle.hp + healC);
+        battle.addFloatingText(`🦁 白银修城 +${healC}`, battle.blueCastle.x + 55, battle.groundY - 102, "#16a34a", 1.5);
+      }
       if (typeof battle.onBlueHeroDeath === 'function') battle.onBlueHeroDeath(this);
     }
   }
@@ -2056,6 +2154,9 @@ export class Castle {
   }
 
   takeDamage(amount, battle) {
+    if (this.team === 'blue' && battle?.endlessRelicBuffs?.castleDR > 0) {
+      amount = Math.max(4, Math.floor(amount * (1 - battle.endlessRelicBuffs.castleDR)));
+    }
     this.hp -= amount;
     this.shakeTimer = 8;
     battle.addFloatingText(`-${amount}`, this.x, this.y - 105, "#dc2626");
@@ -2383,9 +2484,14 @@ export class BattleWorld {
     this.isBossRaidMode = Boolean(this.isBossRaidMode);
     this.bossRaidBossUnit = null;
     this.onBlueHeroDeath = null;
+    this.endlessRelicBuffs = null;
     this.heroBattleExp = {};
     this.heroBattleKills = {};
     this.heroBattleDeployed = {};
+  }
+
+  setEndlessRelics(buffs) {
+    this.endlessRelicBuffs = buffs || null;
   }
 
   setPvPMode(flag) {
@@ -2744,13 +2850,17 @@ export class BattleWorld {
       if (hasGangjinSpear) config.atk += 15;
     }
 
-    // 叠加全军军略科技研习加成 (闪避、抗性、暴击、吸血、防御)
+    // 叠加全军军略科技研习加成 (闪避、抗性、暴击、吸血、防御) + 无尽神装出生属性
     if (team === 'blue') {
-      config.dodgeRate = this.upgrades.dodgeRate || 0;
+      const rBuff = this.endlessRelicBuffs;
+      config.dodgeRate = (this.upgrades.dodgeRate || 0) + (rBuff?.dodgeBonus || 0);
       config.stunResist = this.upgrades.stunResist || 0;
       config.critRate = (config.critRate || 0) + (this.upgrades.critRate || 0);
       config.lifestealRate = this.upgrades.lifestealRate || 0;
       config.defense = (config.defense || 0) + (this.upgrades.armyDefense || 0);
+      if (rBuff?.hpPct > 0) {
+        config.hp = Math.round(config.hp * (1 + rBuff.hpPct));
+      }
     }
 
     // 叠加武庙官阶荣誉威名加成 (PvP 跳过)

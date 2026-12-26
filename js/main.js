@@ -43,6 +43,16 @@ import {
   getBossRaidMultiplier,
   getLocalDateKey
 } from './boss-raid-data.js';
+import {
+  ENDLESS_RELIC_SLOTS,
+  TIER_META,
+  createEmptyEndlessLoadout,
+  rollEndlessDraftChoices,
+  applyEndlessRelicPick,
+  aggregateEndlessRelics,
+  flattenEndlessLoadout,
+  getEndlessRelicById
+} from './endless-relics.js';
 import { SGS_BY_HERO_ID } from './sgs-generals-data.js';
 import {
   getFactionStyle,
@@ -194,6 +204,10 @@ class PushWarGameApp {
       castleEmergencyTriggered: false
     };
     this.raidPendingTricks = [];
+    this.endlessLoadout = createEmptyEndlessLoadout();
+    this.endlessRelicBuffs = aggregateEndlessRelics(this.endlessLoadout);
+    this.isEndlessDraftOpen = false;
+    this.endlessDraftState = null;
     this.tacticalWindow = null;
     this._sgsHandDirtyKeys = ['', '', ''];
     if (this.battle) {
@@ -254,6 +268,7 @@ class PushWarGameApp {
     try { this.bindRankAndChestEvents(); } catch(e) { console.error(e); }
     try { this.bindPvPSetupEvents(); } catch(e) { console.error(e); }
     try { this.bindBossRaidEvents(); } catch(e) { console.error(e); }
+    try { this.bindEndlessDraftEvents(); } catch(e) { console.error(e); }
 
     this.switchView("title");
     this.updateCheckinNotifyUI();
@@ -791,6 +806,10 @@ class PushWarGameApp {
       this.isPvPMode = false;
       this.isBossRaidMode = false;
       this.isCoopRaidMode = false;
+      this.isEndlessDraftOpen = false;
+      this.endlessDraftState = null;
+      document.getElementById('endless-draft-modal')?.classList.remove("open");
+      document.getElementById('endless-relic-bar')?.classList.add("hidden");
       document.querySelector('.bottom-control-deck')?.classList.remove("hidden");
       const pvpDockEl = document.getElementById('pvp-control-dock');
       if (pvpDockEl) {
@@ -1775,6 +1794,22 @@ class PushWarGameApp {
       this.battle.setBossRaidMode(isBossRaid);
     }
     this.battle.init(isPvP ? 2200 : ch.castleHp, stageId, ch.objective);
+    if (isEndless) {
+      this.endlessLoadout = createEmptyEndlessLoadout();
+      this.endlessRelicBuffs = aggregateEndlessRelics(this.endlessLoadout);
+      this.isEndlessDraftOpen = false;
+      this.endlessDraftState = null;
+      document.getElementById('endless-draft-modal')?.classList.remove('open');
+      this.battle.setEndlessRelics?.(this.endlessRelicBuffs);
+      document.getElementById('endless-relic-bar')?.classList.remove('hidden');
+      this.renderEndlessRelicBar();
+    } else {
+      this.isEndlessDraftOpen = false;
+      this.endlessDraftState = null;
+      document.getElementById('endless-draft-modal')?.classList.remove('open');
+      this.battle.setEndlessRelics?.(null);
+      document.getElementById('endless-relic-bar')?.classList.add('hidden');
+    }
     if (this.battle.setCheckinBuff) {
       this.battle.setCheckinBuff({ armyHpMult: isPvP ? 0 : checkinBuff.armyHpMult });
     }
@@ -4627,6 +4662,224 @@ class PushWarGameApp {
         this.battle.addFloatingText(`👑 演武大将【${randHeroMeta.name}】亲率精锐冲阵！`, this.canvas.width - 200, this.battle.groundY - 70, randHeroMeta.color, 1.8);
       }, 800);
     }
+
+    // 肉鸽三选一触发：破寨夺旗必出高品阶（与偶数波合并，单次升波最多 1 次）
+    if (fromCastleBreak) {
+      this.openEndlessDraft({ highTierOnly: true, reason: '破寨夺旗 · 高阶神装' });
+    } else if (this.endlessWave % 2 === 0) {
+      this.openEndlessDraft({ highTierOnly: false, reason: '过关斩将 · 三选一' });
+    }
+  }
+
+  bindEndlessDraftEvents() {
+    document.getElementById('btn-endless-reroll')?.addEventListener('click', () => {
+      this.rerollEndlessDraft();
+    });
+    document.getElementById('btn-endless-replace-cancel')?.addEventListener('click', () => {
+      if (!this.endlessDraftState) return;
+      this.endlessDraftState.pendingReplaceRelicId = null;
+      this.renderEndlessDraftModal();
+    });
+  }
+
+  renderEndlessRelicBar() {
+    const bar = document.getElementById('endless-relic-bar');
+    if (!bar) return;
+    const flat = flattenEndlessLoadout(this.endlessLoadout);
+    bar.innerHTML = '';
+    flat.forEach((slot, idx) => {
+      if (idx === 2 || idx === 4) {
+        const sep = document.createElement('span');
+        sep.className = 'endless-relic-sep';
+        bar.appendChild(sep);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (slot.relic) {
+        btn.className = `endless-relic-slot filled tier-${slot.relic.tier}`;
+        btn.title = `${slot.relic.name} Lv.${slot.level} · ${slot.relic.shortDesc(slot.level)}`;
+        btn.innerHTML = `<span class="relic-slot-icon">${slot.relic.icon}</span><span class="relic-slot-lv">${slot.level}</span>`;
+        btn.addEventListener('click', () => {
+          showToast(`${slot.relic.icon} ${slot.relic.name} Lv.${slot.level} · ${slot.relic.shortDesc(slot.level)}`, 'info');
+        });
+      } else {
+        btn.className = 'endless-relic-slot';
+        btn.title = `${slot.shortLabel} 空槽`;
+        btn.textContent = slot.shortLabel;
+      }
+      bar.appendChild(btn);
+    });
+  }
+
+  openEndlessDraft({ highTierOnly = false, reason = '过关斩将 · 三选一' } = {}) {
+    if (!this.isEndlessMode || this.gameState !== 'battling') return;
+    const choices = rollEndlessDraftChoices(this.endlessLoadout, {
+      wave: this.endlessWave || 1,
+      highTierOnly
+    });
+    this.isEndlessDraftOpen = true;
+    this.endlessDraftState = {
+      highTierOnly,
+      reason,
+      rerollsLeft: 1,
+      choices,
+      pendingReplaceRelicId: null
+    };
+    this.renderEndlessDraftModal();
+    document.getElementById('endless-draft-modal')?.classList.add('open');
+  }
+
+  rerollEndlessDraft() {
+    const st = this.endlessDraftState;
+    if (!st || st.rerollsLeft <= 0) return;
+    const excludeIds = (st.choices || []).map(c => c.relic.id);
+    st.rerollsLeft -= 1;
+    st.pendingReplaceRelicId = null;
+    st.choices = rollEndlessDraftChoices(this.endlessLoadout, {
+      wave: this.endlessWave || 1,
+      highTierOnly: st.highTierOnly,
+      excludeIds
+    });
+    sound.playCoin();
+    this.renderEndlessDraftModal();
+  }
+
+  renderEndlessDraftModal() {
+    const st = this.endlessDraftState;
+    if (!st) return;
+    const titleEl = document.getElementById('endless-draft-title');
+    if (titleEl) titleEl.textContent = st.reason || '过关斩将 · 三选一';
+    const badgeEl = document.getElementById('endless-draft-wave-badge');
+    if (badgeEl) badgeEl.textContent = `第 ${this.endlessWave || 1} 波`;
+
+    const cardsEl = document.getElementById('endless-draft-cards');
+    if (cardsEl) {
+      cardsEl.innerHTML = '';
+      st.choices.forEach(choice => {
+        const r = choice.relic;
+        const tierInfo = TIER_META[r.tier] || TIER_META.common;
+        const slotInfo = ENDLESS_RELIC_SLOTS[r.slot];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `endless-draft-card tier-${r.tier} ${st.pendingReplaceRelicId === r.id ? 'is-selected' : ''}`;
+        let actionCls = '';
+        let actionTxt = r.isSupplyFallback ? '立即领取' : '新装';
+        if (choice.isUpgrade) {
+          actionCls = 'is-upgrade';
+          actionTxt = `升至 Lv.${choice.nextLevel}`;
+        } else if (choice.needsReplace) {
+          actionCls = 'is-replace';
+          actionTxt = slotInfo?.max === 1 && choice.existingInSlot[0]?.relic
+            ? `替换 ${choice.existingInSlot[0].relic.name}`
+            : '替换旧装';
+        }
+        const desc = r.isSupplyFallback ? r.shortDesc(1) : r.shortDesc(choice.nextLevel);
+        const slotLabel = slotInfo ? slotInfo.label : '补给';
+        card.innerHTML = `
+          <div class="draft-card-top">
+            <span class="draft-tier-pill tier-${r.tier}">${tierInfo.label}</span>
+            <span class="draft-slot-pill">${slotLabel}</span>
+          </div>
+          <div class="draft-card-icon">${r.icon}</div>
+          <div class="draft-card-name">${r.name}</div>
+          <div class="draft-card-desc">${desc}</div>
+          <span class="draft-card-action ${actionCls}">${actionTxt}</span>
+        `;
+        card.addEventListener('click', () => {
+          if (r.isSupplyFallback) {
+            this.selectEndlessDraftRelic(r.id);
+            return;
+          }
+          if (choice.needsReplace && slotInfo?.max > 1) {
+            st.pendingReplaceRelicId = r.id;
+            sound.playCoin();
+            this.renderEndlessDraftModal();
+            return;
+          }
+          this.selectEndlessDraftRelic(r.id, choice.needsReplace ? 0 : -1);
+        });
+        cardsEl.appendChild(card);
+      });
+    }
+
+    const replaceBar = document.getElementById('endless-replace-bar');
+    const replaceBtns = document.getElementById('endless-replace-btns');
+    const replaceLabel = document.getElementById('endless-replace-label');
+    if (replaceBar && replaceBtns) {
+      const pendingChoice = st.pendingReplaceRelicId
+        ? st.choices.find(c => c.relic.id === st.pendingReplaceRelicId)
+        : null;
+      if (pendingChoice && pendingChoice.needsReplace && pendingChoice.existingInSlot.length > 0) {
+        replaceBar.classList.remove('hidden');
+        if (replaceLabel) replaceLabel.textContent = `用 ${pendingChoice.relic.name} 替换：`;
+        replaceBtns.innerHTML = '';
+        pendingChoice.existingInSlot.forEach(ex => {
+          if (!ex.relic) return;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'endless-replace-btn';
+          b.textContent = `${ex.relic.icon} ${ex.relic.name} Lv.${ex.level}`;
+          b.addEventListener('click', () => {
+            this.selectEndlessDraftRelic(pendingChoice.relic.id, ex.idx);
+          });
+          replaceBtns.appendChild(b);
+        });
+      } else {
+        replaceBar.classList.add('hidden');
+      }
+    }
+
+    const loadoutEl = document.getElementById('endless-draft-loadout');
+    if (loadoutEl) {
+      loadoutEl.innerHTML = '';
+      flattenEndlessLoadout(this.endlessLoadout).forEach(s => {
+        const chip = document.createElement('span');
+        if (s.relic) {
+          chip.className = `endless-mini-slot filled tier-${s.relic.tier}`;
+          chip.textContent = `${s.relic.icon} Lv.${s.level}`;
+        } else {
+          chip.className = 'endless-mini-slot';
+          chip.textContent = s.shortLabel;
+        }
+        loadoutEl.appendChild(chip);
+      });
+    }
+
+    const rerollBtn = document.getElementById('btn-endless-reroll');
+    if (rerollBtn) {
+      rerollBtn.disabled = st.rerollsLeft <= 0;
+      rerollBtn.textContent = `🎲 制衡 (${st.rerollsLeft}/1)`;
+    }
+  }
+
+  selectEndlessDraftRelic(relicId, replaceIndex = -1) {
+    if (!this.isEndlessDraftOpen) return;
+    if (relicId === '__supply__') {
+      if (this.battle?.blueCastle && !this.battle.blueCastle.isDead) {
+        this.battle.blueCastle.hp = Math.min(this.battle.blueCastle.maxHp, this.battle.blueCastle.hp + 350);
+      }
+      this.gold = Math.round((this.gold || 0) + 180);
+      this.battle?.addFloatingText('🌾 五谷丰登 · 城+350 饷+180', this.canvas.width * 0.42, this.battle.groundY - 120, '#16a34a', 1.8);
+    } else {
+      const res = applyEndlessRelicPick(this.endlessLoadout, relicId, replaceIndex);
+      if (!res.ok) return;
+      this.endlessRelicBuffs = aggregateEndlessRelics(this.endlessLoadout);
+      this.battle?.setEndlessRelics(this.endlessRelicBuffs);
+      this.renderEndlessRelicBar();
+      const tip = res.action === 'upgrade'
+        ? `${res.relic.icon} ${res.relic.name} 升至 Lv.${res.newLevel}`
+        : (res.action === 'replace'
+          ? `${res.relic.icon} 换装 ${res.relic.name}`
+          : `${res.relic.icon} 获得 ${res.relic.name}`);
+      this.battle?.addFloatingText(tip, this.canvas.width * 0.42, this.battle.groundY - 120, '#facc15', 1.8);
+    }
+
+    sound.playUpgrade();
+    this.isEndlessDraftOpen = false;
+    this.endlessDraftState = null;
+    this._lastFrameTime = 0;
+    this._tickAccumulator = 0;
+    document.getElementById('endless-draft-modal')?.classList.remove('open');
   }
 
   // 敌方智能 AI 出兵决策 (战场感知 + 兵种克制 + 智能蓄费 + 全18章历史大将出战)
@@ -4890,7 +5143,8 @@ class PushWarGameApp {
         );
         if (hasTuntian) extraEquipGold += 3;
       }
-      this.gold += this.goldRate + extraEquipGold;
+      const endlessGoldBonus = this.isEndlessMode ? (this.endlessRelicBuffs?.goldRateBonus || 0) : 0;
+      this.gold += this.goldRate + extraEquipGold + endlessGoldBonus;
       if (this.isCoopRaidMode) {
         this.coopP2Gold += this.coopP2GoldRate + extraEquipGold;
       }
@@ -4923,7 +5177,7 @@ class PushWarGameApp {
       const rawDt = Math.min(0.1, Math.max(0, (now - this._lastFrameTime) / 1000));
       this._lastFrameTime = now;
 
-      if (this.gameState === "battling" && !this.isBattlePaused) {
+      if (this.gameState === "battling" && !this.isBattlePaused && !this.isEndlessDraftOpen) {
         if (this.tacticalWindow) {
           this.tacticalWindow.remainingMs -= rawDt * 1000;
           if (this.tacticalWindow.remainingMs <= 0) {
@@ -4964,7 +5218,10 @@ class PushWarGameApp {
             }
           }
         } else {
-          this.sgsHand.tick(rawDt * 1000 * speedMult);
+          const refillMult = (this.isEndlessMode && this.endlessRelicBuffs?.handRefillSpeed > 0)
+            ? (1 + this.endlessRelicBuffs.handRefillSpeed)
+            : 1;
+          this.sgsHand.tick(rawDt * 1000 * speedMult * refillMult);
         }
 
         // 讨伐魔将：地主「跋扈」飞牌计时、同舟共济冷却与 1.5s 反制窗口结算
@@ -5018,7 +5275,7 @@ class PushWarGameApp {
           this.stepBattleTick();
           this._tickAccumulator -= FIXED_DT;
           steps++;
-          if (this.gameState !== "battling") break;
+          if (this.gameState !== "battling" || this.isEndlessDraftOpen) break;
         }
       } else {
         this._tickAccumulator = 0;
@@ -5056,8 +5313,10 @@ class PushWarGameApp {
   }
 
   syncHUD() {
+    const endlessGoldBonus = this.isEndlessMode ? (this.endlessRelicBuffs?.goldRateBonus || 0) : 0;
+    const shownGoldRate = Number(this.goldRate || 12) + endlessGoldBonus;
     this._setHudText("gold-display", String(Math.floor(this.gold || 0)));
-    this._setHudText("gold-rate-text", `(+${Number(this.goldRate || 12).toFixed((this.goldRate || 0) % 1 ? 1 : 0)}/秒)`);
+    this._setHudText("gold-rate-text", `(+${shownGoldRate.toFixed(shownGoldRate % 1 ? 1 : 0)}/秒)`);
     this._setHudText("enemy-gold-display", String(Math.floor(this.enemyGold || 0)));
     this._setHudText("enemy-gold-rate-text", `(+${Number(this.enemyGoldRate || 12).toFixed((this.enemyGoldRate || 0) % 1 ? 1 : 0)}/秒)`);
 
@@ -5507,6 +5766,7 @@ class PushWarGameApp {
       if (mapBtn) mapBtn.style.display = "";
       if (equipRow) equipRow.style.display = "flex";
       document.getElementById("res-hero-exp-row")?.classList.add("hidden");
+      document.getElementById("res-endless-relics-row")?.classList.add("hidden");
       if (starRow) starRow.classList.remove("hidden");
       if (armoryBtn) armoryBtn.classList.remove("hidden");
       if (workshopBtn) workshopBtn.classList.remove("hidden");
@@ -5710,9 +5970,9 @@ class PushWarGameApp {
         document.getElementById("result-three-star-bonus")?.classList.add("hidden");
 
         const lootCopperEl = document.getElementById("res-loot-copper");
-        if (lootCopperEl) lootCopperEl.textContent = `+${copperReward} 🪙`;
-        document.getElementById("res-loot-silver").textContent = `+${silverReward} 🥈`;
-        document.getElementById("res-loot-gold-ingot").textContent = `+${goldReward} 💰`;
+        if (lootCopperEl) lootCopperEl.textContent = `+${copperReward}`;
+        document.getElementById("res-loot-silver").textContent = `+${silverReward}`;
+        document.getElementById("res-loot-gold-ingot").textContent = `+${goldReward}`;
         document.getElementById("res-castle-hp").textContent = `${waves} 波`;
 
         if (equipRow && document.getElementById("res-loot-equip")) {
@@ -5722,6 +5982,16 @@ class PushWarGameApp {
           } else {
             equipRow.style.display = "none";
           }
+        }
+
+        const relicsRow = document.getElementById("res-endless-relics-row");
+        const relicsList = document.getElementById("res-endless-relics-list");
+        const equippedRelics = flattenEndlessLoadout(this.endlessLoadout).filter(s => Boolean(s.relic));
+        if (relicsRow && relicsList && equippedRelics.length > 0) {
+          relicsList.innerHTML = equippedRelics.map(s =>
+            `<span class="res-endless-relic-pill">${s.relic.icon} ${s.relic.name} Lv.${s.level}</span>`
+          ).join('');
+          relicsRow.classList.remove("hidden");
         }
 
         if (nextBtn) {
