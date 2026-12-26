@@ -58,7 +58,7 @@ export const SGS_CARDS = {
     kind: 'basic',
     suitBias: '♥',
     shortTag: '急救回血',
-    execute({ app, battle, tacticalWindow, team = 'blue' }) {
+    execute({ app, battle, tacticalWindow, team = 'blue', isCoop = false }) {
       const isBlue = team === 'blue';
       const allies = isBlue ? battle.blueUnits : battle.redUnits;
       const allyCastle = isBlue ? battle.blueCastle : battle.redCastle;
@@ -85,9 +85,11 @@ export const SGS_CARDS = {
         return;
       }
       const heroes = alive.filter(u => u.isHero).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
-      const targets = heroes.length > 0
-        ? [heroes[0]]
-        : alive.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp)).slice(0, 2);
+      const targets = isCoop
+        ? alive.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp)).slice(0, 2)
+        : (heroes.length > 0
+            ? [heroes[0]]
+            : alive.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp)).slice(0, 2));
 
       targets.forEach(u => {
         const heal = Math.round(u.maxHp * 0.35) + 60;
@@ -96,6 +98,12 @@ export const SGS_CARDS = {
         battle.addFloatingText(`🍑 +${heal}`, u.x, u.y - 50, '#16a34a', 1.5);
         battle.spawnSpark(u.x, u.y - 20);
       });
+
+      if (isCoop && isBlue && allyCastle && !allyCastle.isDead) {
+        const healC = 120;
+        allyCastle.hp = Math.min(allyCastle.maxHp, allyCastle.hp + healC);
+        battle.addFloatingText(`🍑 同舟修城 +${healC}`, allyCastle.x + 55, battle.groundY - 98, '#16a34a', 1.5);
+      }
     }
   },
 
@@ -218,10 +226,16 @@ export const SGS_CARDS = {
     kind: 'trick',
     suitBias: '♣',
     shortTag: '弹反护盾',
-    execute({ app, battle, tacticalWindow, team = 'blue', onGoldDelta, pvpCounter = false }) {
+    execute({ app, battle, tacticalWindow, team = 'blue', onGoldDelta, pvpCounter = false, raidCounter = false }) {
       const isBlue = team === 'blue';
       const enemyTeam = isBlue ? 'red' : 'blue';
       const goldFn = onGoldDelta || battle.onGoldDelta;
+      if (raidCounter) {
+        battle.bombs = battle.bombs.filter(b => b.team !== enemyTeam);
+        goldFn?.(30);
+        battle.addFloatingText('🛡️ 无懈反制 +30铜', battle.canvas.width * 0.5, battle.groundY - 125, '#0284c7', 1.8);
+        return;
+      }
       if (pvpCounter) {
         battle.bombs = battle.bombs.filter(b => b.team !== enemyTeam);
         goldFn?.(25);
@@ -497,7 +511,7 @@ export class SgsHandManager {
     return true;
   }
 
-  playSlot(slotIdx, { app, battle, team = 'blue', onGoldDelta = null, skipExecute = false, pvpCounter = false } = {}) {
+  playSlot(slotIdx, { app, battle, team = 'blue', onGoldDelta = null, skipExecute = false, pvpCounter = false, raidCounter = false, isCoop = false, getGold = null, spendGold = null } = {}) {
     const slot = this.slots[slotIdx];
     if (!slot || !slot.card) return { ok: false, reason: 'empty' };
     const card = slot.card;
@@ -505,10 +519,11 @@ export class SgsHandManager {
     if (!def) return { ok: false, reason: 'invalid' };
     const isBlue = team === 'blue';
     const cost = this.getEffectiveCost(card.id, battle, team);
-    const curGold = isBlue ? app.gold : app.enemyGold;
+    const curGold = typeof getGold === 'function' ? getGold() : (isBlue ? app.gold : app.enemyGold);
     if (curGold < cost) return { ok: false, reason: 'gold' };
 
-    if (isBlue) app.gold -= cost;
+    if (typeof spendGold === 'function') spendGold(cost);
+    else if (isBlue) app.gold -= cost;
     else app.enemyGold -= cost;
 
     const tacticalWindow = isBlue ? (app.tacticalWindow || null) : null;
@@ -525,7 +540,7 @@ export class SgsHandManager {
     }
 
     if (!skipExecute) {
-      def.execute({ app, battle, tacticalWindow, card, team, onGoldDelta, pvpCounter });
+      def.execute({ app, battle, tacticalWindow, card, team, onGoldDelta, pvpCounter, raidCounter, isCoop });
     }
 
     slot.card = null;

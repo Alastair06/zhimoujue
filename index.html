@@ -92,14 +92,19 @@
               <span class="btn-text">征战天下</span>
             </button>
             
-            <div style="display:flex; gap:12px; width:100%;">
-              <button class="btn-main-action" id="btn-menu-pvp" style="flex:1; background:linear-gradient(135deg, #1e3a8a, #3b82f6); border:2px solid #93c5fd; box-shadow:0 4px 0 #1e293b; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                <span style="font-size:1.4rem;">⚔️</span>
-                <span class="btn-text" style="color:#eff6ff; font-weight:900; font-size:1.08rem;">双人对决</span>
+            <div style="display:flex; gap:10px; width:100%;">
+              <button class="btn-main-action" id="btn-menu-pvp" style="flex:1; background:linear-gradient(135deg, #1e3a8a, #3b82f6); border:2px solid #93c5fd; box-shadow:0 4px 0 #1e293b; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
+                <span style="font-size:1.25rem;">⚔️</span>
+                <span class="btn-text" style="color:#eff6ff; font-weight:900; font-size:1rem;">双人对决</span>
               </button>
-              <button class="btn-main-action" id="btn-menu-endless" style="flex:1; background:linear-gradient(135deg, #7c2d12, #b45309); border:2px solid #f59e0b; box-shadow:0 4px 0 #78350f; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                <span style="font-size:1.4rem;">🏯</span>
-                <span class="btn-text" style="color:#fef08a; font-weight:900; font-size:1.08rem;">无尽试炼</span>
+              <button class="btn-main-action" id="btn-menu-boss-raid" style="position:relative; flex:1; background:linear-gradient(135deg, #7f1d1d, #b91c1c); border:2px solid #fbbf24; box-shadow:0 4px 0 #450a0a; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
+                <span style="font-size:1.25rem;">👹</span>
+                <span class="btn-text" style="color:#fef3c7; font-weight:900; font-size:1rem;">讨伐魔将</span>
+                <span class="nav-notify-dot hidden" id="menu-boss-raid-dot"></span>
+              </button>
+              <button class="btn-main-action" id="btn-menu-endless" style="flex:1; background:linear-gradient(135deg, #7c2d12, #b45309); border:2px solid #f59e0b; box-shadow:0 4px 0 #78350f; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
+                <span style="font-size:1.25rem;">🏯</span>
+                <span class="btn-text" style="color:#fef08a; font-weight:900; font-size:1rem;">无尽试炼</span>
               </button>
             </div>
           </div>
@@ -454,7 +459,8 @@
         <!-- 左侧 P1 蓝方 -->
         <div class="pvp-deck-player pvp-deck-p1">
           <div class="pvp-deck-header">
-            <span class="pvp-player-tag p1-tag">P1 蓝方</span>
+            <span class="pvp-player-tag p1-tag" id="pvp-p1-tag">P1 蓝方</span>
+            <span class="pvp-dock-gold hidden" id="pvp-p1-dock-gold">220</span>
             <span class="pvp-key-hint">1~4 / QW / ER</span>
           </div>
           <div class="pvp-cards-row">
@@ -514,14 +520,15 @@
         </div>
 
         <div class="pvp-vs-divider">
-          <div class="pvp-vs-text">VS</div>
+          <div class="pvp-vs-text" id="pvp-dock-divider-text">VS</div>
         </div>
 
         <!-- 右侧 P2 红方 -->
         <div class="pvp-deck-player pvp-deck-p2">
           <div class="pvp-deck-header">
             <span class="pvp-key-hint">7~0 / OP / KL</span>
-            <span class="pvp-player-tag p2-tag">P2 红方</span>
+            <span class="pvp-dock-gold hidden" id="pvp-p2-dock-gold">220</span>
+            <span class="pvp-player-tag p2-tag" id="pvp-p2-tag">P2 红方</span>
           </div>
           <div class="pvp-cards-row">
             <button class="pvp-card-btn pvp-card-sgs" id="pvp-btn-p2-card-0" type="button">
@@ -1329,6 +1336,68 @@
       <div class="pvp-setup-footer">
         <button type="button" class="btn-back-nav" id="btn-pvp-setup-cancel">返回</button>
         <button type="button" class="btn-start-war" id="btn-pvp-setup-start" style="padding:8px 26px; font-size:1rem;">开战</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 14. 讨伐魔将（斗地主）备战弹窗 ================= -->
+  <div id="boss-raid-modal" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="raid-modal-title">
+    <div class="raid-setup-box">
+      <div class="raid-setup-header">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 id="raid-modal-title" style="margin:0; font-size:1.25rem; font-weight:900; color:var(--ink-12);">讨伐魔将</h2>
+          <span class="raid-daily-badge" id="raid-daily-badge">今日首胜 0/5</span>
+        </div>
+        <div class="raid-mode-tabs" role="tablist" aria-label="讨伐模式">
+          <button type="button" class="raid-mode-tab active" id="btn-raid-mode-solo" data-mode="solo">单人讨伐</button>
+          <button type="button" class="raid-mode-tab" id="btn-raid-mode-coop" data-mode="coop">父子合力</button>
+        </div>
+        <button type="button" id="btn-raid-close" aria-label="关闭" class="pvp-close-btn">✕</button>
+      </div>
+
+      <!-- 5 位魔将地主选择网格 -->
+      <div class="raid-boss-grid" id="raid-boss-grid"></div>
+
+      <!-- 倍率与打卡增益单行栏 -->
+      <div class="raid-mult-bar">
+        <div class="raid-mult-pills" id="raid-mult-pills">
+          <button type="button" class="pvp-opt-pill active" data-mult="1">1倍</button>
+          <button type="button" class="pvp-opt-pill" data-mult="2">2倍</button>
+          <button type="button" class="pvp-opt-pill" data-mult="3">3倍</button>
+        </div>
+        <span class="raid-reward-summary" id="raid-reward-summary">首胜 +420铜 +120银 +15元宝</span>
+        <span class="raid-buff-tag hidden" id="raid-checkin-buff-tag"></span>
+      </div>
+
+      <!-- 农民选将区：单人 3 将 / 父子合力 2+2 互斥 -->
+      <div id="raid-draft-solo" class="raid-draft-solo">
+        <div class="raid-draft-solo-row">
+          <span class="raid-section-label">出战 3 将</span>
+          <div class="raid-solo-slots" id="raid-solo-slots"></div>
+        </div>
+      </div>
+
+      <div id="raid-draft-coop" class="pvp-draft-row hidden">
+        <div class="pvp-draft-side is-p1 active" id="raid-draft-side-p1" data-side="p1">
+          <div class="pvp-draft-side-title"><span class="pvp-side-dot p1"></span>P1 农民</div>
+          <div class="pvp-draft-slots" id="raid-p1-slots"></div>
+        </div>
+        <div class="pvp-draft-vs raid-coop-vs">合力</div>
+        <div class="pvp-draft-side is-coop-p2" id="raid-draft-side-p2" data-side="p2">
+          <div class="pvp-draft-side-title"><span class="pvp-side-dot coop-p2"></span>P2 农民</div>
+          <div class="pvp-draft-slots" id="raid-p2-slots"></div>
+        </div>
+      </div>
+
+      <div class="pvp-pool-header">
+        <span id="raid-picker-hint" style="font-size:0.875rem; font-weight:800; color:var(--ink-11);">点击替换出战武将</span>
+        <button type="button" class="pvp-chip-btn is-accent hidden" id="btn-raid-random">🎲 随机盲盒</button>
+      </div>
+      <div class="pvp-pool-grid" id="raid-hero-pool"></div>
+
+      <div class="pvp-setup-footer">
+        <button type="button" class="btn-back-nav" id="btn-raid-cancel">返回</button>
+        <button type="button" class="btn-start-war" id="btn-raid-start" style="padding:8px 26px; font-size:1rem;">开战</button>
       </div>
     </div>
   </div>

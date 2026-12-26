@@ -1360,6 +1360,7 @@ export class Unit {
       } else if (this.team === 'blue' && battle.isHeroType(this.type)) {
         const hName = battle.getHeroName(this.type);
         battle.addFloatingText(`⚠️【${hName}】力竭阵亡！可重新召集出征！`, this.x, this.y - 70, "#fca5a5", 1.8);
+        if (typeof battle.onBlueHeroDeath === 'function') battle.onBlueHeroDeath(this);
       }
     }
   }
@@ -1374,6 +1375,7 @@ export class Unit {
     if (this.team === 'blue' && battle.isHeroType(this.type)) {
       const hName = battle.getHeroName(this.type);
       battle.addFloatingText(`⚠️【${hName}】力竭阵亡！可重新召集出征！`, this.x, this.y - 70, "#fca5a5", 1.8);
+      if (typeof battle.onBlueHeroDeath === 'function') battle.onBlueHeroDeath(this);
     }
   }
 
@@ -2378,6 +2380,9 @@ export class BattleWorld {
     this.mainRef = null;
     this.taoyuanSaved = false;
     this.checkinBuffs = { armyHpMult: 0 };
+    this.isBossRaidMode = Boolean(this.isBossRaidMode);
+    this.bossRaidBossUnit = null;
+    this.onBlueHeroDeath = null;
     this.heroBattleExp = {};
     this.heroBattleKills = {};
     this.heroBattleDeployed = {};
@@ -2385,6 +2390,56 @@ export class BattleWorld {
 
   setPvPMode(flag) {
     this.isPvPMode = Boolean(flag);
+  }
+
+  setBossRaidMode(flag) {
+    this.isBossRaidMode = Boolean(flag);
+  }
+
+  spawnRaidLandlord(landlordCfg, multCfg, hpRatio = 1) {
+    if (!landlordCfg || !multCfg) return null;
+    if (this.bossRaidBossUnit && !this.bossRaidBossUnit.isDead) return this.bossRaidBossUnit;
+    const unit = this.spawnUnit(landlordCfg.heroId, 'red');
+    if (!unit) return null;
+    const fullHp = Math.round(landlordCfg.baseBossHp * multCfg.hpScale);
+    unit.maxHp = fullHp;
+    unit.hp = Math.max(1, Math.round(fullHp * hpRatio));
+    unit.atk = Math.round(landlordCfg.baseBossAtk * multCfg.atkScale);
+    unit.size = 54;
+    unit.isRaidLandlord = true;
+    unit.bossName = landlordCfg.name;
+    unit.defense = Math.max(unit.defense || 0, 8 * (multCfg.mult || 1));
+    this.bossRaidBossUnit = unit;
+    this.addFloatingText(`👹 【${landlordCfg.name}】魔将亲征！`, this.canvas.width * 0.72, this.groundY - 90, landlordCfg.accent || '#dc2626', 2.0);
+    sound.playHeroHorn();
+    return unit;
+  }
+
+  triggerLandlordFeiyang(landlordCfg) {
+    const boss = this.bossRaidBossUnit;
+    this.redUnits.forEach(u => {
+      if (u.isDead) return;
+      if (u.isRaidLandlord || u.isHero || u.type === 'cavalry' || u.type === 'catapult') {
+        u.stunTimer = 0;
+        u.slowTimer = 0;
+        u.chainedTimer = 0;
+        u.blindTimer = 0;
+        u.freezeTimer = 0;
+      }
+    });
+    if (boss && !boss.isDead) {
+      boss.invulnerableTimer = 150;
+      boss.hp = Math.min(boss.maxHp, boss.hp + Math.round(boss.maxHp * 0.12));
+      boss.attackSpeedBuff = Math.max(boss.attackSpeedBuff || 1, 1.28);
+    }
+    this.triggerUltimateCutin({
+      heroName: landlordCfg.name,
+      skillName: '飞扬 · 二阶狂暴',
+      shout: landlordCfg.feiyangShout || '神愤爆发！',
+      color: landlordCfg.accent || '#dc2626'
+    });
+    this.triggerScreenShake(16);
+    sound.playHeroHorn();
   }
 
   setCheckinBuff(buffs) {

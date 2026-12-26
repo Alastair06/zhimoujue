@@ -125,6 +125,14 @@ export class SaveManager {
             p2: Math.max(0, Math.floor(Number(raw.pvpScore.p2) || 0))
           }
         : { p1: 0, p2: 0 },
+      bossRaid: (raw?.bossRaid && typeof raw.bossRaid === 'object')
+        ? {
+            dailyDate: typeof raw.bossRaid.dailyDate === 'string' ? raw.bossRaid.dailyDate : '',
+            dailyCleared: Array.isArray(raw.bossRaid.dailyCleared) ? [...new Set(raw.bossRaid.dailyCleared.filter(k => typeof k === 'string'))] : [],
+            bestMult: (raw.bossRaid.bestMult && typeof raw.bossRaid.bestMult === 'object') ? { ...raw.bossRaid.bestMult } : {},
+            totalWins: Math.max(0, Math.floor(Number(raw.bossRaid.totalWins) || 0))
+          }
+        : { dailyDate: '', dailyCleared: [], bestMult: {}, totalWins: 0 },
       recruitedHeroes: recruited,
       jailedHeroes: jailed,
       selectedHeroes: selected,
