@@ -119,6 +119,12 @@ export class SaveManager {
       silver: (raw && typeof raw.silver === 'number' && !Number.isNaN(raw.silver)) ? Math.max(0, raw.silver) : 400,
       goldIngots: (raw && typeof raw.goldIngots === 'number' && !Number.isNaN(raw.goldIngots)) ? Math.max(0, raw.goldIngots) : 50,
       maxEndlessWave: (raw && typeof raw.maxEndlessWave === 'number' && !Number.isNaN(raw.maxEndlessWave)) ? Math.max(0, raw.maxEndlessWave) : 0,
+      pvpScore: (raw?.pvpScore && typeof raw.pvpScore === 'object')
+        ? {
+            p1: Math.max(0, Math.floor(Number(raw.pvpScore.p1) || 0)),
+            p2: Math.max(0, Math.floor(Number(raw.pvpScore.p2) || 0))
+          }
+        : { p1: 0, p2: 0 },
       recruitedHeroes: recruited,
       jailedHeroes: jailed,
       selectedHeroes: selected,

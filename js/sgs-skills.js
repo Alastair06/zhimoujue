@@ -80,7 +80,7 @@ const UNIFIED_ULT_CONFIGS = {
   xuhuang:    { name: '断粮 · 截道破阵', color: '#334155', fn: (h, b) => { const es = getFrontlineEnemies(h, b, 250); es.forEach(e => { e.duanliangTimer = 360; e.takeDamage(120, b, 'skill'); }); damageCastleIfClose(h, b, 45); } },
 
   // 蜀 (14)
-  liubei:            { name: '仁德 · 激将兴汉', color: '#15803d', fn: (h, b) => { healAllies(h, b, 320, 0.25, 70); if (b.blueCastle && !b.blueCastle.isDead) b.blueCastle.hp = Math.min(b.blueCastle.maxHp, b.blueCastle.hp + Math.floor(b.blueCastle.maxHp * 0.12)); } },
+  liubei:            { name: '仁德 · 激将兴汉', color: '#15803d', fn: (h, b) => { healAllies(h, b, 320, 0.25, 70); const c = h.team === 'blue' ? b.blueCastle : b.redCastle; if (c && !c.isDead) c.hp = Math.min(c.maxHp, c.hp + Math.floor(c.maxHp * 0.12)); } },
   guanyu:            { name: '武圣 · 青龙斩', color: '#16a34a', fn: (h, b) => { b.triggerInkWashSlash?.({ type: 'guanyu', x: h.x, y: h.y, direction: 1, heroName: '关羽' }); applyFrontlineAoE(h, b, 260, 140, { pierce: 0.6, knockVx: 7, castleDmg: 50 }); } },
   zhangfei:          { name: '咆哮 · 燕人怒', color: '#ea580c', fn: (h, b) => { b.triggerInkWashSlash?.({ type: 'zhangfei', x: h.x, y: h.y, direction: 1, heroName: '张飞' }); applyFrontlineAoE(h, b, 240, 110, { stunFrames: 120, knockVx: 6, castleDmg: 45 }); } },
   zhugeliang:        { name: '观星 · 空城天雷', color: '#2563eb', fn: (h, b) => { b.onHandRefillBoost?.(2000); applyFrontlineAoE(h, b, 280, 135, { dmgType: 'lightning', stunFrames: 110, castleDmg: 50 }); } },

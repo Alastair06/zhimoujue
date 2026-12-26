@@ -449,101 +449,132 @@
         </div>
       </footer>
 
-      <!-- 双人同屏对决专属操控台 (仅在 PvP 模式激活) -->
+      <!-- 双人同屏对决专属操控台 (P1/P2 对称 8 格：4兵 + 2将 + 2三国杀手牌) -->
       <footer class="pvp-control-dock hidden" id="pvp-control-dock">
-        <!-- 左侧 P1 蓝方（汉室先锋）操作盘 -->
+        <!-- 左侧 P1 蓝方 -->
         <div class="pvp-deck-player pvp-deck-p1">
           <div class="pvp-deck-header">
-            <span class="pvp-player-tag p1-tag">🟦 P1 蓝方 · 汉室先锋</span>
-            <span class="pvp-key-hint">快捷键: 1~4 / Q, W</span>
+            <span class="pvp-player-tag p1-tag">P1 蓝方</span>
+            <span class="pvp-key-hint">1~4 / QW / ER</span>
           </div>
           <div class="pvp-cards-row">
-            <button class="pvp-card-btn" id="pvp-btn-p1-infantry" data-cost="50" title="P1坚盾步兵 (快捷键: 1)">
+            <button class="pvp-card-btn" id="pvp-btn-p1-infantry" data-cost="50" type="button">
               <span class="pvp-card-hotkey">1</span>
               <img src="assets/generals/infantry_128.webp" class="pvp-card-img" alt="步兵" />
               <span class="pvp-card-name">步兵</span>
               <span class="pvp-card-cost">50</span>
             </button>
-            <button class="pvp-card-btn" id="pvp-btn-p1-archer" data-cost="75" title="P1连弩弓手 (快捷键: 2)">
+            <button class="pvp-card-btn" id="pvp-btn-p1-archer" data-cost="75" type="button">
               <span class="pvp-card-hotkey">2</span>
               <img src="assets/generals/archer_128.webp" class="pvp-card-img" alt="弓手" />
               <span class="pvp-card-name">弓兵</span>
               <span class="pvp-card-cost">75</span>
             </button>
-            <button class="pvp-card-btn" id="pvp-btn-p1-cavalry" data-cost="120" title="P1重甲铁骑 (快捷键: 3)">
+            <button class="pvp-card-btn" id="pvp-btn-p1-cavalry" data-cost="120" type="button">
               <span class="pvp-card-hotkey">3</span>
               <img src="assets/generals/cavalry_128.webp" class="pvp-card-img" alt="铁骑" />
               <span class="pvp-card-name">铁骑</span>
               <span class="pvp-card-cost">120</span>
             </button>
-            <button class="pvp-card-btn" id="pvp-btn-p1-catapult" data-cost="160" title="P1投石巨车 (快捷键: 4)">
+            <button class="pvp-card-btn" id="pvp-btn-p1-catapult" data-cost="160" type="button">
               <span class="pvp-card-hotkey">4</span>
               <img src="assets/ui/catapult.webp" class="pvp-card-img" alt="投石" />
-              <span class="pvp-card-name">投石车</span>
+              <span class="pvp-card-name">投石</span>
               <span class="pvp-card-cost">160</span>
             </button>
-            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p1-guanyu" data-cost="180" title="P1武圣关羽 (快捷键: Q)">
+            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p1-hero-0" type="button">
               <span class="pvp-card-hotkey">Q</span>
-              <img src="assets/generals/guanyu_128.png" class="pvp-card-img" alt="关羽" />
-              <span class="pvp-card-name">关羽</span>
-              <span class="pvp-card-cost">180</span>
+              <img id="pvp-p1-hero-0-img" src="assets/generals/guanyu_128.png" class="pvp-card-img" alt="将1" />
+              <span class="pvp-card-name" id="pvp-p1-hero-0-name">关羽</span>
+              <span class="pvp-card-cost" id="pvp-p1-hero-0-cost">180</span>
             </button>
-            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p1-zhaoyun" data-cost="170" title="P1神将赵云 (快捷键: W)">
+            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p1-hero-1" type="button">
               <span class="pvp-card-hotkey">W</span>
-              <img src="assets/generals/zhaoyun_128.png" class="pvp-card-img" alt="赵云" />
-              <span class="pvp-card-name">赵云</span>
-              <span class="pvp-card-cost">170</span>
+              <img id="pvp-p1-hero-1-img" src="assets/generals/liubei_128.png" class="pvp-card-img" alt="将2" />
+              <span class="pvp-card-name" id="pvp-p1-hero-1-name">刘备</span>
+              <span class="pvp-card-cost" id="pvp-p1-hero-1-cost">165</span>
+            </button>
+            <button class="pvp-card-btn pvp-card-sgs" id="pvp-btn-p1-card-0" type="button">
+              <span class="pvp-card-hotkey">E</span>
+              <span class="pvp-sgs-corner" id="pvp-p1-card-0-corner">♥A</span>
+              <span class="pvp-sgs-icon" id="pvp-p1-card-0-icon">🍑</span>
+              <span class="pvp-card-name" id="pvp-p1-card-0-name">桃</span>
+              <span class="pvp-card-cost" id="pvp-p1-card-0-cost">60</span>
+              <div class="sgs-refill-overlay" id="pvp-p1-card-0-refill"><span class="cd-text"></span></div>
+            </button>
+            <button class="pvp-card-btn pvp-card-sgs" id="pvp-btn-p1-card-1" type="button">
+              <span class="pvp-card-hotkey">R</span>
+              <span class="pvp-sgs-corner" id="pvp-p1-card-1-corner">♠2</span>
+              <span class="pvp-sgs-icon" id="pvp-p1-card-1-icon">🐘</span>
+              <span class="pvp-card-name" id="pvp-p1-card-1-name">南蛮</span>
+              <span class="pvp-card-cost" id="pvp-p1-card-1-cost">105</span>
+              <div class="sgs-refill-overlay" id="pvp-p1-card-1-refill"><span class="cd-text"></span></div>
             </button>
           </div>
         </div>
 
-        <!-- 中间分割对决印记 -->
         <div class="pvp-vs-divider">
           <div class="pvp-vs-text">VS</div>
         </div>
 
-        <!-- 右侧 P2 红方（魏武先锋）操作盘 -->
+        <!-- 右侧 P2 红方 -->
         <div class="pvp-deck-player pvp-deck-p2">
           <div class="pvp-deck-header">
-            <span class="pvp-key-hint">快捷键: 7~0 / O, P</span>
-            <span class="pvp-player-tag p2-tag">🟥 P2 红方 · 魏武雄狮</span>
+            <span class="pvp-key-hint">7~0 / OP / KL</span>
+            <span class="pvp-player-tag p2-tag">P2 红方</span>
           </div>
           <div class="pvp-cards-row">
-            <button class="pvp-card-btn" id="pvp-btn-p2-infantry" data-cost="50" title="P2坚盾步兵 (快捷键: 7)">
+            <button class="pvp-card-btn pvp-card-sgs" id="pvp-btn-p2-card-0" type="button">
+              <span class="pvp-card-hotkey">K</span>
+              <span class="pvp-sgs-corner" id="pvp-p2-card-0-corner">♣4</span>
+              <span class="pvp-sgs-icon" id="pvp-p2-card-0-icon">🛡️</span>
+              <span class="pvp-card-name" id="pvp-p2-card-0-name">无懈</span>
+              <span class="pvp-card-cost" id="pvp-p2-card-0-cost">80</span>
+              <div class="sgs-refill-overlay" id="pvp-p2-card-0-refill"><span class="cd-text"></span></div>
+            </button>
+            <button class="pvp-card-btn pvp-card-sgs" id="pvp-btn-p2-card-1" type="button">
+              <span class="pvp-card-hotkey">L</span>
+              <span class="pvp-sgs-corner" id="pvp-p2-card-1-corner">♦7</span>
+              <span class="pvp-sgs-icon" id="pvp-p2-card-1-icon">🔥</span>
+              <span class="pvp-card-name" id="pvp-p2-card-1-name">火攻</span>
+              <span class="pvp-card-cost" id="pvp-p2-card-1-cost">95</span>
+              <div class="sgs-refill-overlay" id="pvp-p2-card-1-refill"><span class="cd-text"></span></div>
+            </button>
+            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p2-hero-0" type="button">
+              <span class="pvp-card-hotkey">O</span>
+              <img id="pvp-p2-hero-0-img" src="assets/generals/zhangfei_128.png" class="pvp-card-img" alt="将1" />
+              <span class="pvp-card-name" id="pvp-p2-hero-0-name">张飞</span>
+              <span class="pvp-card-cost" id="pvp-p2-hero-0-cost">180</span>
+            </button>
+            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p2-hero-1" type="button">
+              <span class="pvp-card-hotkey">P</span>
+              <img id="pvp-p2-hero-1-img" src="assets/generals/caocao_128.webp" class="pvp-card-img" alt="将2" />
+              <span class="pvp-card-name" id="pvp-p2-hero-1-name">曹操</span>
+              <span class="pvp-card-cost" id="pvp-p2-hero-1-cost">180</span>
+            </button>
+            <button class="pvp-card-btn" id="pvp-btn-p2-infantry" data-cost="50" type="button">
               <span class="pvp-card-hotkey">7</span>
               <img src="assets/generals/infantry_128.webp" class="pvp-card-img" alt="步兵" />
               <span class="pvp-card-name">步兵</span>
               <span class="pvp-card-cost">50</span>
             </button>
-            <button class="pvp-card-btn" id="pvp-btn-p2-archer" data-cost="75" title="P2连弩弓手 (快捷键: 8)">
+            <button class="pvp-card-btn" id="pvp-btn-p2-archer" data-cost="75" type="button">
               <span class="pvp-card-hotkey">8</span>
               <img src="assets/generals/archer_128.webp" class="pvp-card-img" alt="弓手" />
               <span class="pvp-card-name">弓兵</span>
               <span class="pvp-card-cost">75</span>
             </button>
-            <button class="pvp-card-btn" id="pvp-btn-p2-cavalry" data-cost="120" title="P2重甲铁骑 (快捷键: 9)">
+            <button class="pvp-card-btn" id="pvp-btn-p2-cavalry" data-cost="120" type="button">
               <span class="pvp-card-hotkey">9</span>
               <img src="assets/generals/cavalry_128.webp" class="pvp-card-img" alt="铁骑" />
               <span class="pvp-card-name">铁骑</span>
               <span class="pvp-card-cost">120</span>
             </button>
-            <button class="pvp-card-btn" id="pvp-btn-p2-catapult" data-cost="160" title="P2投石巨车 (快捷键: 0)">
+            <button class="pvp-card-btn" id="pvp-btn-p2-catapult" data-cost="160" type="button">
               <span class="pvp-card-hotkey">0</span>
               <img src="assets/ui/catapult.webp" class="pvp-card-img" alt="投石" />
-              <span class="pvp-card-name">投石车</span>
+              <span class="pvp-card-name">投石</span>
               <span class="pvp-card-cost">160</span>
-            </button>
-            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p2-lvbu" data-cost="200" title="P2战神吕布 (快捷键: O)">
-              <span class="pvp-card-hotkey">O</span>
-              <img src="assets/generals/lvbu_128.png" class="pvp-card-img" alt="吕布" />
-              <span class="pvp-card-name">吕布</span>
-              <span class="pvp-card-cost">200</span>
-            </button>
-            <button class="pvp-card-btn pvp-card-hero" id="pvp-btn-p2-caocao" data-cost="180" title="P2魏王曹操 (快捷键: P)">
-              <span class="pvp-card-hotkey">P</span>
-              <img src="assets/generals/caocao_128.webp" class="pvp-card-img" alt="曹操" />
-              <span class="pvp-card-name">曹操</span>
-              <span class="pvp-card-cost">180</span>
             </button>
           </div>
         </div>
@@ -1247,6 +1278,58 @@
           <button type="button" id="btn-sgs-sync-clear-cache" style="padding:8px 12px; border-radius:10px; border:1.5px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:0.875rem; font-weight:700; cursor:pointer;">清缓存</button>
         </div>
       </details>
+    </div>
+  </div>
+
+  <!-- ================= 13. 双人对决选将与设置弹窗 ================= -->
+  <div id="pvp-setup-modal" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pvp-setup-title">
+    <div class="pvp-setup-box">
+      <div class="pvp-setup-header">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 id="pvp-setup-title" style="margin:0; font-size:1.25rem; font-weight:900; color:var(--ink-12);">双人对决</h2>
+          <span class="pvp-score-pill" id="pvp-setup-score">蓝方 0 : 0 红方</span>
+          <button type="button" class="pvp-chip-btn" id="btn-pvp-score-reset">清零</button>
+        </div>
+        <button type="button" id="btn-pvp-setup-close" aria-label="关闭" class="pvp-close-btn">✕</button>
+      </div>
+
+      <!-- 双边互斥选将槽 -->
+      <div class="pvp-draft-row">
+        <div class="pvp-draft-side is-p1 active" id="pvp-draft-side-p1" data-side="p1">
+          <div class="pvp-draft-side-title"><span class="pvp-side-dot p1"></span>P1 蓝方</div>
+          <div class="pvp-draft-slots" id="pvp-p1-slots"></div>
+        </div>
+        <div class="pvp-draft-vs">VS</div>
+        <div class="pvp-draft-side is-p2" id="pvp-draft-side-p2" data-side="p2">
+          <div class="pvp-draft-side-title"><span class="pvp-side-dot p2"></span>P2 红方</div>
+          <div class="pvp-draft-slots" id="pvp-p2-slots"></div>
+        </div>
+      </div>
+
+      <!-- 可选已解锁武将池（严格对齐打卡解锁，不足4将自动补足） -->
+      <div class="pvp-pool-header">
+        <span id="pvp-picker-hint" style="font-size:0.875rem; font-weight:800; color:var(--ink-11);">正在为 P1 选将</span>
+        <button type="button" class="pvp-chip-btn is-accent" id="btn-pvp-random">🎲 随机盲盒</button>
+      </div>
+      <div class="pvp-pool-grid" id="pvp-hero-pool"></div>
+
+      <!-- 单行轻巧设置：地形 + 亲子让子 -->
+      <div class="pvp-options-row">
+        <div class="pvp-terrain-bar" id="pvp-terrain-bar">
+          <button type="button" class="pvp-opt-pill active" data-terrain="random">随机</button>
+          <button type="button" class="pvp-opt-pill" data-terrain="plains">平原</button>
+          <button type="button" class="pvp-opt-pill" data-terrain="snow">雪地</button>
+          <button type="button" class="pvp-opt-pill" data-terrain="volcano">火山</button>
+          <button type="button" class="pvp-opt-pill" data-terrain="naval">赤壁</button>
+          <button type="button" class="pvp-opt-pill" data-terrain="desert">大漠</button>
+        </div>
+        <button type="button" class="pvp-opt-pill" id="btn-pvp-handicap">公平</button>
+      </div>
+
+      <div class="pvp-setup-footer">
+        <button type="button" class="btn-back-nav" id="btn-pvp-setup-cancel">返回</button>
+        <button type="button" class="btn-start-war" id="btn-pvp-setup-start" style="padding:8px 26px; font-size:1rem;">开战</button>
+      </div>
     </div>
   </div>
 

@@ -2340,7 +2340,8 @@ export class BattleWorld {
     this.inkSlashes = [];
     this.judgments = [];
 
-    const blueBaseHp = 1500 + this.upgrades.castleHp;
+    const isPvP = Boolean(this.isPvPMode);
+    const blueBaseHp = isPvP ? enemyMaxHp : (1500 + this.upgrades.castleHp);
     this.blueCastle = new Castle(80, this.groundY, 'blue', blueBaseHp, this.stageId);
     this.redCastle = new Castle(this.canvas.width - 80, this.groundY, 'red', enemyMaxHp, this.stageId);
 
@@ -2380,6 +2381,10 @@ export class BattleWorld {
     this.heroBattleExp = {};
     this.heroBattleKills = {};
     this.heroBattleDeployed = {};
+  }
+
+  setPvPMode(flag) {
+    this.isPvPMode = Boolean(flag);
   }
 
   setCheckinBuff(buffs) {
@@ -2559,11 +2564,12 @@ export class BattleWorld {
     const startX = team === 'blue' ? 120 : this.canvas.width - 120;
     let config = { team, type, x: startX, y: this.groundY - 10 };
 
+    const fairPvP = Boolean(this.isPvPMode);
     if (type === 'infantry') {
-      const extraHp = team === 'blue' ? this.upgrades.infantryHp : 0;
+      const extraHp = (!fairPvP && team === 'blue') ? this.upgrades.infantryHp : 0;
       config = { ...config, icon: "🛡️", size: 30, hp: 130 + extraHp, atk: 18, speed: 1.1, range: 35, atkCooldown: 45 };
     } else if (type === 'archer') {
-      const extraAtk = team === 'blue' ? this.upgrades.archerPower : 0;
+      const extraAtk = (!fairPvP && team === 'blue') ? this.upgrades.archerPower : 0;
       config = { ...config, icon: "🏹", size: 28, hp: 75, atk: 15 + extraAtk, speed: 0.9, range: 240, atkCooldown: 55 };
     } else if (type === 'cavalry') {
       config = { ...config, icon: "🐎", size: 34, hp: 190, atk: 35, speed: 2.2, range: 45, atkCooldown: 40 };
@@ -2574,7 +2580,7 @@ export class BattleWorld {
     } else if (BattleWorld.ALL_HERO_STATS[type]) {
       const hStats = BattleWorld.ALL_HERO_STATS[type];
       config = { ...config, ...hStats };
-      if (team === 'blue' && this.weapons) {
+      if (!fairPvP && team === 'blue' && this.weapons) {
         if (type === 'liubei' && this.weapons.shuanggu_jian) config.atk += this.weapons.shuanggu_jian * 12;
         if (type === 'guanyu' && this.weapons.qinglong_dao) config.atk += this.weapons.qinglong_dao * 25;
         if (type === 'zhangfei' && this.weapons.zhangba_shemao) config.atk += this.weapons.zhangba_shemao * 20;
@@ -2582,7 +2588,7 @@ export class BattleWorld {
         if (type === 'huangzhong' && this.weapons.baodiao_gong) config.atk += this.weapons.baodiao_gong * 18;
         if (type === 'lvbu' && this.weapons.fangtian_huaji) config.atk += this.weapons.fangtian_huaji * 25;
       }
-      if (type === 'lvbu' && team === 'red') {
+      if (!fairPvP && type === 'lvbu' && team === 'red') {
         config.hp = 1500;
         config.atk = 115;
         config.size = 52;
@@ -2640,8 +2646,8 @@ export class BattleWorld {
       };
     }
 
-    // 注入战前编队平衡羁绊、阵营底色与每日打卡增益
-    if (team === 'blue' && (this.synergyBuffs || this.checkinBuffs?.armyHpMult)) {
+    // 注入战前编队平衡羁绊、阵营底色与每日打卡增益（PvP 双人严格公平，跳过）
+    if (!fairPvP && team === 'blue' && (this.synergyBuffs || this.checkinBuffs?.armyHpMult)) {
       const isHero = this.isHeroType(type);
       const hpBonus = (this.synergyBuffs?.armyHpMult || 0) + (isHero ? (this.synergyBuffs?.heroHpMult || 0) : 0) + (this.checkinBuffs?.armyHpMult || 0);
       if (hpBonus > 0) config.hp = Math.round(config.hp * (1 + hpBonus));
@@ -2692,8 +2698,8 @@ export class BattleWorld {
       config.defense = (config.defense || 0) + (this.upgrades.armyDefense || 0);
     }
 
-    // 叠加武庙官阶荣誉威名加成 (全军攻击比例与基础防御)
-    if (team === 'blue' && this.rankBuff) {
+    // 叠加武庙官阶荣誉威名加成 (PvP 跳过)
+    if (!fairPvP && team === 'blue' && this.rankBuff) {
       if (this.rankBuff.atkBonus) {
         config.atk = Math.round(config.atk * (1 + this.rankBuff.atkBonus));
       }
@@ -2702,8 +2708,8 @@ export class BattleWorld {
       }
     }
 
-    // 叠加名将佩戴装备的三大件属性与特技
-    if (team === 'blue' && this.heroEquipBonuses && this.heroEquipBonuses[type]) {
+    // 叠加名将佩戴装备的三大件属性与特技 (PvP 跳过)
+    if (!fairPvP && team === 'blue' && this.heroEquipBonuses && this.heroEquipBonuses[type]) {
       const b = this.heroEquipBonuses[type];
       config.hp = (config.hp || 100) + (b.hp || 0);
       config.atk = (config.atk || 15) + (b.atk || 0);
@@ -2727,7 +2733,7 @@ export class BattleWorld {
     }
 
     // 叠加曹操传式名将等级与兵种二转成长加成（仅非 PvP 己方）
-    if (team === 'blue' && this.heroGrowthBonuses && this.heroGrowthBonuses[type]) {
+    if (!fairPvP && team === 'blue' && this.heroGrowthBonuses && this.heroGrowthBonuses[type]) {
       const g = this.heroGrowthBonuses[type];
       config.hp = Math.round(((config.hp || 100) + (g.hp || 0)) * (1 + (g.hpPct || 0)));
       config.atk = Math.round(((config.atk || 15) + (g.atk || 0)) * (1 + (g.atkPct || 0)));

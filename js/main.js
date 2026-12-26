@@ -35,7 +35,7 @@ import {
 } from './ui-meta.js';
 import { SaveManager } from './save-manager.js';
 import { sgsSync, getLocalDateStr } from './sgs-sync.js';
-import { SgsHandManager, SGS_CARDS } from './sgs-cards.js';
+import { SgsHandManager, SGS_CARDS, COUNTERABLE_PVP_CARDS } from './sgs-cards.js';
 import { SGS_BY_HERO_ID } from './sgs-generals-data.js';
 import {
   getFactionStyle,
@@ -153,7 +153,20 @@ class PushWarGameApp {
     };
     this.bombCD = 0;
     this.bombMaxCD = 6;
-    this.sgsHand = new SgsHandManager();
+    this.sgsHand = new SgsHandManager(3, 4000);
+    this.pvpHands = {
+      blue: new SgsHandManager(2, 5000),
+      red: new SgsHandManager(2, 5000)
+    };
+    this.pvpConfig = {
+      p1Heroes: ['guanyu', 'liubei'],
+      p2Heroes: ['zhangfei', 'caocao'],
+      terrain: 'random',
+      handicap: false,
+      activePicker: 'p1'
+    };
+    this.pvpPendingTricks = [];
+    this._pvpHandDirtyKeys = { blue: ['', ''], red: ['', ''] };
     this.tacticalWindow = null;
     this._sgsHandDirtyKeys = ['', '', ''];
     if (this.battle) {
@@ -212,6 +225,7 @@ class PushWarGameApp {
     try { this.bindEraTabs(); } catch(e) { console.error(e); }
     try { this.bindArchiveEvents(); } catch(e) { console.error(e); }
     try { this.bindRankAndChestEvents(); } catch(e) { console.error(e); }
+    try { this.bindPvPSetupEvents(); } catch(e) { console.error(e); }
 
     this.switchView("title");
     this.updateCheckinNotifyUI();
@@ -1613,16 +1627,16 @@ class PushWarGameApp {
     if (isPvP) {
       bottomDeck?.classList.add('hidden');
       pvpDock?.classList.remove('hidden');
-      this.gold = 160;
-      this.enemyGold = 160;
-      this.goldRate = 12;
+      this.gold = 180;
+      this.enemyGold = 180;
+      this.goldRate = this.pvpConfig.handicap ? 13.8 : 12;
       this.enemyGoldRate = 12;
       const stageBadge = document.getElementById('stage-badge');
-      if (stageBadge) stageBadge.textContent = "汉室先锋";
+      if (stageBadge) stageBadge.textContent = "P1 蓝方";
       const enemyTitle = document.getElementById('enemy-title-text');
-      if (enemyTitle) enemyTitle.textContent = "魏武雄狮";
+      if (enemyTitle) enemyTitle.textContent = "P2 红方";
       const enemySub = document.getElementById('enemy-sub-text');
-      if (enemySub) enemySub.textContent = "右翼大本营";
+      if (enemySub) enemySub.textContent = this.pvpConfig.handicap ? "公平产速" : "对阵大营";
     } else {
       bottomDeck?.classList.remove('hidden');
       pvpDock?.classList.add('hidden');
@@ -1654,10 +1668,13 @@ class PushWarGameApp {
     Object.keys(this.stratagemCD).forEach(k => this.stratagemCD[k] = 0);
     this.bombCD = 0;
 
-    // 传入战役目标系统与每日打卡生命加成
-    this.battle.init(ch.castleHp, stageId, ch.objective);
+    // 传入战役目标系统、PvP 公平模式与每日打卡生命加成
+    if (this.battle.setPvPMode) {
+      this.battle.setPvPMode(isPvP);
+    }
+    this.battle.init(isPvP ? 2200 : ch.castleHp, stageId, ch.objective);
     if (this.battle.setCheckinBuff) {
-      this.battle.setCheckinBuff({ armyHpMult: checkinBuff.armyHpMult });
+      this.battle.setCheckinBuff({ armyHpMult: isPvP ? 0 : checkinBuff.armyHpMult });
     }
 
     // 注入战前编队激活的羁绊与平衡数值
@@ -1711,6 +1728,14 @@ class PushWarGameApp {
       battlefieldWeather = battlefieldTheme === 'snow' ? 'snow' : (battlefieldTheme === 'volcano' ? 'fire_embers' : (battlefieldTheme === 'naval' ? 'mist' : (battlefieldTheme === 'desert' ? 'sand' : 'sunny')));
     }
 
+    if (isPvP) {
+      const pool = ['plains', 'snow', 'volcano', 'naval', 'desert'];
+      const chosen = this.pvpConfig.terrain && this.pvpConfig.terrain !== 'random'
+        ? this.pvpConfig.terrain
+        : pool[Math.floor(Math.random() * pool.length)];
+      battlefieldTheme = chosen;
+      battlefieldWeather = chosen === 'snow' ? 'snow' : (chosen === 'volcano' ? 'fire_embers' : (chosen === 'naval' ? 'mist' : (chosen === 'desert' ? 'sand' : 'sunny')));
+    }
     this.battle.setBattlefieldTheme(battlefieldTheme, battlefieldWeather);
 
     // 更新 HUD 战场天时地形徽章与悬浮提示
@@ -1740,18 +1765,28 @@ class PushWarGameApp {
       this.battle.addFloatingText("战前重金投石巨车领衔出阵！", 150, this.battle.groundY - 50, "#0284c7", 1.5);
     }
 
-    document.getElementById("stage-badge").textContent = isPvP ? "汉室先锋" : (isEndless ? "铜雀演武" : ("第 " + stageId + " 章"));
-    document.getElementById("enemy-title-text").textContent = ch.enemyName;
+    document.getElementById("stage-badge").textContent = isPvP ? "P1 蓝方" : (isEndless ? "铜雀演武" : ("第 " + stageId + " 章"));
+    document.getElementById("enemy-title-text").textContent = isPvP ? "P2 红方" : ch.enemyName;
     document.getElementById("enemy-sub-text").textContent = ch.enemyTitle;
 
     // 动态调整底部卡片可见性 (名将严格展示所选编队，至多3人) + 初始化三国杀 3 槽手牌
     this.tacticalWindow = null;
-    this.sgsHand.init({
-      stageId,
-      isEndless: Boolean(isEndless),
-      endlessWave: this.endlessWave || 1,
-      isPvP: Boolean(isPvP)
-    });
+    this.pvpPendingTricks = [];
+    this._pvpHandDirtyKeys = { blue: ['', ''], red: ['', ''] };
+    if (isPvP) {
+      this.pvpHands.blue.init({ stageId: 'pvp', isPvP: true });
+      this.pvpHands.red.init({ stageId: 'pvp', isPvP: true });
+      this.syncPvPHeroButtonsUI();
+      const objStatus = document.getElementById("hud-obj-status");
+      if (objStatus) objStatus.textContent = "双人对决";
+    } else {
+      this.sgsHand.init({
+        stageId,
+        isEndless: Boolean(isEndless),
+        endlessWave: this.endlessWave || 1,
+        isPvP: false
+      });
+    }
     this._sgsHandDirtyKeys = ['', '', ''];
     this.updateBattleDeckVisibility(ch.allowedGeneralCards || []);
 
@@ -1972,36 +2007,286 @@ class PushWarGameApp {
   }
 
   // 开启双雄会盟 · 同屏对决
+  getPvPSelectablePool() {
+    this.applySgsSyncToSaveData({ save: false });
+    const recruited = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : [];
+    const pool = [...new Set(recruited.filter(id => Boolean(HERO_META[id])))];
+    const fallback = ['liubei', 'guanyu', 'zhangfei', 'caocao'];
+    for (const id of fallback) {
+      if (pool.length >= 4) break;
+      if (!pool.includes(id) && HERO_META[id]) pool.push(id);
+    }
+    return pool;
+  }
+
+  openPvPSetupModal() {
+    const pool = this.getPvPSelectablePool();
+    // 保留有效且互斥的选择，不足时自动补足 2v2
+    const p1 = (this.pvpConfig.p1Heroes || []).filter(id => pool.includes(id)).slice(0, 2);
+    const p2 = (this.pvpConfig.p2Heroes || []).filter(id => pool.includes(id) && !p1.includes(id)).slice(0, 2);
+    const used = new Set([...p1, ...p2]);
+    for (const id of pool) {
+      if (p1.length < 2 && !used.has(id)) { p1.push(id); used.add(id); }
+    }
+    for (const id of pool) {
+      if (p2.length < 2 && !used.has(id)) { p2.push(id); used.add(id); }
+    }
+    this.pvpConfig.p1Heroes = p1;
+    this.pvpConfig.p2Heroes = p2;
+    this.pvpConfig.activePicker = 'p1';
+    this.renderPvPSetupModal();
+    document.getElementById("pvp-setup-modal")?.classList.add("open");
+  }
+
+  randomizePvPDraft() {
+    const pool = [...this.getPvPSelectablePool()];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    this.pvpConfig.p1Heroes = pool.slice(0, 2);
+    this.pvpConfig.p2Heroes = pool.slice(2, 4);
+    sound.playCoin();
+    this.renderPvPSetupModal();
+  }
+
+  renderPvPSetupModal() {
+    const pool = this.getPvPSelectablePool();
+    const score = this.saveData.pvpScore || { p1: 0, p2: 0 };
+    const scoreEl = document.getElementById("pvp-setup-score");
+    if (scoreEl) scoreEl.textContent = `蓝方 ${score.p1} : ${score.p2} 红方`;
+
+    const sideP1 = document.getElementById("pvp-draft-side-p1");
+    const sideP2 = document.getElementById("pvp-draft-side-p2");
+    if (sideP1) sideP1.classList.toggle("active", this.pvpConfig.activePicker === 'p1');
+    if (sideP2) sideP2.classList.toggle("active", this.pvpConfig.activePicker === 'p2');
+
+    const hintEl = document.getElementById("pvp-picker-hint");
+    if (hintEl) hintEl.textContent = this.pvpConfig.activePicker === 'p1' ? '正在为 P1 蓝方选将' : '正在为 P2 红方选将';
+
+    const renderSlots = (containerId, ids, sideKey) => {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = "";
+      for (let i = 0; i < 2; i++) {
+        const hId = ids[i];
+        const meta = hId ? HERO_META[hId] : null;
+        const slot = document.createElement("div");
+        slot.className = `pvp-draft-slot ${meta ? 'filled' : ''}`;
+        if (meta) {
+          slot.innerHTML = `<img src="${meta.avatar}" alt="${meta.name}" /><span>${meta.name}</span>`;
+          slot.title = "点击移出";
+          slot.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.pvpConfig[sideKey] = this.pvpConfig[sideKey].filter(id => id !== hId);
+            this.pvpConfig.activePicker = sideKey === 'p1Heroes' ? 'p1' : 'p2';
+            sound.playCoin();
+            this.renderPvPSetupModal();
+          });
+        } else {
+          slot.textContent = "待选";
+        }
+        el.appendChild(slot);
+      }
+    };
+    renderSlots("pvp-p1-slots", this.pvpConfig.p1Heroes, "p1Heroes");
+    renderSlots("pvp-p2-slots", this.pvpConfig.p2Heroes, "p2Heroes");
+
+    const poolEl = document.getElementById("pvp-hero-pool");
+    if (poolEl) {
+      poolEl.innerHTML = "";
+      const active = this.pvpConfig.activePicker;
+      pool.forEach(hId => {
+        const meta = HERO_META[hId];
+        if (!meta) return;
+        const sgs = SGS_BY_HERO_ID[hId];
+        const inP1 = this.pvpConfig.p1Heroes.includes(hId);
+        const inP2 = this.pvpConfig.p2Heroes.includes(hId);
+        const lockedForActive = (active === 'p1' && inP2) || (active === 'p2' && inP1);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pvp-pool-pill ${inP1 ? 'picked-p1' : (inP2 ? 'picked-p2' : '')} ${lockedForActive ? 'locked-by-other' : ''}`;
+        if (sgs) btn.classList.add(getFactionStyle(sgs.camp).cls);
+        btn.disabled = lockedForActive;
+        const tagHtml = inP1 ? `<span class="pvp-pool-tag p1">P1</span>` : (inP2 ? `<span class="pvp-pool-tag p2">P2</span>` : '');
+        btn.innerHTML = `<img src="${meta.avatar}" alt="${meta.name}" /><span>${meta.name}</span>${tagHtml}`;
+        btn.addEventListener("click", () => {
+          const ownKey = active === 'p1' ? 'p1Heroes' : 'p2Heroes';
+          const otherKey = active === 'p1' ? 'p2Heroes' : 'p1Heroes';
+          if (this.pvpConfig[otherKey].includes(hId)) return;
+          if (this.pvpConfig[ownKey].includes(hId)) {
+            this.pvpConfig[ownKey] = this.pvpConfig[ownKey].filter(id => id !== hId);
+          } else if (this.pvpConfig[ownKey].length < 2) {
+            this.pvpConfig[ownKey].push(hId);
+            if (active === 'p1' && this.pvpConfig.p1Heroes.length === 2 && this.pvpConfig.p2Heroes.length < 2) {
+              this.pvpConfig.activePicker = 'p2';
+            }
+          } else {
+            this.pvpConfig[ownKey][1] = hId;
+          }
+          sound.playCoin();
+          this.renderPvPSetupModal();
+        });
+        poolEl.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll("#pvp-terrain-bar .pvp-opt-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.terrain === this.pvpConfig.terrain);
+    });
+
+    const handicapBtn = document.getElementById("btn-pvp-handicap");
+    if (handicapBtn) {
+      handicapBtn.classList.toggle("active", Boolean(this.pvpConfig.handicap));
+      handicapBtn.textContent = this.pvpConfig.handicap ? "P1 +15%军饷" : "公平";
+    }
+
+    const startBtn = document.getElementById("btn-pvp-setup-start");
+    if (startBtn) {
+      startBtn.disabled = !(this.pvpConfig.p1Heroes.length === 2 && this.pvpConfig.p2Heroes.length === 2);
+    }
+  }
+
+  bindPvPSetupEvents() {
+    document.getElementById("pvp-draft-side-p1")?.addEventListener("click", () => {
+      this.pvpConfig.activePicker = 'p1';
+      this.renderPvPSetupModal();
+    });
+    document.getElementById("pvp-draft-side-p2")?.addEventListener("click", () => {
+      this.pvpConfig.activePicker = 'p2';
+      this.renderPvPSetupModal();
+    });
+    document.getElementById("btn-pvp-random")?.addEventListener("click", () => this.randomizePvPDraft());
+    document.querySelectorAll("#pvp-terrain-bar .pvp-opt-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.pvpConfig.terrain = btn.dataset.terrain || 'random';
+        sound.playCoin();
+        this.renderPvPSetupModal();
+      });
+    });
+    document.getElementById("btn-pvp-handicap")?.addEventListener("click", () => {
+      this.pvpConfig.handicap = !this.pvpConfig.handicap;
+      sound.playCoin();
+      this.renderPvPSetupModal();
+    });
+    document.getElementById("btn-pvp-score-reset")?.addEventListener("click", () => {
+      this.saveData.pvpScore = { p1: 0, p2: 0 };
+      SaveManager.save(this.saveData);
+      sound.playCoin();
+      this.renderPvPSetupModal();
+    });
+    const closeSetup = () => document.getElementById("pvp-setup-modal")?.classList.remove("open");
+    document.getElementById("btn-pvp-setup-close")?.addEventListener("click", closeSetup);
+    document.getElementById("btn-pvp-setup-cancel")?.addEventListener("click", closeSetup);
+    document.getElementById("pvp-setup-modal")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "pvp-setup-modal") closeSetup();
+    });
+    document.getElementById("btn-pvp-setup-start")?.addEventListener("click", () => {
+      if (this.pvpConfig.p1Heroes.length !== 2 || this.pvpConfig.p2Heroes.length !== 2) {
+        showToast("双方各需选 2 名武将", "error");
+        return;
+      }
+      closeSetup();
+      this.startPvP();
+    });
+  }
+
+  syncPvPHeroButtonsUI() {
+    const syncSide = (prefix, heroes) => {
+      for (let i = 0; i < 2; i++) {
+        const hId = heroes[i];
+        const meta = hId ? HERO_META[hId] : null;
+        if (!meta) continue;
+        const img = document.getElementById(`pvp-${prefix}-hero-${i}-img`);
+        const name = document.getElementById(`pvp-${prefix}-hero-${i}-name`);
+        const cost = document.getElementById(`pvp-${prefix}-hero-${i}-cost`);
+        if (img && meta.avatar) img.src = meta.avatar;
+        if (name) name.textContent = meta.name;
+        if (cost) cost.textContent = meta.cost || 180;
+      }
+    };
+    syncSide('p1', this.pvpConfig.p1Heroes);
+    syncSide('p2', this.pvpConfig.p2Heroes);
+  }
+
   startPvP() {
     sound.playDrum();
     this.startStage('pvp');
   }
 
+  playPvPCard(team, slotIdx) {
+    if (this.gameState !== "battling" || !this.isPvPMode) return { ok: false, reason: 'state' };
+    const hand = this.pvpHands[team];
+    if (!hand) return { ok: false, reason: 'hand' };
+    const slot = hand.slots[slotIdx];
+    if (!slot || !slot.card) return { ok: false, reason: 'empty' };
+
+    const card = slot.card;
+    const isBlue = team === 'blue';
+    const enemyTeam = isBlue ? 'red' : 'blue';
+    const onGoldDelta = (delta) => {
+      if (isBlue) this.gold = Math.max(0, Math.round(this.gold + delta));
+      else this.enemyGold = Math.max(0, Math.round(this.enemyGold + delta));
+    };
+
+    // 1. 优先判定是否正在反制对方飞行中的锦囊
+    if (card.id === 'wuxie') {
+      const targetIdx = this.pvpPendingTricks.findIndex(t => t.defenderTeam === team);
+      if (targetIdx >= 0) {
+        const res = hand.playSlot(slotIdx, { app: this, battle: this.battle, team, onGoldDelta, pvpCounter: true });
+        if (res.ok) {
+          const canceled = this.pvpPendingTricks.splice(targetIdx, 1)[0];
+          sound.playUpgrade();
+          this.battle.addFloatingText(`🛡️ 反制【${canceled.card.name}】`, this.canvas.width * 0.5, this.battle.groundY - 150, '#0284c7', 1.7);
+          return { ok: true, countered: canceled.card.id };
+        }
+        return res;
+      }
+    }
+
+    // 2. 进攻/控制类锦囊进入 1.5s 实时飞行反制窗口
+    if (COUNTERABLE_PVP_CARDS.has(card.id)) {
+      const res = hand.playSlot(slotIdx, { app: this, battle: this.battle, team, onGoldDelta, skipExecute: true });
+      if (res.ok) {
+        sound.playHeroHorn();
+        this.pvpPendingTricks.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          casterTeam: team,
+          defenderTeam: enemyTeam,
+          card: res.card,
+          remainingMs: 1500,
+          maxMs: 1500
+        });
+        return { ok: true, pending: true, card: res.card };
+      }
+      return res;
+    }
+
+    // 3. 基本牌（桃/酒）或主动护盾无懈立刻结算
+    const res = hand.playSlot(slotIdx, { app: this, battle: this.battle, team, onGoldDelta });
+    if (res.ok) sound.playCoin();
+    return res;
+  }
+
   // 双人对决专属出兵调度
   spawnPvPUnit(team, type, cost) {
     if (this.gameState !== "battling" || !this.isPvPMode) return;
+    if (!type) return;
     const isBlue = team === 'blue';
     const curGold = isBlue ? this.gold : this.enemyGold;
     if (curGold < cost) return;
 
-    // 武将同一时间在场限出一员
     if (this.battle.isHeroType(type) && this.battle.isHeroAlive(type, team)) {
       return;
     }
 
-    if (isBlue) {
-      this.gold -= cost;
-    } else {
-      this.enemyGold -= cost;
-    }
+    if (isBlue) this.gold -= cost;
+    else this.enemyGold -= cost;
 
     const unit = this.battle.spawnUnit(type, team);
     if (unit) {
-      if (this.battle.isHeroType(type)) {
-        sound.playHeroHorn();
-      } else {
-        sound.playSpawn(type);
-      }
+      if (this.battle.isHeroType(type)) sound.playHeroHorn();
+      else sound.playSpawn(type);
     }
   }
 
@@ -2030,9 +2315,10 @@ class PushWarGameApp {
       this.switchView("map");
     });
 
-    // 双雄会盟 · 同屏对决入口绑定
+    // 双人对决入口（打开选将弹窗）
     document.getElementById("btn-menu-pvp")?.addEventListener("click", () => {
-      this.startPvP();
+      sound.playDrum();
+      this.openPvPSetupModal();
     });
 
     // PWA 离线指南弹窗绑定
@@ -2054,31 +2340,40 @@ class PushWarGameApp {
       this.openPreBattleModal('endless');
     });
 
-    // PvP 双人操作盘按钮事件绑定
-    const pvpBtnMap = [
+    // PvP 双人操作盘多指 pointerdown 绑定（兼容 iPad 同屏点触与桌面鼠标）
+    const bindPvPPointer = (id, handler) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener("pointerdown", (e) => {
+        if (btn.disabled) return;
+        e.preventDefault();
+        handler();
+      });
+    };
+
+    const pvpTroopBtns = [
       { id: "pvp-btn-p1-infantry", team: "blue", type: "infantry", cost: 50 },
       { id: "pvp-btn-p1-archer", team: "blue", type: "archer", cost: 75 },
       { id: "pvp-btn-p1-cavalry", team: "blue", type: "cavalry", cost: 120 },
       { id: "pvp-btn-p1-catapult", team: "blue", type: "catapult", cost: 160 },
-      { id: "pvp-btn-p1-guanyu", team: "blue", type: "guanyu", cost: 180 },
-      { id: "pvp-btn-p1-zhaoyun", team: "blue", type: "zhaoyun", cost: 170 },
-
       { id: "pvp-btn-p2-infantry", team: "red", type: "infantry", cost: 50 },
       { id: "pvp-btn-p2-archer", team: "red", type: "archer", cost: 75 },
       { id: "pvp-btn-p2-cavalry", team: "red", type: "cavalry", cost: 120 },
-      { id: "pvp-btn-p2-catapult", team: "red", type: "catapult", cost: 160 },
-      { id: "pvp-btn-p2-lvbu", team: "red", type: "lvbu", cost: 200 },
-      { id: "pvp-btn-p2-caocao", team: "red", type: "caocao", cost: 180 },
+      { id: "pvp-btn-p2-catapult", team: "red", type: "catapult", cost: 160 }
     ];
-
-    pvpBtnMap.forEach(item => {
-      const btn = document.getElementById(item.id);
-      if (btn) {
-        btn.addEventListener("click", () => {
-          this.spawnPvPUnit(item.team, item.type, item.cost);
-        });
-      }
+    pvpTroopBtns.forEach(item => {
+      bindPvPPointer(item.id, () => this.spawnPvPUnit(item.team, item.type, item.cost));
     });
+
+    bindPvPPointer("pvp-btn-p1-hero-0", () => { const id = this.pvpConfig.p1Heroes[0]; if (id) this.spawnPvPUnit("blue", id, HERO_META[id]?.cost || 180); });
+    bindPvPPointer("pvp-btn-p1-hero-1", () => { const id = this.pvpConfig.p1Heroes[1]; if (id) this.spawnPvPUnit("blue", id, HERO_META[id]?.cost || 180); });
+    bindPvPPointer("pvp-btn-p2-hero-0", () => { const id = this.pvpConfig.p2Heroes[0]; if (id) this.spawnPvPUnit("red", id, HERO_META[id]?.cost || 180); });
+    bindPvPPointer("pvp-btn-p2-hero-1", () => { const id = this.pvpConfig.p2Heroes[1]; if (id) this.spawnPvPUnit("red", id, HERO_META[id]?.cost || 180); });
+
+    bindPvPPointer("pvp-btn-p1-card-0", () => this.playPvPCard("blue", 0));
+    bindPvPPointer("pvp-btn-p1-card-1", () => this.playPvPCard("blue", 1));
+    bindPvPPointer("pvp-btn-p2-card-0", () => this.playPvPCard("red", 0));
+    bindPvPPointer("pvp-btn-p2-card-1", () => this.playPvPCard("red", 1));
 
     // 战歌 BGM 开关
     document.getElementById("btn-bgm-toggle")?.addEventListener("click", () => {
@@ -2093,21 +2388,25 @@ class PushWarGameApp {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
       if (this.isPvPMode) {
-        // P1 蓝方按键 (1, 2, 3, 4, Q, W)
-        if (e.code === "Digit1") document.getElementById("pvp-btn-p1-infantry")?.click();
-        else if (e.code === "Digit2") document.getElementById("pvp-btn-p1-archer")?.click();
-        else if (e.code === "Digit3") document.getElementById("pvp-btn-p1-cavalry")?.click();
-        else if (e.code === "Digit4") document.getElementById("pvp-btn-p1-catapult")?.click();
-        else if (e.code === "KeyQ") document.getElementById("pvp-btn-p1-guanyu")?.click();
-        else if (e.code === "KeyW") document.getElementById("pvp-btn-p1-zhaoyun")?.click();
+        // P1 蓝方按键: 1~4 出兵, Q W 出将, E R 出手牌
+        if (e.code === "Digit1") this.spawnPvPUnit("blue", "infantry", 50);
+        else if (e.code === "Digit2") this.spawnPvPUnit("blue", "archer", 75);
+        else if (e.code === "Digit3") this.spawnPvPUnit("blue", "cavalry", 120);
+        else if (e.code === "Digit4") this.spawnPvPUnit("blue", "catapult", 160);
+        else if (e.code === "KeyQ") { const id = this.pvpConfig.p1Heroes[0]; if (id) this.spawnPvPUnit("blue", id, HERO_META[id]?.cost || 180); }
+        else if (e.code === "KeyW") { const id = this.pvpConfig.p1Heroes[1]; if (id) this.spawnPvPUnit("blue", id, HERO_META[id]?.cost || 180); }
+        else if (e.code === "KeyE") this.playPvPCard("blue", 0);
+        else if (e.code === "KeyR") this.playPvPCard("blue", 1);
 
-        // P2 红方按键 (7, 8, 9, 0, O, P 或小键盘)
-        else if (e.code === "Digit7" || e.code === "Numpad1") document.getElementById("pvp-btn-p2-infantry")?.click();
-        else if (e.code === "Digit8" || e.code === "Numpad2") document.getElementById("pvp-btn-p2-archer")?.click();
-        else if (e.code === "Digit9" || e.code === "Numpad3") document.getElementById("pvp-btn-p2-cavalry")?.click();
-        else if (e.code === "Digit0" || e.code === "Numpad4") document.getElementById("pvp-btn-p2-catapult")?.click();
-        else if (e.code === "KeyO" || e.code === "Numpad5") document.getElementById("pvp-btn-p2-lvbu")?.click();
-        else if (e.code === "KeyP" || e.code === "Numpad6") document.getElementById("pvp-btn-p2-caocao")?.click();
+        // P2 红方按键: 7~0 出兵, O P 出将, K L / [ ] 出手牌
+        else if (e.code === "Digit7" || e.code === "Numpad1") this.spawnPvPUnit("red", "infantry", 50);
+        else if (e.code === "Digit8" || e.code === "Numpad2") this.spawnPvPUnit("red", "archer", 75);
+        else if (e.code === "Digit9" || e.code === "Numpad3") this.spawnPvPUnit("red", "cavalry", 120);
+        else if (e.code === "Digit0" || e.code === "Numpad4") this.spawnPvPUnit("red", "catapult", 160);
+        else if (e.code === "KeyO" || e.code === "Numpad5") { const id = this.pvpConfig.p2Heroes[0]; if (id) this.spawnPvPUnit("red", id, HERO_META[id]?.cost || 180); }
+        else if (e.code === "KeyP" || e.code === "Numpad6") { const id = this.pvpConfig.p2Heroes[1]; if (id) this.spawnPvPUnit("red", id, HERO_META[id]?.cost || 180); }
+        else if (e.code === "KeyK" || e.code === "BracketLeft") this.playPvPCard("red", 0);
+        else if (e.code === "KeyL" || e.code === "BracketRight") this.playPvPCard("red", 1);
         return;
       }
 
@@ -2241,10 +2540,15 @@ class PushWarGameApp {
       this.switchView("armory");
     });
 
-    // 结算面板再次挑战刷专属碎片
+    // 结算面板再次挑战刷专属碎片（PvP 模式下复用为「选将」）
     document.getElementById("btn-res-farm-again")?.addEventListener("click", () => {
       handleCloseResultModal();
       sound.playCoin();
+      if (this.isPvPMode) {
+        this.switchView("title");
+        this.openPvPSetupModal();
+        return;
+      }
       this.startStage(this.currentStageId);
     });
 
@@ -2398,10 +2702,6 @@ class PushWarGameApp {
       handleCloseResultModal();
       if (this.isPvPMode) {
         this.switchView("title");
-    this.updateCheckinNotifyUI();
-    sgsSync.autoSyncOnStartup().then((res) => {
-      if (res) this.refreshAfterSgsSyncChange();
-    }).catch(() => {});
         return;
       }
       if (this.isEndlessMode) {
@@ -3989,7 +4289,36 @@ class PushWarGameApp {
         }
         const slowMult = this.tacticalWindow ? 0.35 : 1;
         const speedMult = (this.battleSpeed || 1) * slowMult;
-        this.sgsHand.tick(rawDt * 1000 * speedMult);
+        if (this.isPvPMode) {
+          const dtMs = rawDt * 1000 * speedMult;
+          this.pvpHands.blue.tick(dtMs);
+          this.pvpHands.red.tick(dtMs);
+          if (this.pvpPendingTricks.length > 0) {
+            for (let i = this.pvpPendingTricks.length - 1; i >= 0; i--) {
+              const t = this.pvpPendingTricks[i];
+              t.remainingMs -= rawDt * 1000;
+              if (t.remainingMs <= 0) {
+                this.pvpPendingTricks.splice(i, 1);
+                const def = SGS_CARDS[t.card.id];
+                const casterBlue = t.casterTeam === 'blue';
+                if (def) {
+                  def.execute({
+                    app: this,
+                    battle: this.battle,
+                    team: t.casterTeam,
+                    card: t.card,
+                    onGoldDelta: (delta) => {
+                      if (casterBlue) this.gold = Math.max(0, Math.round(this.gold + delta));
+                      else this.enemyGold = Math.max(0, Math.round(this.enemyGold + delta));
+                    }
+                  });
+                }
+              }
+            }
+          }
+        } else {
+          this.sgsHand.tick(rawDt * 1000 * speedMult);
+        }
         const FIXED_DT = 1 / 60;
         this._tickAccumulator += rawDt * speedMult;
         let steps = 0;
@@ -4035,10 +4364,10 @@ class PushWarGameApp {
   }
 
   syncHUD() {
-    this._setHudText("gold-display", String(this.gold));
-    this._setHudText("gold-rate-text", `( +${this.goldRate}/秒 )`.replace('( +', '(+').replace(' )', ')'));
-    this._setHudText("enemy-gold-display", String(this.enemyGold));
-    this._setHudText("enemy-gold-rate-text", `(+${this.enemyGoldRate}/秒)`);
+    this._setHudText("gold-display", String(Math.floor(this.gold || 0)));
+    this._setHudText("gold-rate-text", `(+${Number(this.goldRate || 12).toFixed((this.goldRate || 0) % 1 ? 1 : 0)}/秒)`);
+    this._setHudText("enemy-gold-display", String(Math.floor(this.enemyGold || 0)));
+    this._setHudText("enemy-gold-rate-text", `(+${Number(this.enemyGoldRate || 12).toFixed((this.enemyGoldRate || 0) % 1 ? 1 : 0)}/秒)`);
 
     if (this.battle.blueCastle && this.battle.redCastle) {
       if (!this._hudVals) this._hudVals = {};
@@ -4058,20 +4387,24 @@ class PushWarGameApp {
     }
 
     if (this.isPvPMode) {
+      const p1H0 = this.pvpConfig.p1Heroes[0];
+      const p1H1 = this.pvpConfig.p1Heroes[1];
+      const p2H0 = this.pvpConfig.p2Heroes[0];
+      const p2H1 = this.pvpConfig.p2Heroes[1];
       const pvpCardConfigs = [
         { id: "pvp-btn-p1-infantry", cost: 50, team: "blue", hero: null },
         { id: "pvp-btn-p1-archer", cost: 75, team: "blue", hero: null },
         { id: "pvp-btn-p1-cavalry", cost: 120, team: "blue", hero: null },
         { id: "pvp-btn-p1-catapult", cost: 160, team: "blue", hero: null },
-        { id: "pvp-btn-p1-guanyu", cost: 180, team: "blue", hero: "guanyu" },
-        { id: "pvp-btn-p1-zhaoyun", cost: 170, team: "blue", hero: "zhaoyun" },
+        { id: "pvp-btn-p1-hero-0", cost: HERO_META[p1H0]?.cost || 180, team: "blue", hero: p1H0 },
+        { id: "pvp-btn-p1-hero-1", cost: HERO_META[p1H1]?.cost || 180, team: "blue", hero: p1H1 },
 
         { id: "pvp-btn-p2-infantry", cost: 50, team: "red", hero: null },
         { id: "pvp-btn-p2-archer", cost: 75, team: "red", hero: null },
         { id: "pvp-btn-p2-cavalry", cost: 120, team: "red", hero: null },
         { id: "pvp-btn-p2-catapult", cost: 160, team: "red", hero: null },
-        { id: "pvp-btn-p2-lvbu", cost: 200, team: "red", hero: "lvbu" },
-        { id: "pvp-btn-p2-caocao", cost: 180, team: "red", hero: "caocao" }
+        { id: "pvp-btn-p2-hero-0", cost: HERO_META[p2H0]?.cost || 180, team: "red", hero: p2H0 },
+        { id: "pvp-btn-p2-hero-1", cost: HERO_META[p2H1]?.cost || 180, team: "red", hero: p2H1 }
       ];
 
       pvpCardConfigs.forEach(item => {
@@ -4079,11 +4412,74 @@ class PushWarGameApp {
         if (!btn) return;
         const curGold = item.team === "blue" ? this.gold : this.enemyGold;
         let canSpawn = (this.gameState === "battling") && (curGold >= item.cost);
-        if (item.hero && this.battle.isHeroAlive(item.hero, item.team)) {
-          canSpawn = false;
+        if (item.hero && this.battle.isHeroAlive(item.hero, item.team)) canSpawn = false;
+        if (btn.disabled !== !canSpawn) btn.disabled = !canSpawn;
+      });
+
+      const bannerEl = this._getHudEl("sgs-tactical-banner");
+      if (bannerEl) {
+        if (this.pvpPendingTricks.length > 0) {
+          const latest = this.pvpPendingTricks[this.pvpPendingTricks.length - 1];
+          const sec = Math.max(0, latest.remainingMs / 1000).toFixed(1);
+          const casterLabel = latest.casterTeam === 'blue' ? '🟦 蓝方' : '🟥 红方';
+          const defHasWuxie = this.pvpHands[latest.defenderTeam].slots.some(s => s.card && s.card.id === 'wuxie');
+          const text = `${casterLabel}【${latest.card.name}】(${sec}s)${defHasWuxie ? ' · 快点无懈!' : ''}`;
+          bannerEl.classList.remove("hidden");
+          bannerEl.classList.add("is-nullify");
+          if (this._hudVals._pvpBanner !== text) {
+            bannerEl.textContent = text;
+            this._hudVals._pvpBanner = text;
+          }
+        } else if (!bannerEl.classList.contains("hidden")) {
+          bannerEl.classList.add("hidden");
+          this._hudVals._pvpBanner = "";
         }
-        const dis = !canSpawn;
-        if (btn.disabled !== dis) btn.disabled = dis;
+      }
+
+      ['blue', 'red'].forEach(team => {
+        const prefix = team === 'blue' ? 'p1' : 'p2';
+        const hand = this.pvpHands[team];
+        const curGold = team === 'blue' ? this.gold : this.enemyGold;
+        const needCounter = this.pvpPendingTricks.some(t => t.defenderTeam === team);
+        for (let i = 0; i < 2; i++) {
+          const slot = hand.slots[i];
+          const btn = this._getHudEl(`pvp-btn-${prefix}-card-${i}`);
+          if (!btn) continue;
+          const cornerEl = this._getHudEl(`pvp-${prefix}-card-${i}-corner`);
+          const iconEl = this._getHudEl(`pvp-${prefix}-card-${i}-icon`);
+          const nameEl = this._getHudEl(`pvp-${prefix}-card-${i}-name`);
+          const costEl = this._getHudEl(`pvp-${prefix}-card-${i}-cost`);
+          const refillEl = this._getHudEl(`pvp-${prefix}-card-${i}-refill`);
+          if (slot.card) {
+            const effCost = hand.getEffectiveCost(slot.card.id, this.battle, team);
+            const isCounter = needCounter && slot.card.id === 'wuxie';
+            const key = `c:${slot.card.id}:${slot.card.suit}${slot.card.rank}:${effCost}:${isCounter ? 1 : 0}`;
+            if (this._pvpHandDirtyKeys[team][i] !== key) {
+              this._pvpHandDirtyKeys[team][i] = key;
+              if (cornerEl) {
+                cornerEl.textContent = `${slot.card.suit}${slot.card.rank}`;
+                cornerEl.classList.toggle("suit-red", Boolean(slot.card.isRed));
+                cornerEl.classList.toggle("suit-black", !slot.card.isRed);
+              }
+              if (iconEl) iconEl.textContent = slot.card.icon;
+              if (nameEl) nameEl.textContent = slot.card.name.slice(0, 2);
+              if (costEl) costEl.textContent = effCost;
+              btn.classList.toggle("pulse-counter", isCounter);
+            }
+            if (refillEl && refillEl.classList.contains("active")) refillEl.classList.remove("active");
+            const dis = this.gameState !== "battling" || curGold < effCost;
+            if (btn.disabled !== dis) btn.disabled = dis;
+          } else {
+            const sec = Math.max(0.1, slot.refillMs / 1000).toFixed(1);
+            if (refillEl) {
+              refillEl.classList.add("active");
+              const tEl = refillEl._cdTextEl || (refillEl._cdTextEl = refillEl.querySelector(".cd-text"));
+              if (tEl) tEl.textContent = `${sec}s`;
+            }
+            btn.classList.remove("pulse-counter");
+            if (!btn.disabled) btn.disabled = true;
+          }
+        }
       });
       return;
     }
@@ -4347,6 +4743,11 @@ class PushWarGameApp {
       const workshopBtn = document.getElementById("btn-res-to-workshop");
 
       // 先恢复常规可见性（避免上一局 PvP/无尽隐藏后残留）
+      const defaultStatLbls = document.querySelectorAll("#battle-result-modal .res-stat-item .stat-lbl");
+      if (defaultStatLbls[0]) defaultStatLbls[0].innerHTML = `<img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" />铜钱`;
+      if (defaultStatLbls[1]) defaultStatLbls[1].innerHTML = `<img src="assets/ui/coin_silver.webp" class="ui-icon-xs" alt="银两" />银两`;
+      if (defaultStatLbls[2]) defaultStatLbls[2].innerHTML = `<img src="assets/ui/coin_gold.webp" class="ui-icon-xs" alt="元宝" />元宝`;
+      if (defaultStatLbls[3]) defaultStatLbls[3].textContent = "城防";
       if (mapBtn) mapBtn.style.display = "";
       if (equipRow) equipRow.style.display = "flex";
       document.getElementById("res-hero-exp-row")?.classList.add("hidden");
@@ -4357,48 +4758,62 @@ class PushWarGameApp {
       // 双人同屏对决【双雄会盟 · 同屏对决】专属结算
       if (this.isPvPMode) {
         const p1Won = (this.battle.redCastle && this.battle.redCastle.hp <= 0);
+        if (!this.saveData.pvpScore) this.saveData.pvpScore = { p1: 0, p2: 0 };
+        if (p1Won) this.saveData.pvpScore.p1 += 1;
+        else this.saveData.pvpScore.p2 += 1;
+        SaveManager.save(this.saveData);
+
         const modalBox = document.getElementById("result-dialog-box");
         const banner = document.getElementById("result-icon-banner");
         const title = document.getElementById("result-title");
         const nextBtn = document.getElementById("btn-res-next-stage");
         const retryBtn = document.getElementById("btn-res-retry-battle");
+        const draftBtn = document.getElementById("btn-res-farm-again");
 
         sound.playVictory();
         modalBox?.classList.remove("defeat");
         
         if (banner) banner.textContent = p1Won ? "🟦 🏆" : "🟥 🏆";
-        if (title) title.textContent = p1Won ? "蓝方 (P1) 获胜！" : "红方 (P2) 获胜！";
+        if (title) title.textContent = p1Won ? "蓝方胜" : "红方胜";
 
         if (starRow) starRow.classList.add("hidden");
         const starLabel = document.getElementById("result-star-label");
-        if (starLabel) starLabel.textContent = p1Won 
-          ? "⚔️ 双雄会盟 · 蓝方 (P1) 攻破敌营！" 
-          : "⚔️ 双雄会盟 · 红方 (P2) 攻破敌营！";
+        if (starLabel) starLabel.textContent = `战绩 蓝方 ${this.saveData.pvpScore.p1} : ${this.saveData.pvpScore.p2} 红方`;
 
         const conditionsEl = document.getElementById("result-star-conditions");
         if (conditionsEl) conditionsEl.innerHTML = "";
         document.getElementById("result-three-star-bonus")?.classList.add("hidden");
 
+        const resStatLabels = document.querySelectorAll("#battle-result-modal .res-stat-item .stat-lbl");
+        if (resStatLabels[0]) resStatLabels[0].textContent = "蓝方余血";
+        if (resStatLabels[1]) resStatLabels[1].textContent = "红方余血";
+        if (resStatLabels[2]) resStatLabels[2].textContent = "用时";
+        if (resStatLabels[3]) resStatLabels[3].textContent = "胜方";
         const lootCopperEl = document.getElementById("res-loot-copper");
-        if (lootCopperEl) lootCopperEl.textContent = `蓝方(P1)余血: ${Math.max(0, Math.floor(this.battle.blueCastle?.hp || 0))}`;
+        if (lootCopperEl) lootCopperEl.textContent = `${Math.max(0, Math.floor(this.battle.blueCastle?.hp || 0))}`;
         const lootSilverEl = document.getElementById("res-loot-silver");
-        if (lootSilverEl) lootSilverEl.textContent = `红方(P2)余血: ${Math.max(0, Math.floor(this.battle.redCastle?.hp || 0))}`;
+        if (lootSilverEl) lootSilverEl.textContent = `${Math.max(0, Math.floor(this.battle.redCastle?.hp || 0))}`;
         const lootGoldEl = document.getElementById("res-loot-gold-ingot");
-        if (lootGoldEl) lootGoldEl.textContent = `用时: ${Math.floor(this.battle.battleDurationFrames / 60)} 秒`;
+        if (lootGoldEl) lootGoldEl.textContent = `${Math.floor(this.battle.battleDurationFrames / 60)}s`;
         const castleHpEl = document.getElementById("res-castle-hp");
-        if (castleHpEl) castleHpEl.textContent = p1Won ? "🟦 蓝方获胜" : "🟥 红方获胜";
+        if (castleHpEl) castleHpEl.textContent = p1Won ? "P1" : "P2";
 
         if (equipRow) equipRow.style.display = "none";
+        if (armoryBtn) armoryBtn.classList.add("hidden");
+        if (workshopBtn) workshopBtn.classList.add("hidden");
 
         if (retryBtn) {
           retryBtn.classList.remove("hidden");
-          retryBtn.textContent = "再决胜负 🔄";
+          retryBtn.textContent = "再战";
+        }
+        if (draftBtn) {
+          draftBtn.classList.remove("hidden");
+          draftBtn.textContent = "选将";
         }
         if (nextBtn) {
           nextBtn.classList.remove("hidden");
-          nextBtn.textContent = "返回主菜单 🏠";
+          nextBtn.textContent = "主菜单";
         }
-        document.getElementById("btn-res-farm-again")?.classList.add("hidden");
         if (mapBtn) mapBtn.style.display = "none";
 
         document.getElementById("battle-result-modal")?.classList.add("open");

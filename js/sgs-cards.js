@@ -9,6 +9,9 @@ export const FULL_CARD_IDS = [
   'tao', 'jiu', 'nanman', 'wanjian', 'shunshou',
   'wuxie', 'tiesuo', 'lebusishu', 'huogong', 'shandian'
 ];
+export const COUNTERABLE_PVP_CARDS = new Set([
+  'nanman', 'wanjian', 'shunshou', 'tiesuo', 'lebusishu', 'huogong', 'shandian'
+]);
 
 export function isRedSuit(suit) {
   return suit === '♥' || suit === '♦';
@@ -55,8 +58,11 @@ export const SGS_CARDS = {
     kind: 'basic',
     suitBias: '♥',
     shortTag: '急救回血',
-    execute({ app, battle, tacticalWindow }) {
-      if (tacticalWindow && tacticalWindow.type === 'rescue' && tacticalWindow.hero && !tacticalWindow.hero.isDead) {
+    execute({ app, battle, tacticalWindow, team = 'blue' }) {
+      const isBlue = team === 'blue';
+      const allies = isBlue ? battle.blueUnits : battle.redUnits;
+      const allyCastle = isBlue ? battle.blueCastle : battle.redCastle;
+      if (isBlue && tacticalWindow && tacticalWindow.type === 'rescue' && tacticalWindow.hero && !tacticalWindow.hero.isDead) {
         const hero = tacticalWindow.hero;
         const restore = Math.round(hero.maxHp * 0.35) + 60;
         hero.hp = Math.min(hero.maxHp, restore);
@@ -69,12 +75,12 @@ export const SGS_CARDS = {
         return;
       }
 
-      const alive = battle.blueUnits.filter(u => !u.isDead);
+      const alive = allies.filter(u => !u.isDead);
       if (alive.length === 0) {
-        if (battle.blueCastle && !battle.blueCastle.isDead) {
+        if (allyCastle && !allyCastle.isDead) {
           const healC = 120;
-          battle.blueCastle.hp = Math.min(battle.blueCastle.maxHp, battle.blueCastle.hp + healC);
-          battle.addFloatingText(`🍑 要塞修缮 +${healC}`, battle.blueCastle.x + 50, battle.groundY - 95, '#16a34a', 1.5);
+          allyCastle.hp = Math.min(allyCastle.maxHp, allyCastle.hp + healC);
+          battle.addFloatingText(`🍑 要塞修缮 +${healC}`, allyCastle.x + (isBlue ? 50 : -50), battle.groundY - 95, '#16a34a', 1.5);
         }
         return;
       }
@@ -102,18 +108,21 @@ export const SGS_CARDS = {
     kind: 'basic',
     suitBias: '♠',
     shortTag: '次击增伤',
-    execute({ battle }) {
-      const alive = battle.blueUnits.filter(u => !u.isDead);
+    execute({ battle, team = 'blue' }) {
+      const isBlue = team === 'blue';
+      const allies = isBlue ? battle.blueUnits : battle.redUnits;
+      const alive = allies.filter(u => !u.isDead);
       const heroes = alive.filter(u => u.isHero);
       const targets = heroes.length > 0
         ? heroes
-        : alive.sort((a, b) => b.x - a.x).slice(0, 3);
+        : alive.sort((a, b) => (isBlue ? b.x - a.x : a.x - b.x)).slice(0, 3);
       targets.forEach(u => {
         u.jiuBuffTimer = 600;
         battle.addFloatingText('🍶 酒气沸腾', u.x, u.y - 54, '#f59e0b', 1.4);
       });
       if (targets.length === 0) {
-        battle.addFloatingText('🍶 豪饮壮行', 180, battle.groundY - 70, '#f59e0b', 1.3);
+        const fx = isBlue ? 180 : Math.max(180, battle.canvas.width - 180);
+        battle.addFloatingText('🍶 豪饮壮行', fx, battle.groundY - 70, '#f59e0b', 1.3);
       }
     }
   },
@@ -127,9 +136,11 @@ export const SGS_CARDS = {
     kind: 'trick',
     suitBias: '♠',
     shortTag: '群攻击飞',
-    execute({ battle }) {
+    execute({ battle, team = 'blue' }) {
+      const isBlue = team === 'blue';
+      const dir = isBlue ? 1 : -1;
       battle.triggerScreenShake(14);
-      const enemies = battle.redUnits.filter(u => !u.isDead);
+      const enemies = (isBlue ? battle.redUnits : battle.blueUnits).filter(u => !u.isDead);
       battle.addFloatingText('🐘 南蛮入侵', battle.canvas.width * 0.5, battle.groundY - 110, '#b45309', 1.8);
       enemies.forEach(e => {
         const cleanType = (e.type || '').replace(/_ch\d+$/, '');
@@ -142,7 +153,7 @@ export const SGS_CARDS = {
           return;
         }
         e.takeDamage(110, battle, 'skill');
-        e.vx = 6;
+        e.vx = 6 * dir;
         e.vy = -4;
         e.isFlying = true;
       });
@@ -158,9 +169,10 @@ export const SGS_CARDS = {
     kind: 'trick',
     suitBias: '♥',
     shortTag: '齐射穿甲',
-    execute({ battle }) {
+    execute({ battle, team = 'blue' }) {
+      const isBlue = team === 'blue';
       battle.triggerScreenShake(10);
-      const enemies = battle.redUnits.filter(u => !u.isDead);
+      const enemies = (isBlue ? battle.redUnits : battle.blueUnits).filter(u => !u.isDead);
       battle.addFloatingText('🏹 万箭齐发', battle.canvas.width * 0.5, battle.groundY - 110, '#dc2626', 1.8);
       enemies.forEach(e => {
         e.takeDamage(95, battle, 'arrow', 0.25);
@@ -178,17 +190,21 @@ export const SGS_CARDS = {
     kind: 'trick',
     suitBias: '♦',
     shortTag: '获钱破盾',
-    execute({ battle }) {
-      battle.onGoldDelta?.(110);
-      const frontEnemy = battle.redUnits
+    execute({ battle, team = 'blue', onGoldDelta }) {
+      const isBlue = team === 'blue';
+      const goldFn = onGoldDelta || battle.onGoldDelta;
+      goldFn?.(110);
+      const enemies = (isBlue ? battle.redUnits : battle.blueUnits);
+      const frontEnemy = enemies
         .filter(u => !u.isDead && (u.type || '').replace(/_ch\d+$/, '') !== 'luxun')
-        .sort((a, b) => a.x - b.x)[0];
+        .sort((a, b) => (isBlue ? a.x - b.x : b.x - a.x))[0];
       if (frontEnemy) {
         frontEnemy.shield = 0;
         frontEnemy.shunshouDebuffTimer = 360;
-        battle.addFloatingText('✋ 破盾 +110🪙', frontEnemy.x, frontEnemy.y - 56, '#d97706', 1.5);
+        battle.addFloatingText('✋ 破盾 +110', frontEnemy.x, frontEnemy.y - 56, '#d97706', 1.5);
       } else {
-        battle.addFloatingText('✋ 顺手牵羊 +110🪙', 220, battle.groundY - 80, '#d97706', 1.5);
+        const fx = isBlue ? 220 : Math.max(220, battle.canvas.width - 220);
+        battle.addFloatingText('✋ 顺手牵羊 +110', fx, battle.groundY - 80, '#d97706', 1.5);
       }
     }
   },
@@ -202,28 +218,41 @@ export const SGS_CARDS = {
     kind: 'trick',
     suitBias: '♣',
     shortTag: '弹反护盾',
-    execute({ app, battle, tacticalWindow }) {
-      if (tacticalWindow && tacticalWindow.type === 'nullify') {
+    execute({ app, battle, tacticalWindow, team = 'blue', onGoldDelta, pvpCounter = false }) {
+      const isBlue = team === 'blue';
+      const enemyTeam = isBlue ? 'red' : 'blue';
+      const goldFn = onGoldDelta || battle.onGoldDelta;
+      if (pvpCounter) {
+        battle.bombs = battle.bombs.filter(b => b.team !== enemyTeam);
+        goldFn?.(25);
+        battle.addFloatingText('🛡️ 【无懈可击】反制！+25', battle.canvas.width * 0.5, battle.groundY - 125, '#0284c7', 1.8);
+        return;
+      }
+      if (isBlue && tacticalWindow && tacticalWindow.type === 'nullify') {
         const evt = tacticalWindow.evt;
         if (evt && typeof evt.cancelFn === 'function') {
           evt.cancelFn();
         }
-        battle.bombs = battle.bombs.filter(b => b.team !== 'red');
-        battle.onGoldDelta?.(25);
-        battle.addFloatingText('🛡️ 【无懈可击】破计！+25🪙', battle.canvas.width * 0.45, battle.groundY - 120, '#0284c7', 1.8);
+        battle.bombs = battle.bombs.filter(b => b.team !== enemyTeam);
+        goldFn?.(25);
+        battle.addFloatingText('🛡️ 【无懈可击】破计！+25', battle.canvas.width * 0.45, battle.groundY - 120, '#0284c7', 1.8);
         app.clearTacticalWindow?.();
         return;
       }
 
-      battle.bombs = battle.bombs.filter(b => b.team !== 'red');
-      battle.arrows = battle.arrows.filter(a => a.team !== 'red');
-      const allies = battle.blueUnits.filter(u => !u.isDead).sort((a, b) => b.x - a.x).slice(0, 4);
+      battle.bombs = battle.bombs.filter(b => b.team !== enemyTeam);
+      battle.arrows = battle.arrows.filter(a => a.team !== enemyTeam);
+      const allies = (isBlue ? battle.blueUnits : battle.redUnits)
+        .filter(u => !u.isDead)
+        .sort((a, b) => (isBlue ? b.x - a.x : a.x - b.x))
+        .slice(0, 4);
       allies.forEach(u => {
         u.shield = (u.shield || 0) + 65;
         u.shieldTimer = Math.max(u.shieldTimer || 0, 360);
         battle.addFloatingText('🛡️ +65盾', u.x, u.y - 48, '#0284c7', 1.3);
       });
-      battle.addFloatingText('🛡️ 无懈护阵', 260, battle.groundY - 95, '#0284c7', 1.5);
+      const fx = isBlue ? 260 : Math.max(260, battle.canvas.width - 260);
+      battle.addFloatingText('🛡️ 无懈护阵', fx, battle.groundY - 95, '#0284c7', 1.5);
     }
   },
 
@@ -236,15 +265,20 @@ export const SGS_CARDS = {
     kind: 'trick',
     suitBias: '♠',
     shortTag: '传导属性',
-    execute({ battle }) {
-      const targets = battle.redUnits.filter(u => !u.isDead).sort((a, b) => a.x - b.x).slice(0, 4);
+    execute({ battle, team = 'blue' }) {
+      const isBlue = team === 'blue';
+      const targets = (isBlue ? battle.redUnits : battle.blueUnits)
+        .filter(u => !u.isDead)
+        .sort((a, b) => (isBlue ? a.x - b.x : b.x - a.x))
+        .slice(0, 4);
       targets.forEach(e => {
         e.chainedTimer = 600;
         battle.addFloatingText('⛓️ 连环', e.x, e.y - 54, '#475569', 1.4);
         battle.spawnSpark(e.x, e.y - 20);
       });
       if (targets.length === 0) {
-        battle.addFloatingText('⛓️ 铁索待发', 260, battle.groundY - 80, '#475569', 1.3);
+        const fx = isBlue ? 260 : Math.max(260, battle.canvas.width - 260);
+        battle.addFloatingText('⛓️ 铁索待发', fx, battle.groundY - 80, '#475569', 1.3);
       }
     }
   },
@@ -258,13 +292,15 @@ export const SGS_CARDS = {
     kind: 'delay',
     suitBias: '♥',
     shortTag: '判定定身',
-    execute({ battle }) {
-      const candidates = battle.redUnits
+    execute({ battle, team = 'blue' }) {
+      const isBlue = team === 'blue';
+      const candidates = (isBlue ? battle.redUnits : battle.blueUnits)
         .filter(u => !u.isDead && (u.type || '').replace(/_ch\d+$/, '') !== 'luxun')
-        .sort((a, b) => (b.isHero ? 1 : 0) - (a.isHero ? 1 : 0) || a.x - b.x);
+        .sort((a, b) => (b.isHero ? 1 : 0) - (a.isHero ? 1 : 0) || (isBlue ? a.x - b.x : b.x - a.x));
       const target = candidates[0];
       if (!target) {
-        battle.addFloatingText('🎭 敌阵空虚', 260, battle.groundY - 80, '#7c3aed', 1.3);
+        const fx = isBlue ? 260 : Math.max(260, battle.canvas.width - 260);
+        battle.addFloatingText('🎭 敌阵空虚', fx, battle.groundY - 80, '#7c3aed', 1.3);
         return;
       }
       battle.triggerJudgment(
@@ -280,7 +316,7 @@ export const SGS_CARDS = {
             battle.addFloatingText(`♥ 红桃豁免 (${card.suit}${card.rank})`, target.x, target.y - 62, '#16a34a', 1.3);
           }
         },
-        { desiredPass: true, team: 'blue' }
+        { desiredPass: true, team }
       );
     }
   },
@@ -294,8 +330,11 @@ export const SGS_CARDS = {
     kind: 'trick',
     suitBias: '♦',
     shortTag: '灼烧引爆',
-    execute({ battle }) {
-      const enemies = battle.redUnits.filter(u => !u.isDead).sort((a, b) => a.x - b.x);
+    execute({ battle, team = 'blue' }) {
+      const isBlue = team === 'blue';
+      const enemies = (isBlue ? battle.redUnits : battle.blueUnits)
+        .filter(u => !u.isDead)
+        .sort((a, b) => (isBlue ? a.x - b.x : b.x - a.x));
       if (enemies.length === 0) return;
       const anchor = enemies[0];
       battle.triggerScreenShake(12);
@@ -319,12 +358,14 @@ export const SGS_CARDS = {
     kind: 'delay',
     suitBias: '♠',
     shortTag: '判定雷击',
-    execute({ battle }) {
-      const target = battle.redUnits
+    execute({ battle, team = 'blue' }) {
+      const isBlue = team === 'blue';
+      const target = (isBlue ? battle.redUnits : battle.blueUnits)
         .filter(u => !u.isDead)
         .sort((a, b) => b.hp - a.hp)[0];
       if (!target) {
-        battle.addFloatingText('⚡ 天雷待落', 260, battle.groundY - 80, '#2563eb', 1.3);
+        const fx = isBlue ? 260 : Math.max(260, battle.canvas.width - 260);
+        battle.addFloatingText('⚡ 天雷待落', fx, battle.groundY - 80, '#2563eb', 1.3);
         return;
       }
       battle.triggerJudgment(
@@ -344,21 +385,22 @@ export const SGS_CARDS = {
           }
           battle.spawnSpark(target.x, target.y - 25);
         },
-        { desiredPass: true, team: 'blue' }
+        { desiredPass: true, team }
       );
     }
   }
 };
 
 export class SgsHandManager {
-  constructor() {
+  constructor(slotCount = 3, maxRefillMs = 4000) {
+    this.slotCount = slotCount;
     this.poolIds = [...EARLY_CARD_IDS];
-    this.maxRefillMs = 4000;
-    this.slots = [
-      { card: null, refillMs: 0, maxRefillMs: 4000 },
-      { card: null, refillMs: 0, maxRefillMs: 4000 },
-      { card: null, refillMs: 0, maxRefillMs: 4000 }
-    ];
+    this.maxRefillMs = maxRefillMs;
+    this.slots = Array.from({ length: slotCount }, () => ({
+      card: null,
+      refillMs: 0,
+      maxRefillMs: this.maxRefillMs
+    }));
   }
 
   _rollCard(cardId) {
@@ -391,12 +433,12 @@ export class SgsHandManager {
   init({ stageId = 1, isEndless = false, endlessWave = 1, isPvP = false } = {}) {
     const useFull = isPvP || (isEndless ? endlessWave >= 3 : Number(stageId) >= 4);
     this.poolIds = useFull ? [...FULL_CARD_IDS] : [...EARLY_CARD_IDS];
-    this.slots = [
-      { card: null, refillMs: 0, maxRefillMs: this.maxRefillMs },
-      { card: null, refillMs: 0, maxRefillMs: this.maxRefillMs },
-      { card: null, refillMs: 0, maxRefillMs: this.maxRefillMs }
-    ];
-    for (let i = 0; i < 3; i++) {
+    this.slots = Array.from({ length: this.slotCount }, () => ({
+      card: null,
+      refillMs: 0,
+      maxRefillMs: this.maxRefillMs
+    }));
+    for (let i = 0; i < this.slotCount; i++) {
       this.slots[i].card = this._rollCard(this._pickRandomCardId(true));
     }
   }
@@ -405,12 +447,13 @@ export class SgsHandManager {
     this.poolIds = [...FULL_CARD_IDS];
   }
 
-  getEffectiveCost(cardId, battle) {
+  getEffectiveCost(cardId, battle, team = 'blue') {
     const def = SGS_CARDS[cardId];
     if (!def) return 999;
     let cost = def.cost;
-    if (cardId === 'tao' && battle && Array.isArray(battle.blueUnits)) {
-      const hasHuatuo = battle.blueUnits.some(u => !u.isDead && (u.type || '').replace(/_ch\d+$/, '') === 'huatuo');
+    const allies = team === 'blue' ? battle?.blueUnits : battle?.redUnits;
+    if (cardId === 'tao' && Array.isArray(allies)) {
+      const hasHuatuo = allies.some(u => !u.isDead && (u.type || '').replace(/_ch\d+$/, '') === 'huatuo');
       if (hasHuatuo) cost = Math.max(45, cost - 15);
     }
     return cost;
@@ -454,28 +497,36 @@ export class SgsHandManager {
     return true;
   }
 
-  playSlot(slotIdx, { app, battle }) {
+  playSlot(slotIdx, { app, battle, team = 'blue', onGoldDelta = null, skipExecute = false, pvpCounter = false } = {}) {
     const slot = this.slots[slotIdx];
     if (!slot || !slot.card) return { ok: false, reason: 'empty' };
     const card = slot.card;
     const def = SGS_CARDS[card.id];
     if (!def) return { ok: false, reason: 'invalid' };
-    const cost = this.getEffectiveCost(card.id, battle);
-    if (app.gold < cost) return { ok: false, reason: 'gold' };
+    const isBlue = team === 'blue';
+    const cost = this.getEffectiveCost(card.id, battle, team);
+    const curGold = isBlue ? app.gold : app.enemyGold;
+    if (curGold < cost) return { ok: false, reason: 'gold' };
 
-    app.gold -= cost;
-    const tacticalWindow = app.tacticalWindow || null;
+    if (isBlue) app.gold -= cost;
+    else app.enemyGold -= cost;
 
-    // 黄月英【集智】：使用非基本锦囊时加速手牌补牌
-    if (card.kind !== 'basic' && battle && Array.isArray(battle.blueUnits)) {
-      const hasYueying = battle.blueUnits.some(u => !u.isDead && (u.type || '').replace(/_ch\d+$/, '') === 'huangyueying');
+    const tacticalWindow = isBlue ? (app.tacticalWindow || null) : null;
+    const allies = isBlue ? battle?.blueUnits : battle?.redUnits;
+
+    // 黄月英【集智】：使用非基本锦囊时加速己方手牌补牌
+    if (card.kind !== 'basic' && Array.isArray(allies)) {
+      const hasYueying = allies.some(u => !u.isDead && (u.type || '').replace(/_ch\d+$/, '') === 'huangyueying');
       if (hasYueying) {
         this.speedupRefill(1200);
-        battle.addFloatingText('⚙️ 集智加速', 180, battle.groundY - 95, '#16a34a', 1.2);
+        const fx = isBlue ? 180 : Math.max(180, battle.canvas.width - 180);
+        battle.addFloatingText('⚙️ 集智加速', fx, battle.groundY - 95, '#16a34a', 1.2);
       }
     }
 
-    def.execute({ app, battle, tacticalWindow, card });
+    if (!skipExecute) {
+      def.execute({ app, battle, tacticalWindow, card, team, onGoldDelta, pvpCounter });
+    }
 
     slot.card = null;
     slot.refillMs = this.maxRefillMs;
