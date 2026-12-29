@@ -1001,11 +1001,13 @@ class PushWarGameApp {
       const btnLabel = isUnlocked ? (stars > 0 ? '再战' : '出征') : '🔒';
       const shortName = (ch.title.split(" · ")[1] || ch.name || ch.title).trim();
 
+      const volShort = ch.volumeTag ? (ch.volumeTag.split(" · ")[1] || "") : "";
+      const chapterTagText = volShort ? `第${ch.id}章 · ${volShort}` : `第${ch.id}章`;
       card.innerHTML = `
         <div class="chapter-card-top">
           <div class="chapter-avatar">${chapterAvatarHtml}</div>
           <div class="chapter-card-info">
-            <div class="chapter-num-tag">第${ch.id}章</div>
+            <div class="chapter-num-tag">${chapterTagText}</div>
             <div class="chapter-name-title">${shortName}</div>
           </div>
         </div>

@@ -1703,42 +1703,76 @@ html, body {
 
 .story-card-box {
   position: relative;
-  background: #ffffff;
-  border: 6px solid #facc15;
-  border-radius: 28px;
-  padding: 20px 26px;
-  max-width: 880px;
+  background: var(--ink-1);
+  border: 2.5px solid #b45309;
+  border-radius: 18px;
+  padding: 16px 22px;
+  max-width: 860px;
   width: 94%;
   display: flex;
   align-items: center;
-  gap: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-  animation: pop-bounce 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  gap: 18px;
+  box-shadow: 0 20px 46px rgba(28, 25, 23, 0.42);
+  transition: border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: auto !important;
   cursor: pointer;
 }
 
 .story-card-box:hover {
-  border-color: #eab308;
+  border-color: #92400e;
 }
 
 .story-card-box.enemy-speaker {
-  border-color: #ef4444;
-  background: #fff5f5;
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.story-volume-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--ink-4);
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.story-volume-tag {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #d97706;
+  color: #92400e;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.story-epigraph-text {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-9);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .story-avatar-box {
-  width: 82px;
-  height: 82px;
-  background: #fef08a;
-  border: 4px solid #f59e0b;
-  border-radius: 50%;
+  width: 78px;
+  height: 78px;
+  background: #fef3c7;
+  border: 2.5px solid #b45309;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 3.4rem;
+  font-size: 3.1rem;
   flex-shrink: 0;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(28, 25, 23, 0.14);
 }
 
 .story-card-box.enemy-speaker .story-avatar-box {
@@ -1756,30 +1790,53 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .story-speaker-name {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 900;
-  color: #1e293b;
+  color: var(--ink-12);
 }
 
 .story-card-box.enemy-speaker .story-speaker-name {
-  color: #dc2626;
+  color: #b91c1c;
 }
 
 .story-speaker-role {
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 800;
-  color: #d97706;
+  color: #92400e;
 }
 
 .story-dialog-text {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #334155;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--ink-11);
   line-height: 1.5;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .story-dialog-modal {
+    padding-bottom: 12px;
+  }
+  .story-card-box {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  .story-avatar-box {
+    width: 62px;
+    height: 62px;
+    font-size: 2.4rem;
+  }
+  .story-dialog-text {
+    font-size: 0.95rem;
+  }
+  .story-volume-bar {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
 }
 
 .story-actions {

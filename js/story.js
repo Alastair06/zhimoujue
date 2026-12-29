@@ -1,20 +1,23 @@
 // 《吞食三国传》四大势力专属历史战役剧本库 (蜀汉传 · 曹魏传 · 东吴传 · 群雄传)
 import { FACTION_INFOS, WEI_CHAPTERS, WU_CHAPTERS, QUN_CHAPTERS } from './campaigns-data.js?v=20261002_1';
+import { SGS_GENERALS_50 } from './sgs-generals-data.js';
 
 export const STORY_CHAPTERS = [
-  // ================= 📜 第一纪元：群雄逐鹿 · 乱世起兵 (公元184年 ~ 199年) =================
+  // ================= 📜 卷一~卷三：桃园 · 群星 · 草莽 (公元184年 ~ 199年) =================
   {
     id: 1,
     era: 1,
+    volumeTag: "卷一 · 桃园",
+    epigraph: "桃林风起，一双草鞋问天下。",
     name: "桃园初战",
-    title: "【第一章】桃园结义 · 涿郡起兵破黄巾",
-    subtitle: "公元184年 · 刘关张桃园三结义，讨伐黄巾贼首程远志！",
+    title: "【第一章】桃园结义 · 草鞋起兵破黄巾",
+    subtitle: "公元184年 · 刘备买茶遇乱，与关张桃园结盟护乡里",
     objective: { type: "destroy_castle", label: "攻城破寨", desc: "击溃黄巾贼寨大营！" },
     recruitHeroId: "zhangjiao",
     recruitHeroIds: ["zhangjiao"],
     enemyName: "黄巾渠帅程远志",
     enemyTitle: "黄巾山寨大营",
-    enemyAvatar: "🦹",
+    enemyAvatar: "assets/generals/chenyuanzhi_128.webp",
     castleHp: 1300,
     enemyGoldRate: 12,
     rewardSilver: 200,
@@ -26,22 +29,24 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["infantry", "archer", "bomb"]
     },
     introDialogs: [
-      { speaker: "刘备", avatar: "👑", role: "汉室宗亲", text: "二弟、三弟！黄巾猖獗，民不聊生。我等兄弟今日在桃园结义，正当齐心戮力，保境安民！", side: "left" },
-      { speaker: "关羽", avatar: "🐉", role: "义勇之士", text: "兄长所言极是！关某手中青龙刀，专斩犯境乱贼！", side: "left" },
-      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "大哥二哥放心！俺老张手握蛇矛冲在前面，把这伙毛贼杀个片甲不留！", side: "left" },
-      { speaker: "程远志", avatar: "🦹", role: "黄巾渠帅", text: "苍天已死，黄天当立！哪里来的三个无名小卒，小的们，给我踏平他们！", side: "right" }
+      { speaker: "刘备", avatar: "👑", role: "卖鞋青年", text: "攒钱给老母买的洛阳茶，也被乱兵打翻在泥里了。", side: "left" },
+      { speaker: "关羽", avatar: "🐉", role: "逃亡义士", text: "世道倾颓，百姓无处容身。兄长既心怀怜悯，关某愿相随。", side: "left" },
+      { speaker: "张飞", avatar: "🐯", role: "涿郡屠户", text: "桃林里话已说定，今日先替乡亲们扫平眼前这股乱兵！", side: "left" },
+      { speaker: "程远志", avatar: "assets/generals/chenyuanzhi_128.webp", role: "黄巾渠帅", text: "苍天已死，黄天当立！三个草野之徒也敢拦路？", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "哈哈！贼首程远志已被二哥一刀斩落马下！贼兵全散啦！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "汉室宗亲", text: "初战告捷！缴获贼寇军饷与金元宝，速速犒赏乡勇，前往神兵阁锻造利刃！", side: "left" }
+      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "二哥这一刀真利索，乱兵一眨眼全散了！", side: "left" },
+      { speaker: "刘备", avatar: "👑", role: "义军之首", text: "这只是乱世的开头。路还很长，我们把乡亲们护稳再往前走。", side: "left" }
     ]
   },
   {
     id: 2,
     era: 1,
+    volumeTag: "卷二 · 群星",
+    epigraph: "虎牢风烟里，孤影照方天。",
     name: "虎牢雄关",
     title: "【第二章】虎牢关前 · 三英并力战吕布",
-    subtitle: "公元190年 · 十八路诸侯讨董卓，刘关张虎牢关合战战神吕奉先！",
+    subtitle: "公元190年 · 十八路诸侯止步关前，三兄弟联手迎战飞将",
     objective: { type: "assassinate_boss", targetBossType: "lvbu_ch2", targetBossName: "飞将吕布", label: "斩将夺旗", desc: "阵前击败天下第一飞将吕布！" },
     recruitHeroId: "diaochan",
     recruitHeroIds: ["diaochan"],
@@ -59,28 +64,30 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["cavalry", "meirenji", "guanyu", "catapult"]
     },
     introDialogs: [
-      { speaker: "吕布", avatar: "🐯", role: "天下第一", text: "我乃温侯吕布！关东诸侯尽皆鼠辈，谁敢上前与我一战？！", side: "right" },
-      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "三姓家奴休得猖狂！燕人张翼德在此，看矛！", side: "left" },
-      { speaker: "关羽", avatar: "🐉", role: "美髯公", text: "三弟休急，关某提青龙偃月刀助你一臂之力！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "平原相", text: "二弟三弟，我等同生共死！全军将士配合投石巨车与大炸弹，破其关隘！", side: "left" }
+      { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "孤勇飞将", text: "满营诸侯只会推诿观望。天下虽大，谁敢独自面对我？", side: "right" },
+      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "俺不看别人脸色，来会会你这把方天画戟！", side: "left" },
+      { speaker: "关羽", avatar: "🐉", role: "义勇之士", text: "此人勇冠群雄，不可轻敌。三弟，我来接你左翼！", side: "left" },
+      { speaker: "刘备", avatar: "👑", role: "义军之首", text: "名位微薄又何妨，兄弟并肩，便敢站在天下群星之前。", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "吕布", avatar: "🐯", role: "天下第一", text: "这刘关张三人联手竟如此厉害……西凉军暂且退守关内！", side: "right" },
-      { speaker: "刘备", avatar: "👑", role: "平原相", text: "三英战吕布，威震天下！全军休整，进军神工坊犒劳三军！", side: "left" }
+      { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "孤勇飞将", text: "三个无名小卒竟能挡我锋芒……有趣，我记住你们了。", side: "right" },
+      { speaker: "刘备", avatar: "👑", role: "义军之首", text: "关前夕阳如血，天下英雄从此再不是书里的名字了。", side: "left" }
     ]
   },
   {
     id: 3,
     era: 1,
+    volumeTag: "卷三 · 草莽",
+    epigraph: "一城孤灯冷，万里赴信约。",
     name: "北海解围",
-    title: "【第三章】北海解围 · 太史慈单骑求援",
-    subtitle: "公元193年 · 北海孔融被黄巾管亥围困，刘玄德仗义出兵解围！",
+    title: "【第三章】北海解围 · 太史慈千里求援",
+    subtitle: "公元193年 · 北海孤城被围，太史慈单骑冲阵来请玄德",
     objective: { type: "destroy_castle", label: "解围突围", desc: "击溃黄巾围城大寨！" },
     recruitHeroId: "taishici",
     recruitHeroIds: ["taishici"],
     enemyName: "黄巾大帅管亥",
     enemyTitle: "北海围城大营",
-    enemyAvatar: "🏹",
+    enemyAvatar: "assets/generals/zhangjiao_128.webp",
     castleHp: 2000,
     enemyGoldRate: 14,
     rewardSilver: 280,
@@ -92,27 +99,29 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["infantry", "guanyu", "cavalry"]
     },
     introDialogs: [
-      { speaker: "太史慈", avatar: "🏹", role: "东莱太史慈", text: "刘使君！北海孔融大人危在旦夕，特派慈单骑突围求援！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "平原相", text: "孔北海乃当世名士，备岂能坐视不理！二弟三弟，速发精兵解北海之围！", side: "left" },
-      { speaker: "管亥", avatar: "🦹", role: "黄巾大帅", text: "刘备小儿也敢来送死！小的们，给我放箭！", side: "right" }
+      { speaker: "太史慈", avatar: "assets/generals/taishici_128.webp", role: "东莱义士", text: "孔融大人善待我老母，今北海危急，我单骑突围只为求一份援手。", side: "left" },
+      { speaker: "刘备", avatar: "👑", role: "平原相", text: "孔北海既看重玄德，便是我等失职。二弟三弟，立刻整兵东行！", side: "left" },
+      { speaker: "管亥", avatar: "assets/generals/zhangjiao_128.webp", role: "黄巾大帅", text: "外头来的是平原小相？正好一并困死在城下！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "关羽", avatar: "🐉", role: "美髯公", text: "贼首管亥已被关某斩杀！北海之围已解！", side: "left" },
-      { speaker: "孔融", avatar: "📜", role: "北海太守", text: "多谢刘使君仁义相救！刘使君真乃当世仁君也！", side: "left" }
+      { speaker: "关羽", avatar: "🐉", role: "美髯公", text: "管亥已除，北海城门重新打开了。", side: "left" },
+      { speaker: "孔融", avatar: "📜", role: "北海太守", text: "玄德之名不虚，乱世里还肯守着仁义二字的人不多了。", side: "left" }
     ]
   },
   {
     id: 4,
     era: 1,
+    volumeTag: "卷三 · 草莽",
+    epigraph: "不争一城印，只护满城民。",
     name: "徐州救援",
     title: "【第四章】徐州救援 · 陶谦三让徐州牧",
-    subtitle: "公元194年 · 曹操大军征徐州，陶谦求救，刘玄德进驻徐州安民！",
+    subtitle: "公元194年 · 曹军南逼徐州，刘备为护百姓孤军入城",
     objective: { type: "defend_time", targetTimeSeconds: 70, label: "据险固守", desc: "坚守徐州要塞 70 秒！" },
     recruitHeroId: "xiahoudun",
     recruitHeroIds: ["xiahoudun"],
     enemyName: "曹魏先锋曹仁",
     enemyTitle: "曹营前线坚垒",
-    enemyAvatar: "⚔️",
+    enemyAvatar: "assets/generals/caoren_128.webp",
     castleHp: 2200,
     enemyGoldRate: 15,
     rewardSilver: 300,
@@ -124,27 +133,29 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["catapult", "zhangfei", "infantry"]
     },
     introDialogs: [
-      { speaker: "陶谦", avatar: "📜", role: "徐州刺史", text: "曹公兵临徐州，老朽年迈无力抵挡，恳请玄德公救徐州百姓！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "平原相", text: "备定当尽心竭力，保徐州一境平安！", side: "left" },
-      { speaker: "曹仁", avatar: "⚔️", role: "曹魏名将", text: "刘备！休要多管闲事，看我曹军精锐踏平徐州！", side: "right" }
+      { speaker: "陶谦", avatar: "📜", role: "徐州牧", text: "曹公怒火难平，城中老弱无辜，恳请玄德公代老朽守这一方水土。", side: "left" },
+      { speaker: "刘备", avatar: "👑", role: "平原相", text: "我非为官印而来，只是不能看满城百姓受屠戮。", side: "left" },
+      { speaker: "曹仁", avatar: "assets/generals/caoren_128.webp", role: "曹军先锋", text: "明公军令如山，凡挡我兵锋者，一并击破！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "陶谦", avatar: "📜", role: "徐州刺史", text: "玄德公仁德无双！老朽愿将徐州牌印相托，万望玄德公莫要推辞！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "徐州牧", text: "备定当整肃军纪，安抚黎民百姓！", side: "left" }
+      { speaker: "陶谦", avatar: "📜", role: "徐州牧", text: "百姓只认玄德公。这枚州牧大印，莫再推辞了。", side: "left" },
+      { speaker: "刘备", avatar: "👑", role: "徐州牧", text: "既接此印，从此徐州风雨，我便独自担在肩上。", side: "left" }
     ]
   },
   {
     id: 5,
     era: 1,
+    volumeTag: "卷三 · 草莽",
+    epigraph: "一箭定风波，孤城暂得安。",
     name: "辕门射戟",
-    title: "【第五章】辕门射戟 · 吕奉先智解危局",
-    subtitle: "公元196年 · 袁术大将纪灵引兵击刘备，吕布于辕门射戟化解干戈！",
+    title: "【第五章】辕门射戟 · 淮南兵压小沛城",
+    subtitle: "公元196年 · 袁术遣纪灵攻刘备，吕布辕门一箭解困局",
     objective: { type: "assassinate_boss", targetBossType: "enemy_boss_jiling", targetBossName: "淮南大将纪灵", label: "阵前破敌", desc: "阵前斩杀淮南大将纪灵！" },
     recruitHeroId: "jiling",
     recruitHeroIds: ["jiling"],
     enemyName: "淮南大将纪灵",
     enemyTitle: "袁术十万大军",
-    enemyAvatar: "🛡️",
+    enemyAvatar: "assets/generals/jiling_128.webp",
     castleHp: 2400,
     enemyGoldRate: 15,
     rewardSilver: 320,
@@ -156,21 +167,23 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["cavalry", "bomb", "guanyu"]
     },
     introDialogs: [
-      { speaker: "纪灵", avatar: "🛡️", role: "淮南上将", text: "奉袁公路主公之令，特来剿灭刘备！谁敢阻我三尖两刃刀！", side: "right" },
-      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "纪灵匹夫！俺老张在此，且看你能走几合！", side: "left" },
-      { speaker: "关羽", avatar: "🐉", role: "美髯公", text: "纪灵休得猖狂，关某大刀专斩狂妄之徒！", side: "left" }
+      { speaker: "纪灵", avatar: "assets/generals/jiling_128.webp", role: "淮南上将", text: "奉袁公路主公之令，今日小沛城下，必擒刘玄德！", side: "right" },
+      { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "徐州之主", text: "我不喜欺人太甚。百五十步外那根画戟小枝，我一箭定输赢。", side: "left" },
+      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "少啰嗦，箭射归箭射，俺的蛇矛也随时奉陪！", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "纪灵", avatar: "🛡️", role: "淮南上将", text: "刘关张果然勇不可当……全军撤回淮南！", side: "right" },
-      { speaker: "刘备", avatar: "👑", role: "徐州牧", text: "退去纪灵大军，徐州暂时稳固，速速积蓄军饷犒赏三军！", side: "left" }
+      { speaker: "纪灵", avatar: "assets/generals/jiling_128.webp", role: "淮南上将", text: "画戟小枝竟应声而落……撤兵回淮南！", side: "right" },
+      { speaker: "刘备", avatar: "👑", role: "左将军", text: "吕奉先虽善变，今日这一箭，倒救了小沛满城人。", side: "left" }
     ]
   },
   {
     id: 6,
     era: 1,
+    volumeTag: "卷三 · 草莽",
+    epigraph: "白门秋雨落，飞将独归尘。",
     name: "白门终战",
-    title: "【第六章】白门伏诛 · 曹刘联军平下邳",
-    subtitle: "公元199年 · 吕布反目占据下邳，曹操与刘备联手水淹下邳生擒吕布！",
+    title: "【第六章】白门落幕 · 下邳水淹战飞将",
+    subtitle: "公元199年 · 下邳被围三月，孤傲飞将在白门楼迎来终局",
     objective: { type: "assassinate_boss", targetBossType: "lvbu", targetBossName: "战神狂暴吕布", label: "决战斩首", desc: "彻底击溃战神狂暴吕布！" },
     recruitHeroId: "dongzhuo",
     recruitHeroIds: ["dongzhuo","lvbu"],
@@ -184,33 +197,35 @@ export const STORY_CHAPTERS = [
     allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "meirenji"],
     briefing: {
       enemyType: "并州狼骑、狂暴飞将吕布",
-      strategyTip: "第一纪元终极战役！吕布背水一战极具破坏力。必须以【💃 倾城妙策】控制其心碎 -25，刘关张合力集火阵斩吕布！",
+      strategyTip: "吕布背水一战极具破坏力。必须以【💃 倾城妙策】控制其心碎 -25，刘关张合力集火阵斩吕布！",
       recommendedUnits: ["meirenji", "guanyu", "zhangfei", "catapult"]
     },
     introDialogs: [
-      { speaker: "吕布", avatar: "🐯", role: "天下无双", text: "曹操、刘备！今日白门楼下，且让尔等见识天下第一的方天画戟！", side: "right" },
-      { speaker: "刘备", avatar: "👑", role: "左将军", text: "奉先！你屡次背信弃义，今日天理昭彰，休怪我等不念旧情！", side: "left" },
-      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "三姓家奴纳命来！今日定要分个高下！", side: "left" }
+      { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "孤勇飞将", text: "水淹了城池，却淹不了我一身傲骨。来吧，再战一场！", side: "right" },
+      { speaker: "刘备", avatar: "👑", role: "左将军", text: "奉先，你一生无人可信，也无人敢信你。", side: "left" },
+      { speaker: "关羽", avatar: "🐉", role: "美髯公", text: "敬你是条汉子，关某自会全力出刀，送你一程。", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "吕布", avatar: "🐯", role: "天下无双", text: "方天画戟折断……我吕奉先竟败于此地……", side: "right" },
-      { speaker: "关羽", avatar: "🐉", role: "美髯公", text: "乱世枭雄伏诛！第一纪元天下纷争暂平，大业初现曙光！", side: "left" }
+      { speaker: "吕布", avatar: "assets/generals/lvbu_128.png", role: "孤勇飞将", text: "若早知乱世只认人心……罢了，画戟就留给这片风沙吧。", side: "right" },
+      { speaker: "刘备", avatar: "👑", role: "左将军", text: "草莽的时代过去了。眼前真正的大山，是曹孟德。", side: "left" }
     ]
   },
 
-  // ================= 📜 第二纪元：三分天下 · 鼎足之势 (公元200年 ~ 219年) =================
+  // ================= 📜 卷四~卷七：臣道 · 孔明 · 赤壁 · 望蜀 (公元200年 ~ 219年) =================
   {
     id: 7,
     era: 2,
+    volumeTag: "卷四 · 臣道",
+    epigraph: "一盏温酒意，两份忠义难。",
     name: "白马斩将",
-    title: "【第七章】白马坡前 · 关云长温酒斩颜良",
-    subtitle: "公元200年 · 官渡前哨白马之战，关羽策马突刺，万军之中斩杀河北名将颜良！",
+    title: "【第七章】白马坡前 · 云长还恩斩颜良",
+    subtitle: "公元200年 · 关羽身在曹营心怀兄长，白马坡单骑报旧恩",
     objective: { type: "assassinate_boss", targetBossType: "enemy_boss_yanliang", targetBossName: "河北名将颜良", label: "万军斩首", desc: "策马突刺诛杀颜良！" },
     recruitHeroId: "yanliang",
     recruitHeroIds: ["yanliang"],
     enemyName: "河北名将颜良",
     enemyTitle: "袁绍先锋大营",
-    enemyAvatar: "⚔️",
+    enemyAvatar: "assets/generals/yanliang_128.webp",
     castleHp: 2800,
     enemyGoldRate: 16,
     rewardSilver: 360,
@@ -222,25 +237,29 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["guanyu", "infantry", "cavalry"]
     },
     introDialogs: [
-      { speaker: "颜良", avatar: "⚔️", role: "河北名将", text: "我乃袁本初麾下第一大将颜良！谁敢上前受死！", side: "right" },
-      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "吾观颜良，如插标卖首耳！关某去去便回！", side: "left" }
+      { speaker: "颜良", avatar: "assets/generals/yanliang_128.webp", role: "河北名将", text: "河北精兵列阵在此，曹军无人敢出寨迎战吗？", side: "right" },
+      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "曹公厚待我，无功不可骤离。此战斩将，便算还清这段恩情。", side: "left" },
+      { speaker: "曹操", avatar: "assets/generals/caocao_128.webp", role: "汉室司空", text: "云长真国士也。可惜他眼里，始终只有桃园里的故人。", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "颜良首级已取！河北大军群龙无首，速破其营！", side: "left" }
+      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "酒尚温，敌将已落马。大哥，你在河北安好吗？", side: "left" },
+      { speaker: "曹操", avatar: "assets/generals/caocao_128.webp", role: "汉室司空", text: "好一把青龙刀！只怕留得住他的人，留不住他的心。", side: "left" }
     ]
   },
   {
     id: 8,
     era: 2,
+    volumeTag: "卷四 · 臣道",
+    epigraph: "金印封书案，千里寻故兄。",
     name: "延津诛将",
-    title: "【第八章】延津之战 · 美髯公神威诛文丑",
-    subtitle: "公元200年 · 袁绍遣名将文丑渡黄河追击，关云长飞马斩文丑，威震官渡！",
+    title: "【第八章】延津渡口 · 孤刀再破文丑军",
+    subtitle: "公元200年 · 延津渡口再立大功，关羽封金挂印毅然北去",
     objective: { type: "assassinate_boss", targetBossType: "enemy_boss_wenchou", targetBossName: "河北名将文丑", label: "渡口斩首", desc: "飞马斩落文丑！" },
     recruitHeroId: "wenchou",
     recruitHeroIds: ["wenchou","yuanshao"],
     enemyName: "河北名将文丑",
     enemyTitle: "延津渡口大寨",
-    enemyAvatar: "🛡️",
+    enemyAvatar: "assets/generals/wenchou_128.webp",
     castleHp: 2900,
     enemyGoldRate: 16,
     rewardSilver: 380,
@@ -252,25 +271,28 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["guanyu", "infantry", "cavalry"]
     },
     introDialogs: [
-      { speaker: "文丑", avatar: "🛡️", role: "河北名将", text: "是谁斩了颜良兄长！纳命来！", side: "right" },
-      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "关某在此！青龙偃月刀下，再添一亡魂！", side: "left" }
+      { speaker: "文丑", avatar: "assets/generals/wenchou_128.webp", role: "河北名将", text: "颜良兄长死于你手，今天渡口之上，决不放你过河！", side: "right" },
+      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "兄长既有了音讯，此战之后，关某便辞去高爵，千里寻兄。", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "文丑亦已落马！袁绍河北大军丧胆！", side: "left" }
+      { speaker: "关羽", avatar: "🐉", role: "汉寿亭侯", text: "赏赐尽封库中，唯赤兔与故袍随行。桃园之约，终生不负。", side: "left" },
+      { speaker: "曹操", avatar: "assets/generals/caocao_128.webp", role: "汉室司空", text: "不必追了。天下各为其主，能遇此等义士，也算孤的幸事。", side: "left" }
     ]
   },
   {
     id: 9,
     era: 2,
+    volumeTag: "卷五 · 孔明",
+    epigraph: "雪霁隆中暖，青衫初入世。",
     name: "新野初捷",
-    title: "【第九章】三顾茅庐 · 新野初出第一功",
-    subtitle: "公元207年 · 刘备三顾茅庐请得诸葛孔明，博望坡初用奇计大破曹仁！",
+    title: "【第九章】三顾茅庐 · 博望坡初试兵锋",
+    subtitle: "公元207年 · 刘备三访隆中得卧龙，孔明出山初破曹仁阵",
     objective: { type: "destroy_castle", label: "破阵攻坚", desc: "攻破八门金锁大阵中军！" },
     recruitHeroId: "zhugeliang",
     recruitHeroIds: ["zhugeliang","pangtong"],
     enemyName: "征南将军曹仁",
     enemyTitle: "曹魏八门金锁大阵",
-    enemyAvatar: "⚔️",
+    enemyAvatar: "assets/generals/caoren_128.webp",
     castleHp: 3000,
     enemyGoldRate: 16,
     rewardSilver: 400,
@@ -282,92 +304,99 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["guanyu", "zhangfei", "bomb"]
     },
     introDialogs: [
-      { speaker: "诸葛亮", avatar: "🪶", role: "卧龙军师", text: "主公，曹仁布八门金锁阵虽整齐，然中门缺乏策应。令云长、翼德直插生门，必获全胜！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "左将军", text: "得孔明如鱼得水！全军听从军师调遣！", side: "left" },
-      { speaker: "曹仁", avatar: "⚔️", role: "征南将军", text: "此乃天下第一奇阵，看刘备如何破我大阵！", side: "right" }
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "隆中青衫", text: "主公三顾草庐，亮既离开桑田，便愿陪主公走完这条险路。", side: "left" },
+      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "文绉绉的读书人，打起仗来真能比俺的蛇矛还管用？", side: "left" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "卧龙军师", text: "曹仁自恃阵法严密。今夜火光一亮，请翼德看真切些。", side: "left" },
+      { speaker: "曹仁", avatar: "assets/generals/caoren_128.webp", role: "征南将军", text: "小小新野也敢出城迎击？看我八门金锁如何锁死刘备！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "张飞", avatar: "🐯", role: "万人敌", text: "哈哈！军师神机妙算，曹军阵脚全乱，大败而逃！", side: "left" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "卧龙军师", text: "初出茅庐第一功！主公速整顿军备，大敌曹操将至！", side: "left" }
+      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "服了服了！军师这一把羽扇，比十万精兵还利害！", side: "left" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "卧龙军师", text: "小胜不足喜。曹操亲率大军南下的日子，就要到了。", side: "left" }
     ]
   },
   {
     id: 10,
     era: 2,
+    volumeTag: "卷五 · 孔明",
+    epigraph: "孤枪穿千骑，长桥镇百里。",
     name: "长坂救主",
-    title: "【第十章】长坂坡前 · 子龙单骑救幼主",
-    subtitle: "公元208年 · 曹军虎豹骑南下，赵子龙七进七出，张翼德当阳断喝！",
+    title: "【第十章】长坂坡前 · 子龙单骑护幼主",
+    subtitle: "公元208年 · 携民渡江逢铁骑追击，赵云怀抱幼主七进七出",
     objective: { type: "defend_time", targetTimeSeconds: 75, label: "断后掩护", desc: "抵御曹魏精锐追击 75 秒！" },
     recruitHeroId: "zhaoyun",
     recruitHeroIds: ["zhaoyun","zhangliao"],
     enemyName: "曹魏五千虎豹骑",
     enemyTitle: "曹营先锋大寨",
-    enemyAvatar: "⚔️",
+    enemyAvatar: "assets/generals/zhangliao_128.webp",
     castleHp: 3200,
     enemyGoldRate: 17,
     rewardSilver: 420,
     rewardGoldIngot: 45,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "meirenji", "jinchan"], // 正式解锁赵云与金蝉脱壳！
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "meirenji", "jinchan"],
     briefing: {
       enemyType: "曹魏精锐虎豹骑、重装冲锋队",
       strategyTip: "长坂坡危急！赵子龙将军自带【七进七出 · 龙枪突刺】群体击飞；配合投石车与坚盾坚守 75 秒抵挡追兵！",
       recommendedUnits: ["zhaoyun", "infantry", "bomb"]
     },
     introDialogs: [
-      { speaker: "曹纯", avatar: "⚔️", role: "虎豹骑统领", text: "丞相有令，生擒刘备！前排铁骑给我全速冲锋破阵！", side: "right" },
-      { speaker: "赵云", avatar: "⚡", role: "常胜将军", text: "吾乃常山赵子龙也！怀抱幼主，长枪所向，何惧千军万马！", side: "left" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "卧龙军师", text: "子龙一身都是胆！翼德速去当阳桥接应，后方投石车密集抛射阻截追兵！", side: "left" },
-      { speaker: "张飞", avatar: "🐯", role: "万人敌", text: "俺老张在长坂桥头候着！曹贼谁敢过来，立叫他死于矛下！", side: "left" }
+      { speaker: "刘备", avatar: "👑", role: "左将军", text: "百姓不肯抛下我，我又怎能抛下百姓独逃！哪怕走得慢些。", side: "left" },
+      { speaker: "赵云", avatar: "assets/generals/zhaoyun_128.png", role: "常山赵云", text: "主公先护乡民过河，夫人与公子，子龙拼死也带回来！", side: "left" },
+      { speaker: "张飞", avatar: "🐯", role: "燕人悍将", text: "长坂桥只有俺一人，谁敢跨过这声雷吼？", side: "left" },
+      { speaker: "曹纯", avatar: "assets/generals/cavalry_128.webp", role: "虎豹骑统领", text: "白袍孤将就在阵中，骑兵合围，莫放他突出去！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "刘备", avatar: "👑", role: "左将军", text: "子龙单骑救主，安然突围！翼德桥头喝退曹军，真乃万夫莫当！", side: "left" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "卧龙军师", text: "主公，此战已稳住阵脚。速联东吴，共图赤壁破曹大计！", side: "left" }
+      { speaker: "刘备", avatar: "👑", role: "左将军", text: "为了这襁褓一孩，险些折我一员良将……子龙，幸苦你了。", side: "left" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "卧龙军师", text: "人心还在，旗便不会倒。去江东，借那一阵风。", side: "left" }
     ]
   },
   {
     id: 11,
     era: 2,
+    volumeTag: "卷六 · 赤壁",
+    epigraph: "大江横槊夜，东风一夜燃。",
     name: "赤壁鏖战",
-    title: "【第十一章】赤壁鏖战 · 孔明登坛借东风",
-    subtitle: "公元208年冬 · 孙刘联军抗曹，诸葛孔明借东南大风火烧赤壁连环寨！",
+    title: "【第十一章】赤壁鏖战 · 南屏东风定三分",
+    subtitle: "公元208年冬 · 孙刘联军迎战大江北师，火光照亮三国黎明",
     objective: { type: "destroy_castle", label: "水陆大捷", desc: "火烧赤壁攻克曹军连环水寨！" },
     recruitHeroId: "zhouyu",
     recruitHeroIds: ["zhouyu","sunce","ganning","huanggai"],
     enemyName: "曹操八十万水陆大军",
     enemyTitle: "赤壁连环水寨",
-    enemyAvatar: "🏴",
+    enemyAvatar: "assets/generals/caocao_128.webp",
     castleHp: 3500,
     enemyGoldRate: 18,
     rewardSilver: 450,
     rewardGoldIngot: 50,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "zhuge_ult", "meirenji", "caochuan", "jinchan"], // 解锁诸葛火风与草船借箭！
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "zhuge_ult", "meirenji", "caochuan", "jinchan"],
     briefing: {
       enemyType: "水陆重装步兵、巨型铁甲战船",
       strategyTip: "曹军战船铁锁连环！积攒军费施放【🔥 诸葛火风】，东南狂风呼啸而起，全屏烈焰焚烧连环寨，瞬间重创全场敌军！",
       recommendedUnits: ["zhuge_ult", "catapult", "cavalry"]
     },
     introDialogs: [
-      { speaker: "曹操谋士", avatar: "🐺", role: "魏军军师", text: "我军战船铁索连环如履平地，江南江东，尽在丞相掌控之中！", side: "right" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "卧龙军师", text: "万事俱备，只欠东风！南屏山前借得东南风起，烈火定叫曹贼灰飞烟灭！", side: "left" },
-      { speaker: "周瑜", avatar: "🏹", role: "东吴大都督", text: "孔明真神人也！东风已至，全军点火，火烧赤壁！", side: "left" }
+      { speaker: "曹操", avatar: "assets/generals/caocao_128.webp", role: "汉室丞相", text: "月明星稀，乌鹊南飞。此江一渡，天下何人再与孤争锋？", side: "right" },
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "东吴大都督", text: "江南水土养出了傲骨，岂容北军铁索锁住长江！", side: "left" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "卧龙军师", text: "大江潮汐将转，今夜这阵东南风，只替天下人留出三分天地。", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "诸葛亮", avatar: "🪶", role: "卧龙军师", text: "樯橹灰飞烟灭！曹军大势已去，天下三分大势底定！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "汉中王", text: "赤壁大捷！三军威震华夏，进军荆益两州，开创基业！", side: "left" }
+      { speaker: "周瑜", avatar: "assets/generals/zhouyu_128.webp", role: "东吴大都督", text: "火影照彻百里江面……孔明，你我看透的事终究太相像。", side: "left" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "卧龙军师", text: "曹公败而不绝，鼎足之势，自今夜才真正开始。", side: "left" }
     ]
   },
   {
     id: 12,
     era: 2,
+    volumeTag: "卷七 · 望蜀",
+    epigraph: "入蜀山川险，凤雏落长坡。",
     name: "西川入蜀",
-    title: "【第十二章】西川入蜀 · 庞士元雒城定益州",
-    subtitle: "公元214年 · 刘备进军益州，军师庞统智算雒城，击退西川名将张任！",
+    title: "【第十二章】西川入蜀 · 险关血战定益州",
+    subtitle: "公元214年 · 庞统陨落落凤坡，刘备强忍悲痛亲取雒城",
     objective: { type: "assassinate_boss", targetBossType: "enemy_boss_zhangren", targetBossName: "西川名将张任", label: "险关斩将", desc: "击溃西川名将张任！" },
     recruitHeroId: "machao",
     recruitHeroIds: ["machao","zhangren"],
     enemyName: "西川名将张任",
     enemyTitle: "雒城险要关隘",
-    enemyAvatar: "🛡️",
+    enemyAvatar: "assets/generals/zhangren_128.webp",
     castleHp: 3600,
     enemyGoldRate: 18,
     rewardSilver: 460,
@@ -379,58 +408,63 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["zhaoyun", "catapult", "infantry"]
     },
     introDialogs: [
-      { speaker: "张任", avatar: "🛡️", role: "益州大都督", text: "忠臣岂肯事二主！雒城险要在此，刘备休想迈进成都一步！", side: "right" },
-      { speaker: "赵云", avatar: "⚡", role: "常胜将军", text: "刘皇叔仁义播于四海，张将军何不早降！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "益州牧", text: "全军将士破关安民，入据天府之国！", side: "left" }
+      { speaker: "张任", avatar: "assets/generals/zhangren_128.webp", role: "益州宿将", text: "蜀道千丈只守一主，既射落凤雏，也不容外军越此一步。", side: "right" },
+      { speaker: "刘备", avatar: "👑", role: "益州牧", text: "士元为我折翼在此，此恨难平。然不可滥杀西川百姓。", side: "left" },
+      { speaker: "赵云", avatar: "assets/generals/zhaoyun_128.png", role: "常胜将军", text: "敬张将军忠义，却不得不请将军放下长弩！", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "刘备", avatar: "👑", role: "益州牧", text: "益州平定！沃野千里，民殷国富，大业基石已稳！", side: "left" }
+      { speaker: "张任", avatar: "assets/generals/zhangren_128.webp", role: "益州宿将", text: "老臣力竭……但愿新主真能善待益州这片山水。", side: "right" },
+      { speaker: "刘备", avatar: "👑", role: "益州牧", text: "厚葬张将军。蜀汉终于有了安身立命的家园。", side: "left" }
     ]
   },
   {
     id: 13,
     era: 2,
+    volumeTag: "卷七 · 望蜀",
+    epigraph: "白发张满弓，定军山风烈。",
     name: "定军扬威",
-    title: "【第十三章】定军扬威 · 老将黄忠斩夏侯",
-    subtitle: "公元219年 · 汉中争夺战，老将黄忠居高临下斩杀曹魏名将夏侯渊！",
+    title: "【第十三章】定军扬威 · 老将黄忠取汉中",
+    subtitle: "公元219年 · 汉中咽喉之战，老将黄忠抢占高地力斩夏侯渊",
     objective: { type: "assassinate_boss", targetBossType: "enemy_boss_xiahouyuan", targetBossName: "征西将军夏侯渊", label: "居高射斩", desc: "居高临下射斩夏侯渊！" },
     recruitHeroId: "huangzhong",
     recruitHeroIds: ["huangzhong","xiahouyuan","xuchu"],
     enemyName: "征西将军夏侯渊",
     enemyTitle: "定军山天险堡垒",
-    enemyAvatar: "🛡️",
+    enemyAvatar: "assets/generals/xiahouyuan_128.webp",
     castleHp: 3800,
     enemyGoldRate: 18,
     rewardSilver: 480,
     rewardGoldIngot: 55,
-    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "qinzei", "shengdong"], // 解锁黄忠与擒贼擒王！
+    allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "qinzei", "shengdong"],
     briefing: {
       enemyType: "定军山精锐弓箭营、重甲虎卫",
       strategyTip: "【🏹 老将黄忠】领命出战！黄忠将军拥有 360 超远距离狙击射程，在山头以逸待劳，配合投石巨车轰破要塞！",
       recommendedUnits: ["huangzhong", "catapult", "zhaoyun"]
     },
     introDialogs: [
-      { speaker: "夏侯渊", avatar: "🛡️", role: "征西将军", text: "吾乃妙才夏侯渊！定军山天险在此，尔等休想踏进汉中半步！", side: "right" },
-      { speaker: "黄忠", avatar: "🏹", role: "老将黄忠", text: "哈哈！老夫虽年过六旬，手中宝弓大刀依然能斩天下名将！", side: "left" },
-      { speaker: "法正", avatar: "📜", role: "蜀汉军师", text: "夏侯渊轻而无谋。主公，令黄忠将军抢占山头高处，以逸待劳，一战可定！", side: "left" }
+      { speaker: "夏侯渊", avatar: "assets/generals/xiahouyuan_128.webp", role: "征西将军", text: "疾行千里是我长处。定军山险，蜀军老卒也敢来夺营？", side: "right" },
+      { speaker: "黄忠", avatar: "assets/generals/huangzhong_128.webp", role: "老将黄忠", text: "鬓毛虽白，弯弓的手稳得很。山头日头正好，且看我一箭！", side: "left" },
+      { speaker: "法正", avatar: "📜", role: "蜀汉军师", text: "趁敌阵未稳，自高处俯冲而下，一鼓可定汉中！", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "黄忠", avatar: "🏹", role: "老将黄忠", text: "老夫大刀已将夏侯渊斩于马下！定军山已入我军之手！", side: "left" },
-      { speaker: "刘备", avatar: "👑", role: "汉中王", text: "老将军勇冠三军！汉中全境平定，大业可期！", side: "left" }
+      { speaker: "黄忠", avatar: "assets/generals/huangzhong_128.webp", role: "老将黄忠", text: "汉中门户已开！老夫总算不负主公器重。", side: "left" },
+      { speaker: "刘备", avatar: "👑", role: "汉中王", text: "得汉中而蜀境稳固，北望中原的路，从此亮了。", side: "left" }
     ]
   },
   {
     id: 14,
     era: 2,
+    volumeTag: "卷七 · 望蜀",
+    epigraph: "秋涛漫襄樊，傲骨暗生霜。",
     name: "威震华夏",
-    title: "【第十四章】水淹七军 · 武圣威震大华夏",
-    subtitle: "公元219年 · 关羽北伐襄樊，掘汉江之水水淹七军，生擒于禁斩庞德！",
+    title: "【第十四章】水淹七军 · 襄樊秋雨震华夏",
+    subtitle: "公元219年 · 汉江暴涨淹没七军，云长威名达于极盛",
     objective: { type: "assassinate_boss", targetBossType: "enemy_boss_pangde", targetBossName: "白马将军庞德", label: "水淹七军", desc: "生擒并击破白马将军庞德！" },
     recruitHeroId: "weiyan",
     recruitHeroIds: ["weiyan","dianwei","pangde"],
-    enemyName: "左将军于禁与庞德",
+    enemyName: "魏将庞德 · 于禁",
     enemyTitle: "樊城曹魏大营",
-    enemyAvatar: "🌊",
+    enemyAvatar: "assets/generals/pangde_128.webp",
     castleHp: 4000,
     enemyGoldRate: 19,
     rewardSilver: 500,
@@ -438,31 +472,34 @@ export const STORY_CHAPTERS = [
     allowedGeneralCards: ["liubei", "guanyu", "zhangfei", "zhaoyun", "huangzhong", "zhuge_ult", "meirenji", "mantian", "caochuan"],
     briefing: {
       enemyType: "曹魏七军重装铠甲军、抬棺死士",
-      strategyTip: "第二纪元巅峰！庞德抬棺死战。利用【武圣关羽】青龙偃月刀大范围破甲斩，配合全军推进一举瓦解樊城曹军！",
+      strategyTip: "庞德抬棺死战。利用【武圣关羽】青龙偃月刀大范围破甲斩，配合全军推进一举瓦解樊城曹军！",
       recommendedUnits: ["guanyu", "zhaoyun", "catapult"]
     },
     introDialogs: [
-      { speaker: "庞德", avatar: "⚔️", role: "白马将军", text: "我抬棺出战，誓与关羽决一死战！", side: "right" },
-      { speaker: "关羽", avatar: "🐉", role: "前将军", text: "关某纵横天下数十载，何惧汝等鼠辈！汉江水起，看水淹七军！", side: "left" }
+      { speaker: "庞德", avatar: "assets/generals/pangde_128.webp", role: "白马将军", text: "抬棺出征，原就没打算回头。关云长，亮刀吧！", side: "right" },
+      { speaker: "关羽", avatar: "🐉", role: "前将军", text: "天助汉江秋水涨，今日水淹七军，让中原再听一遍蜀旗猎猎！", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "关羽", avatar: "🐉", role: "前将军", text: "七军全没，于禁投降！威震华夏，威名千古！", side: "left" }
+      { speaker: "关羽", avatar: "🐉", role: "前将军", text: "七军已没，中原震动。只是江水太冷，背后风声好像紧了些。", side: "left" },
+      { speaker: "刘备", avatar: "👑", role: "汉中王", text: "二弟，千万小心东吴。胜到极处，往往最险。", side: "left" }
     ]
   },
 
-  // ================= 📜 第三纪元：北伐中原 · 鞠躬尽瘁 (公元221年 ~ 234年) =================
+  // ================= 📜 卷八~卷十：图南 · 出师 · 五丈原 (公元221年 ~ 234年) =================
   {
     id: 15,
     era: 3,
+    volumeTag: "卷八 · 图南",
+    epigraph: "连营燃暮色，托孤白帝城。",
     name: "猇亭激战",
-    title: "【第十五章】猇亭之战 · 八百里连营抗东吴",
-    subtitle: "公元222年 · 夷陵之战，刘备为关羽报仇亲征东吴，与陆逊决战猇亭！",
+    title: "【第十五章】猇亭余烬 · 白帝城头托孤臣",
+    subtitle: "公元222年 · 刘备为义出师夷陵遇火，白帝城把大业托付孔明",
     objective: { type: "destroy_castle", label: "水陆激战", desc: "突破东吴水陆连环阵营！" },
     recruitHeroId: "sunquan",
     recruitHeroIds: ["sunquan","luxun","lvmeng","zhoutai","lusu"],
     enemyName: "东吴大都督陆逊",
     enemyTitle: "东吴火攻水陆大阵",
-    enemyAvatar: "🔥",
+    enemyAvatar: "assets/generals/luxun_128.webp",
     castleHp: 4200,
     enemyGoldRate: 19,
     rewardSilver: 520,
@@ -474,25 +511,29 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["zhaoyun", "infantry", "bomb"]
     },
     introDialogs: [
-      { speaker: "陆逊", avatar: "🏹", role: "大都督", text: "刘备连营八百里，犯兵家大忌！今日东吴火攻，定破蜀军！", side: "right" },
-      { speaker: "赵云", avatar: "⚡", role: "常胜将军", text: "有赵子龙在此，谁敢伤我主公分毫！长枪破阵！", side: "left" }
+      { speaker: "陆逊", avatar: "assets/generals/luxun_128.webp", role: "东吴都督", text: "蜀军连营七百里入密林，晚风一起，便再无退路。", side: "right" },
+      { speaker: "刘备", avatar: "👑", role: "昭烈皇帝", text: "二弟三弟先去了，若我不来，桃园之誓便成了空话。", side: "left" },
+      { speaker: "赵云", avatar: "assets/generals/zhaoyun_128.png", role: "常胜将军", text: "主公保重龙体，臣护您杀出火海，退守白帝城！", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "刘备", avatar: "👑", role: "昭烈皇帝", text: "子龙救驾突围！白帝城托孤于丞相，蜀汉大业寄于孔明！", side: "left" }
+      { speaker: "刘备", avatar: "👑", role: "昭烈皇帝", text: "孔明……若嗣子可辅则辅之。这一生能得二弟三弟与你，值了。", side: "left" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "臣敢不竭股肱之力，效忠贞之节，继之以死。", side: "left" }
     ]
   },
   {
     id: 16,
     era: 3,
+    volumeTag: "卷八 · 图南",
+    epigraph: "攻心胜攻城，南雾化春风。",
     name: "平定南蛮",
-    title: "【第十六章】七擒孟获 · 诸葛南征平蛮王",
-    subtitle: "公元225年 · 诸葛亮南征平定南中，七擒七纵蛮王孟获，收服人心！",
+    title: "【第十六章】七擒孟获 · 攻心平定南中地",
+    subtitle: "公元225年 · 孔明深入瘴疠南中，七擒七纵以德服蛮王",
     objective: { type: "assassinate_boss", targetBossType: "enemy_boss_menghuo", targetBossName: "南蛮大王孟获", label: "七擒七纵", desc: "阵前生擒蛮王孟获！" },
     recruitHeroId: "jiangwei",
     recruitHeroIds: ["jiangwei","menghuo"],
     enemyName: "南蛮大王孟获",
     enemyTitle: "南蛮藤甲象兵大寨",
-    enemyAvatar: "🐘",
+    enemyAvatar: "assets/generals/menghuo_128.webp",
     castleHp: 4400,
     enemyGoldRate: 20,
     rewardSilver: 550,
@@ -504,26 +545,28 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["zhuge_ult", "zhaoyun", "catapult"]
     },
     introDialogs: [
-      { speaker: "孟获", avatar: "🐘", role: "南蛮蛮王", text: "我南蛮勇士身穿藤甲、骑乘巨象，诸葛孔明休想让我降服！", side: "right" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "蜀汉丞相", text: "攻心为上，攻城为下！今日借烈火破你藤甲，看你服也不服！", side: "left" }
+      { speaker: "孟获", avatar: "assets/generals/menghuo_128.webp", role: "南蛮大王", text: "山高林密，藤甲如铁，蜀军连路都找不着，凭什么让我低头！", side: "right" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "我不缺赢你一场，要的是北伐之时，南方百姓不再流血。", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "孟获", avatar: "🐘", role: "南蛮蛮王", text: "丞相天威，南人不复反矣！愿永世归顺蜀汉！", side: "right" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "蜀汉丞相", text: "南中平定，后方无忧！传令全军休整，准备上表出师，北伐中原！", side: "left" }
+      { speaker: "孟获", avatar: "assets/generals/menghuo_128.webp", role: "南蛮大王", text: "七次放归，我心服了。往后南中，再不背离蜀汉。", side: "right" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "后顾无忧了。回成都，上表北伐。", side: "left" }
     ]
   },
   {
     id: 17,
     era: 3,
+    volumeTag: "卷九 · 出师",
+    epigraph: "一纸出师表，明知难亦行。",
     name: "祁山六出",
-    title: "【第十七章】出师北伐 · 祁山六出破曹魏",
-    subtitle: "公元228年 · 诸葛孔明受命出师，六出祁山北伐中原，克复汉室！",
+    title: "【第十七章】出师北伐 · 祁山风雪踏征途",
+    subtitle: "公元228年 · 孔明呈上出师表，孤身扛起先帝遗愿六出祁山",
     objective: { type: "defend_time", targetTimeSeconds: 80, label: "据险固守", desc: "扼守祁山要塞 80 秒！" },
     recruitHeroId: "simayi",
     recruitHeroIds: ["simayi","guojia","caoren"],
     enemyName: "魏大将军曹真",
     enemyTitle: "祁山防线重镇",
-    enemyAvatar: "🛡️",
+    enemyAvatar: "assets/generals/caoren_128.webp",
     castleHp: 4600,
     enemyGoldRate: 20,
     rewardSilver: 580,
@@ -535,25 +578,29 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["huangzhong", "catapult", "zhaoyun"]
     },
     introDialogs: [
-      { speaker: "诸葛亮", avatar: "🪶", role: "蜀汉丞相", text: "先帝创业未半而中道崩殂。今天下三分，益州疲弊，此诚危急存亡之秋也！今当北定中原，兴复汉室！", side: "left" },
-      { speaker: "曹真", avatar: "🛡️", role: "魏大将军", text: "诸葛孔明劳师远征，祁山重镇固若金汤，尔等必无功而返！", side: "right" }
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "先帝托我孤重，哪怕明知难为，这北伐一步也必须走出去。", side: "left" },
+      { speaker: "姜维", avatar: "assets/generals/jiangwei_128.webp", role: "青年将领", text: "丞相一片赤诚，姜维愿接过这盏灯，随军护阵！", side: "left" },
+      { speaker: "曹真", avatar: "assets/generals/caoren_128.webp", role: "魏大将军", text: "陇右寒风刺骨，看蜀军粮道能撑得了几天！", side: "right" }
     ],
     victoryDialogs: [
-      { speaker: "赵云", avatar: "⚡", role: "镇东将军", text: "祁山防线已被我军攻破！曹真大军后撤！进军五丈原！", side: "left" }
+      { speaker: "赵云", avatar: "assets/generals/zhaoyun_128.png", role: "镇东将军", text: "祁山营垒已稳。丞相鬓角添白，仍夜夜灯火不灭。", side: "left" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "蜀汉气节不灭，便不算负了先帝与桃园旧人。", side: "left" }
     ]
   },
   {
     id: 18,
     era: 3,
+    volumeTag: "卷十 · 五丈原",
+    epigraph: "秋风五丈原，孤星照千古。",
     name: "五丈终决",
-    title: "【第十八章】五丈决战 · 孔明智斗司马懿",
-    subtitle: "公元234年 · 诸葛孔明与司马懿展开五丈原巅峰对决，一战定汉魏乾坤！",
+    title: "【第十八章】五丈原巅 · 秋风孤星对仲达",
+    subtitle: "公元234年 · 孔明与司马懿最后对峙，大江东去余音长",
     objective: { type: "destroy_castle", label: "天下一统", desc: "攻破渭水终极铁壁大营！" },
     recruitHeroId: "caocao",
     recruitHeroIds: ["caocao"],
     enemyName: "曹魏太尉司马懿",
     enemyTitle: "渭水终极铁壁大营",
-    enemyAvatar: "🐺",
+    enemyAvatar: "assets/generals/simayi_128.webp",
     castleHp: 5000,
     enemyGoldRate: 22,
     rewardSilver: 650,
@@ -565,13 +612,13 @@ export const STORY_CHAPTERS = [
       recommendedUnits: ["zhaoyun", "guanyu", "zhuge_ult", "catapult", "cavalry"]
     },
     introDialogs: [
-      { speaker: "司马懿", avatar: "🐺", role: "曹魏太尉", text: "诸葛孔明，千里劳师远征！我军深沟高垒，坚守不战，看你能耐我何！", side: "right" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "蜀汉丞相", text: "司马公，鞠躬尽瘁，死而后已！今日神机妙算，定当克复中原！", side: "left" },
-      { speaker: "赵云", avatar: "⚡", role: "常胜将军", text: "全军将士听令，随丞相出征，开创太平盛世！冲锋！", side: "left" }
+      { speaker: "司马懿", avatar: "assets/generals/simayi_128.webp", role: "曹魏太尉", text: "诸葛公劳心至斯，何必与岁月相争？我只需等风停。", side: "right" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "事虽由天，人却不可不做。秋风吹起，便再陪仲达走一局。", side: "left" },
+      { speaker: "姜维", avatar: "assets/generals/jiangwei_128.webp", role: "蜀汉中护军", text: "全军整肃旗鼓，不负丞相一生心血！", side: "left" }
     ],
     victoryDialogs: [
-      { speaker: "司马懿", avatar: "🐺", role: "曹魏太尉", text: "诸葛孔明真天下奇才也！我军不及，天下归一矣！", side: "right" },
-      { speaker: "诸葛亮", avatar: "🪶", role: "蜀汉丞相", text: "天下一统，四海升平！百姓安居乐业！功在千秋！🎉", side: "left" }
+      { speaker: "司马懿", avatar: "assets/generals/simayi_128.webp", role: "曹魏太尉", text: "蜀阵整然退去……诸葛孔明，真天下奇才也。", side: "right" },
+      { speaker: "诸葛亮", avatar: "assets/generals/zhugeliang_128.png", role: "蜀汉丞相", text: "星落秋原，山河依旧。桃园那一缕春风，终究吹进了青史。", side: "left" }
     ]
   }
 ];
@@ -2545,6 +2592,9 @@ export class StoryManager {
     this.textEl = document.getElementById("story-dialog-text");
     this.dialogCardEl = document.getElementById("story-card-box");
     this.stepBadgeEl = document.getElementById("story-step-badge");
+    this.volumeBarEl = document.getElementById("story-volume-bar");
+    this.volumeTagEl = document.getElementById("story-volume-tag");
+    this.epigraphEl = document.getElementById("story-epigraph-text");
   }
 
   getCurrentChapter(faction = 'shu') {
@@ -2556,6 +2606,7 @@ export class StoryManager {
     this.cacheDom();
     const list = FACTION_CAMPAIGNS[faction] || FACTION_CAMPAIGNS.shu;
     const chapter = list.find(c => c.id === chapterId) || list[0];
+    this.currentChapter = chapter;
     this.currentChapterIndex = list.indexOf(chapter);
     this.currentDialogList = chapter.introDialogs || [];
     this.dialogStep = 0;
@@ -2572,6 +2623,7 @@ export class StoryManager {
     this.cacheDom();
     const list = FACTION_CAMPAIGNS[faction] || FACTION_CAMPAIGNS.shu;
     const chapter = list.find(c => c.id === chapterId) || list[0];
+    this.currentChapter = chapter;
     this.currentChapterIndex = list.indexOf(chapter);
     this.currentDialogList = chapter.victoryDialogs || [];
     this.dialogStep = 0;
@@ -2608,28 +2660,52 @@ export class StoryManager {
       if (this.speakerEl) this.speakerEl.textContent = item.speaker;
       if (this.roleEl) this.roleEl.textContent = `【${item.role}】`;
 
-      const GENERAL_AVATAR_MAP = {
-        "赵云": "assets/generals/zhaoyun_128.png",
-        "关羽": "assets/generals/guanyu_128.png",
-        "张飞": "assets/generals/zhangfei_128.png",
-        "刘备": "assets/generals/liubei_128.png",
-        "诸葛亮": "assets/generals/zhugeliang_128.png",
-        "吕布": "assets/generals/lvbu_128.png",
-        "黄忠": "assets/generals/huangzhong_128.webp",
-        "马超": "assets/generals/machao_128.webp",
-        "魏延": "assets/generals/weiyan_128.webp",
-        "太史慈": "assets/generals/taishici_128.webp",
-        "曹操": "assets/generals/caocao_128.webp",
-        "司马懿": "assets/generals/simayi_128.webp",
-        "程远志": "assets/generals/chenyuanzhi_128.webp"
-      };
+      const SPEAKER_AVATAR_MAP = (() => {
+        const map = {
+          "程远志": "assets/generals/chenyuanzhi_128.webp",
+          "管亥": "assets/generals/zhangjiao_128.webp",
+          "纪灵": "assets/generals/jiling_128.webp",
+          "颜良": "assets/generals/yanliang_128.webp",
+          "文丑": "assets/generals/wenchou_128.webp",
+          "张任": "assets/generals/zhangren_128.webp",
+          "夏侯渊": "assets/generals/xiahouyuan_128.webp",
+          "庞德": "assets/generals/pangde_128.webp",
+          "曹纯": "assets/generals/cavalry_128.webp",
+          "曹真": "assets/generals/caoren_128.webp",
+          "曹仁": "assets/generals/caoren_128.webp",
+          "太史慈": "assets/generals/taishici_128.webp",
+          "陆逊": "assets/generals/luxun_128.webp",
+          "周瑜": "assets/generals/zhouyu_128.webp",
+          "孟获": "assets/generals/menghuo_128.webp",
+          "姜维": "assets/generals/jiangwei_128.webp"
+        };
+        if (Array.isArray(SGS_GENERALS_50)) {
+          SGS_GENERALS_50.forEach(g => {
+            if (g && g.name && g.pixelAvatar && !map[g.name]) {
+              map[g.name] = g.pixelAvatar;
+            }
+          });
+        }
+        return map;
+      })();
+
+      if (this.volumeBarEl) {
+        const ch = this.currentChapter;
+        if (ch && ch.volumeTag) {
+          this.volumeBarEl.classList.remove("hidden");
+          if (this.volumeTagEl) this.volumeTagEl.textContent = ch.volumeTag;
+          if (this.epigraphEl) this.epigraphEl.textContent = ch.epigraph || '';
+        } else {
+          this.volumeBarEl.classList.add("hidden");
+        }
+      }
 
       if (this.avatarEl) {
-        const avatarSrc = item.image || GENERAL_AVATAR_MAP[item.speaker];
+        const avatarSrc = item.image || SPEAKER_AVATAR_MAP[item.speaker];
         if (avatarSrc) {
           this.avatarEl.innerHTML = `<img src="${avatarSrc}" alt="${item.speaker}" class="dialogue-pixel-avatar" />`;
         } else if (item.avatar && (item.avatar.endsWith('.png') || item.avatar.endsWith('.webp') || item.avatar.includes('/'))) {
-          this.avatarEl.innerHTML = `<img src="${item.avatar}" class="dialogue-pixel-avatar" />`;
+          this.avatarEl.innerHTML = `<img src="${item.avatar}" alt="${item.speaker}" class="dialogue-pixel-avatar" />`;
         } else {
           this.avatarEl.textContent = item.avatar || '⚔️';
         }
