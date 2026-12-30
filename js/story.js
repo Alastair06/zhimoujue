@@ -1,6 +1,7 @@
 // 《吞食三国传》四大势力专属历史战役剧本库 (蜀汉传 · 曹魏传 · 东吴传 · 群雄传)
 import { FACTION_INFOS, WEI_CHAPTERS, WU_CHAPTERS, QUN_CHAPTERS } from './campaigns-data.js?v=20261002_1';
 import { SGS_GENERALS_50 } from './sgs-generals-data.js';
+import { getChapterEnglishData, speakEnglishText } from './story-english-data.js';
 
 export const STORY_CHAPTERS = [
   // ================= 📜 卷一~卷三：桃园 · 群星 · 草莽 (公元184年 ~ 199年) =================
@@ -2582,6 +2583,15 @@ export class StoryManager {
     this.isShowing = false;
     this.onFinishCallback = null;
     this.lastStepTime = 0;
+    this.currentFaction = 'shu';
+    this.isIntroContext = true;
+    this.englishMode = 'bilingual';
+    this.quizSolvedThisIntro = false;
+    this.currentQuizState = null;
+    this.cnRevealedForStep = false;
+    this.onWordMastered = null;
+    this.onQuizSolved = null;
+    this.onEnglishModeChange = null;
   }
 
   cacheDom() {
@@ -2595,6 +2605,14 @@ export class StoryManager {
     this.volumeBarEl = document.getElementById("story-volume-bar");
     this.volumeTagEl = document.getElementById("story-volume-tag");
     this.epigraphEl = document.getElementById("story-epigraph-text");
+    this.enToolsEl = document.getElementById("story-en-tools");
+    this.btnSpeakEl = document.getElementById("btn-story-speak");
+    this.btnModeEl = document.getElementById("btn-story-en-mode");
+    this.enLineEl = document.getElementById("story-en-line");
+    this.wordPopoverEl = document.getElementById("story-word-popover");
+    this.quizBoxEl = document.getElementById("story-quiz-box");
+    this.quizOptionsEl = document.getElementById("story-quiz-options");
+    this.quizFeedbackEl = document.getElementById("story-quiz-feedback");
   }
 
   getCurrentChapter(faction = 'shu') {
@@ -2606,16 +2624,21 @@ export class StoryManager {
     this.cacheDom();
     const list = FACTION_CAMPAIGNS[faction] || FACTION_CAMPAIGNS.shu;
     const chapter = list.find(c => c.id === chapterId) || list[0];
+    this.currentFaction = faction;
     this.currentChapter = chapter;
     this.currentChapterIndex = list.indexOf(chapter);
     this.currentDialogList = chapter.introDialogs || [];
+    this.isIntroContext = true;
+    this.quizSolvedThisIntro = false;
+    this.currentQuizState = null;
+    this.cnRevealedForStep = false;
     this.dialogStep = 0;
     this.onFinishCallback = onFinish;
 
     if (this.currentDialogList.length > 0) {
       this.showDialog();
     } else {
-      if (onFinish) onFinish();
+      if (onFinish) onFinish({ quizBonus: false });
     }
   }
 
@@ -2623,17 +2646,165 @@ export class StoryManager {
     this.cacheDom();
     const list = FACTION_CAMPAIGNS[faction] || FACTION_CAMPAIGNS.shu;
     const chapter = list.find(c => c.id === chapterId) || list[0];
+    this.currentFaction = faction;
     this.currentChapter = chapter;
     this.currentChapterIndex = list.indexOf(chapter);
     this.currentDialogList = chapter.victoryDialogs || [];
+    this.isIntroContext = false;
+    this.quizSolvedThisIntro = false;
+    this.currentQuizState = null;
+    this.cnRevealedForStep = false;
     this.dialogStep = 0;
     this.onFinishCallback = onFinish;
 
     if (this.currentDialogList.length > 0) {
       this.showDialog();
     } else {
-      if (onFinish) onFinish();
+      if (onFinish) onFinish({ quizBonus: false });
     }
+  }
+
+  isAwaitingQuiz() {
+    return Boolean(this.currentQuizState && !this.currentQuizState.solved);
+  }
+
+  getCurrentEnSentence() {
+    const enData = getChapterEnglishData(this.currentChapter?.id, this.currentFaction);
+    if (!enData) return '';
+    const list = this.isIntroContext ? enData.introEn : enData.victoryEn;
+    return (list && list[this.dialogStep]) ? list[this.dialogStep] : '';
+  }
+
+  speakCurrentLine() {
+    const en = this.getCurrentEnSentence();
+    if (en) speakEnglishText(en);
+  }
+
+  toggleEnglishMode() {
+    this.englishMode = this.englishMode === 'en_first' ? 'bilingual' : 'en_first';
+    this.cnRevealedForStep = false;
+    if (typeof this.onEnglishModeChange === 'function') this.onEnglishModeChange(this.englishMode);
+    this.renderCurrentStep();
+  }
+
+  revealCurrentCn() {
+    this.cnRevealedForStep = true;
+    this._syncCnVisibility();
+  }
+
+  _syncCnVisibility() {
+    if (!this.textEl) return;
+    const enData = getChapterEnglishData(this.currentChapter?.id, this.currentFaction);
+    const shouldMask = Boolean(enData && this.englishMode === 'en_first' && !this.cnRevealedForStep);
+    this.textEl.classList.toggle('is-cn-masked', shouldMask);
+    if (shouldMask) {
+      this.textEl.title = '点击展开中文';
+    } else {
+      this.textEl.removeAttribute('title');
+    }
+  }
+
+  _escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  _renderEnglishLine(enData, enSentence, hideAnswerWord = '') {
+    if (!this.enLineEl) return;
+    const wordsMap = new Map();
+    (enData.words || []).forEach(w => {
+      if (w && w.word) wordsMap.set(w.word.toLowerCase(), w);
+    });
+
+    const esc = (s) => this._escapeHtml(s);
+    const tokens = enSentence.split(/(\b[A-Za-z]+\b)/);
+    let blankReplaced = false;
+    const html = tokens.map(tok => {
+      if (!tok) return '';
+      if (hideAnswerWord && !blankReplaced && tok.toLowerCase() === hideAnswerWord.toLowerCase()) {
+        blankReplaced = true;
+        return `<span class="story-quiz-blank">_____</span>`;
+      }
+      const meta = wordsMap.get(tok.toLowerCase());
+      if (meta && !hideAnswerWord) {
+        return `<button type="button" class="story-word-chip" data-word="${esc(meta.word)}">${esc(tok)}</button>`;
+      }
+      if (meta && hideAnswerWord && tok.toLowerCase() !== hideAnswerWord.toLowerCase()) {
+        return `<button type="button" class="story-word-chip" data-word="${esc(meta.word)}">${esc(tok)}</button>`;
+      }
+      return esc(tok);
+    }).join('');
+    this.enLineEl.innerHTML = html;
+
+    this.enLineEl.querySelectorAll('.story-word-chip').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = (btn.dataset.word || '').toLowerCase();
+        const meta = wordsMap.get(key);
+        if (!meta) return;
+        speakEnglishText(meta.word);
+        if (this.wordPopoverEl) {
+          this.wordPopoverEl.textContent = `${meta.word}  ${meta.ipa} · ${meta.zh}`;
+          this.wordPopoverEl.classList.remove('hidden');
+        }
+        if (typeof this.onWordMastered === 'function') this.onWordMastered(meta.word);
+      });
+    });
+  }
+
+  _renderQuizBox(enData, enSentence) {
+    if (!this.quizBoxEl || !this.quizOptionsEl || !this.quizFeedbackEl) return;
+    const q = enData.quiz;
+    const st = this.currentQuizState;
+    this.quizBoxEl.classList.remove('hidden');
+    if (st.solved) {
+      this.quizOptionsEl.innerHTML = '';
+      this.quizFeedbackEl.textContent = '✨ 答对！本关开局军饷 +60';
+      this.quizFeedbackEl.className = 'story-quiz-feedback is-solved';
+      return;
+    }
+
+    this.quizFeedbackEl.textContent = '听音补全关键词 · 开局 +60铜';
+    this.quizFeedbackEl.className = 'story-quiz-feedback';
+    const orderKey = q.options.join('|');
+    if (!st.displayOptions || st.orderKey !== orderKey) {
+      const opts = [...q.options];
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[j]] = [opts[j], opts[i]];
+      }
+      st.displayOptions = opts;
+      st.orderKey = orderKey;
+    }
+
+    this.quizOptionsEl.innerHTML = '';
+    st.displayOptions.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'story-quiz-opt';
+      if (st.wrongTried.has(opt)) {
+        btn.classList.add('is-wrong');
+      }
+      btn.textContent = opt;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (st.solved) return;
+        if (opt.toLowerCase() === q.answer.toLowerCase()) {
+          st.solved = true;
+          this.quizSolvedThisIntro = true;
+          speakEnglishText(q.answer);
+          if (typeof this.onWordMastered === 'function') this.onWordMastered(q.answer);
+          if (typeof this.onQuizSolved === 'function') this.onQuizSolved(this.currentChapter.id, q.answer);
+          this._renderEnglishLine(enData, enSentence, '');
+          this._renderQuizBox(enData, enSentence);
+        } else {
+          st.wrongTried.add(opt);
+          btn.classList.add('is-wrong');
+          this.quizFeedbackEl.textContent = '再听一遍试试';
+          speakEnglishText(enSentence);
+        }
+      });
+      this.quizOptionsEl.appendChild(btn);
+    });
   }
 
   showDialog() {
@@ -2713,6 +2884,34 @@ export class StoryManager {
 
       if (this.textEl) this.textEl.textContent = item.text || '';
       if (this.stepBadgeEl) this.stepBadgeEl.textContent = `${this.dialogStep + 1} / ${this.currentDialogList.length}`;
+      if (this.wordPopoverEl) this.wordPopoverEl.classList.add('hidden');
+
+      const enData = getChapterEnglishData(this.currentChapter?.id, this.currentFaction);
+      const enSentence = enData ? ((this.isIntroContext ? enData.introEn : enData.victoryEn)?.[this.dialogStep] || '') : '';
+      if (enData && enSentence) {
+        if (this.enToolsEl) this.enToolsEl.classList.remove('hidden');
+        if (this.btnModeEl) this.btnModeEl.textContent = this.englishMode === 'en_first' ? '先英' : '双语';
+        if (this.enLineEl) this.enLineEl.classList.remove('hidden');
+        const isQuizStep = Boolean(this.isIntroContext && enData.quiz && enData.quiz.dialogIndex === this.dialogStep);
+        if (isQuizStep && !this.quizSolvedThisIntro) {
+          if (!this.currentQuizState || this.currentQuizState.step !== this.dialogStep) {
+            this.currentQuizState = { step: this.dialogStep, answer: enData.quiz.answer, solved: false, wrongTried: new Set(), displayOptions: null, orderKey: '' };
+          }
+          this._renderEnglishLine(enData, enSentence, this.currentQuizState.solved ? '' : enData.quiz.answer);
+          this._renderQuizBox(enData, enSentence);
+          speakEnglishText(enSentence);
+        } else {
+          this.currentQuizState = null;
+          if (this.quizBoxEl) this.quizBoxEl.classList.add('hidden');
+          this._renderEnglishLine(enData, enSentence, '');
+        }
+      } else {
+        this.currentQuizState = null;
+        if (this.enToolsEl) this.enToolsEl.classList.add('hidden');
+        if (this.enLineEl) this.enLineEl.classList.add('hidden');
+        if (this.quizBoxEl) this.quizBoxEl.classList.add('hidden');
+      }
+      this._syncCnVisibility();
 
       if (this.dialogCardEl) {
         if (item.side === 'right') {
@@ -2733,6 +2932,7 @@ export class StoryManager {
     this.lastStepTime = now;
 
     if (!this.isShowing) return;
+    this.cnRevealedForStep = false;
     this.dialogStep++;
     if (this.dialogStep >= this.currentDialogList.length) {
       this.closeDialog();
@@ -2752,6 +2952,10 @@ export class StoryManager {
 
   closeDialog() {
     this.isShowing = false;
+    this.currentQuizState = null;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
     this.cacheDom();
     if (this.modalEl) {
       this.modalEl.classList.remove("open");
@@ -2761,9 +2965,11 @@ export class StoryManager {
     }
     if (this.onFinishCallback) {
       const cb = this.onFinishCallback;
+      const meta = { quizBonus: Boolean(this.quizSolvedThisIntro) };
       this.onFinishCallback = null;
+      this.quizSolvedThisIntro = false;
       try {
-        cb();
+        cb(meta);
       } catch (e) {
         console.error("onFinishCallback error:", e);
         // 兜底保障：若回调因任何异常中断，强制唤起战斗结算弹窗，杜绝画面冻结卡死

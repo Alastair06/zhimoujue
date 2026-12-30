@@ -133,6 +133,17 @@ export class SaveManager {
             totalWins: Math.max(0, Math.floor(Number(raw.bossRaid.totalWins) || 0))
           }
         : { dailyDate: '', dailyCleared: [], bestMult: {}, totalWins: 0 },
+      englishProgress: (raw?.englishProgress && typeof raw.englishProgress === 'object')
+        ? {
+            mode: raw.englishProgress.mode === 'en_first' ? 'en_first' : 'bilingual',
+            masteredWords: Array.isArray(raw.englishProgress.masteredWords)
+              ? [...new Set(raw.englishProgress.masteredWords.filter(w => typeof w === 'string' && w.trim()))]
+              : [],
+            quizClearedChapters: Array.isArray(raw.englishProgress.quizClearedChapters)
+              ? [...new Set(raw.englishProgress.quizClearedChapters.map(n => Number(n)).filter(n => n >= 1 && n <= 18))]
+              : []
+          }
+        : { mode: 'bilingual', masteredWords: [], quizClearedChapters: [] },
       recruitedHeroes: recruited,
       jailedHeroes: jailed,
       selectedHeroes: selected,

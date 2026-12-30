@@ -138,6 +138,7 @@
         <button class="btn-back-nav" id="btn-map-back">返回</button>
         <h2 class="view-header-title">征战</h2>
         <div class="header-currency-group">
+          <button type="button" class="btn-map-wordbook" id="btn-map-wordbook" title="演义词册">📖 词册 <strong id="map-wordbook-count">0/54</strong></button>
           <div class="header-gold-pill" title="铜钱">
             <img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" />
             <strong id="map-copper-display" style="color:#b45309;">1000</strong>
@@ -590,7 +591,7 @@
     </section>
 
     <!-- ================= 5. 剧情对话与视觉小说弹窗 ================= -->
-    <div class="story-dialog-modal" id="story-dialog-modal" onclick="window.storyNext(event)">
+    <div class="story-dialog-modal" id="story-dialog-modal">
       <div class="story-card-box" id="story-card-box">
         <div class="story-avatar-box" id="story-speaker-avatar">👑</div>
 
@@ -598,11 +599,21 @@
           <div class="story-volume-bar hidden" id="story-volume-bar">
             <span class="story-volume-tag" id="story-volume-tag">卷一 · 桃园</span>
             <span class="story-epigraph-text" id="story-epigraph-text"></span>
+            <div class="story-en-tools hidden" id="story-en-tools">
+              <button type="button" class="story-tool-btn" id="btn-story-speak">🔊 朗读</button>
+              <button type="button" class="story-tool-btn" id="btn-story-en-mode">双语</button>
+            </div>
           </div>
           <div class="story-speaker-header">
             <span class="story-speaker-name" id="story-speaker-name">刘备</span>
             <span class="story-speaker-role" id="story-speaker-role">【汉室宗亲】</span>
             <span class="story-step-badge" id="story-step-badge">1 / 4</span>
+          </div>
+          <div class="story-en-line hidden" id="story-en-line"></div>
+          <div class="story-word-popover hidden" id="story-word-popover"></div>
+          <div class="story-quiz-box hidden" id="story-quiz-box">
+            <div class="story-quiz-options" id="story-quiz-options"></div>
+            <span class="story-quiz-feedback" id="story-quiz-feedback">听音补全关键词 · 开局 +60铜</span>
           </div>
           <p class="story-dialog-text" id="story-dialog-text"></p>
         </div>
@@ -1431,6 +1442,26 @@
         <div class="endless-draft-loadout" id="endless-draft-loadout" aria-label="当前神装"></div>
         <button type="button" class="btn-endless-reroll" id="btn-endless-reroll">🎲 制衡 (1/1)</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= 16. 演义词册弹窗（吉川十卷双语复习） ================= -->
+  <div id="modal-wordbook" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wordbook-title">
+    <div class="wordbook-box">
+      <div class="wordbook-header">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 id="wordbook-title" class="wordbook-title">演义词册</h2>
+          <span class="raid-daily-badge" id="wordbook-progress-pill">已掌握 0/54</span>
+        </div>
+        <div class="wordbook-filter-tabs" id="wordbook-filter-tabs">
+          <button type="button" class="pvp-opt-pill active" data-era="all">全部</button>
+          <button type="button" class="pvp-opt-pill" data-era="1">卷一~三</button>
+          <button type="button" class="pvp-opt-pill" data-era="2">卷四~七</button>
+          <button type="button" class="pvp-opt-pill" data-era="3">卷八~十</button>
+        </div>
+        <button type="button" id="btn-wordbook-close" aria-label="关闭" class="pvp-close-btn">✕</button>
+      </div>
+      <div class="wordbook-grid" id="wordbook-grid"></div>
     </div>
   </div>
 

@@ -1,5 +1,5 @@
 // 《吞食三国传》100% 离线 PWA 缓存引擎 (Service Worker)
-const CACHE_NAME = 'tunshi-sanguo-v1.8.1';
+const CACHE_NAME = 'tunshi-sanguo-v1.9.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -19,6 +19,7 @@ const PRECACHE_ASSETS = [
   './js/game-engine.js',
   './js/battle-backdrop.js',
   './js/story.js',
+  './js/story-english-data.js',
   './js/campaigns-data.js',
   './js/synergy.js',
   './js/hero-ultimates.js',

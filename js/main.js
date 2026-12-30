@@ -53,6 +53,11 @@ import {
   flattenEndlessLoadout,
   getEndlessRelicById
 } from './endless-relics.js';
+import {
+  getAllStoryEnglishWords,
+  TOTAL_STORY_ENGLISH_WORDS,
+  speakEnglishText
+} from './story-english-data.js';
 import { SGS_BY_HERO_ID } from './sgs-generals-data.js';
 import {
   getFactionStyle,
@@ -208,6 +213,17 @@ class PushWarGameApp {
     this.endlessRelicBuffs = aggregateEndlessRelics(this.endlessLoadout);
     this.isEndlessDraftOpen = false;
     this.endlessDraftState = null;
+    this.wordbookEraFilter = 'all';
+    if (!this.saveData.englishProgress || typeof this.saveData.englishProgress !== 'object') {
+      this.saveData.englishProgress = { mode: 'bilingual', masteredWords: [], quizClearedChapters: [] };
+    }
+    this.story.englishMode = this.saveData.englishProgress.mode || 'bilingual';
+    this.story.onEnglishModeChange = (mode) => {
+      this.saveData.englishProgress.mode = mode;
+      SaveManager.save(this.saveData);
+    };
+    this.story.onWordMastered = (word) => this.recordMasteredEnglishWord(word);
+    this.story.onQuizSolved = (chapterId, word) => this.recordEnglishQuizCleared(chapterId, word);
     this.tacticalWindow = null;
     this._sgsHandDirtyKeys = ['', '', ''];
     if (this.battle) {
@@ -269,6 +285,7 @@ class PushWarGameApp {
     try { this.bindPvPSetupEvents(); } catch(e) { console.error(e); }
     try { this.bindBossRaidEvents(); } catch(e) { console.error(e); }
     try { this.bindEndlessDraftEvents(); } catch(e) { console.error(e); }
+    try { this.bindWordbookEvents(); } catch(e) { console.error(e); }
 
     this.switchView("title");
     this.updateCheckinNotifyUI();
@@ -903,6 +920,7 @@ class PushWarGameApp {
     document.getElementById("map-gold-ingot-display").textContent = this.saveData.goldIngots;
     const bestTag = document.getElementById("map-endless-best-tag");
     if (bestTag) bestTag.textContent = `最佳: ${this.saveData.maxEndlessWave || 0}波`;
+    this.updateMapWordbookCount();
     grid.innerHTML = "";
 
     // 渲染当前势力章节满星宝箱
@@ -1963,8 +1981,8 @@ class PushWarGameApp {
     } else {
       // 启动关前剧情对话
       this.gameState = "story";
-      this.story.playChapterIntro(stageId, () => {
-        this.resumeBattle();
+      this.story.playChapterIntro(stageId, (meta) => {
+        this.resumeBattle(meta);
       }, this.currentFaction);
     }
   }
@@ -2118,13 +2136,135 @@ class PushWarGameApp {
     return false;
   }
 
-  resumeBattle() {
+  resumeBattle(meta = null) {
     this.gameState = "battling";
+    if (meta && meta.quizBonus) {
+      this.gold = Math.round((this.gold || 0) + 60);
+      this.battle.addFloatingText("📖 双语助阵 · 开局军饷 +60", this.canvas.width * 0.5, this.battle.groundY - 110, "#15803d", 1.8);
+    }
     this._hudVals = {};
     this.syncHUD();
     sound.playDrum();
     const ch = this.getCurrentChapterConfig(this.currentStageId);
     this.battle.addFloatingText("⚔️ " + ch.title + " 开战！", this.canvas.width * 0.5, this.battle.groundY - 70, "#dc2626", 1.8);
+  }
+
+  updateMapWordbookCount() {
+    const el = document.getElementById("map-wordbook-count");
+    if (!el) return;
+    const mastered = Array.isArray(this.saveData.englishProgress?.masteredWords)
+      ? this.saveData.englishProgress.masteredWords.length
+      : 0;
+    el.textContent = `${mastered}/${TOTAL_STORY_ENGLISH_WORDS}`;
+  }
+
+  recordMasteredEnglishWord(word) {
+    if (!word) return;
+    if (!this.saveData.englishProgress) {
+      this.saveData.englishProgress = { mode: 'bilingual', masteredWords: [], quizClearedChapters: [] };
+    }
+    const clean = String(word).trim().toLowerCase();
+    if (!clean) return;
+    if (!this.saveData.englishProgress.masteredWords.includes(clean)) {
+      this.saveData.englishProgress.masteredWords.push(clean);
+      SaveManager.save(this.saveData);
+      this.updateMapWordbookCount();
+    }
+  }
+
+  recordEnglishQuizCleared(chapterId, word) {
+    this.recordMasteredEnglishWord(word);
+    if (!this.saveData.englishProgress) {
+      this.saveData.englishProgress = { mode: 'bilingual', masteredWords: [], quizClearedChapters: [] };
+    }
+    const cid = Number(chapterId);
+    if (cid >= 1 && cid <= 18 && !this.saveData.englishProgress.quizClearedChapters.includes(cid)) {
+      this.saveData.englishProgress.quizClearedChapters.push(cid);
+      SaveManager.save(this.saveData);
+    }
+  }
+
+  openWordbookModal() {
+    this.renderWordbookModal();
+    document.getElementById("modal-wordbook")?.classList.add("open");
+  }
+
+  renderWordbookModal() {
+    const grid = document.getElementById("wordbook-grid");
+    const pill = document.getElementById("wordbook-progress-pill");
+    if (!grid) return;
+    const masteredSet = new Set((this.saveData.englishProgress?.masteredWords || []).map(w => w.toLowerCase()));
+    const shuProg = (this.saveData.factionProgress && this.saveData.factionProgress.shu) || 1;
+    if (pill) pill.textContent = `已掌握 ${masteredSet.size}/${TOTAL_STORY_ENGLISH_WORDS}`;
+
+    document.querySelectorAll("#wordbook-filter-tabs .pvp-opt-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.era === String(this.wordbookEraFilter));
+    });
+
+    const allWords = getAllStoryEnglishWords();
+    const filtered = this.wordbookEraFilter === 'all'
+      ? allWords
+      : allWords.filter(w => String(w.era) === String(this.wordbookEraFilter));
+
+    grid.innerHTML = "";
+    filtered.forEach(item => {
+      const unlocked = item.chapterId <= shuProg;
+      const isMastered = masteredSet.has(item.word.toLowerCase());
+      const card = document.createElement("div");
+      card.className = `wordbook-card ${unlocked ? (isMastered ? 'is-mastered' : '') : 'is-locked'}`;
+      if (!unlocked) {
+        card.innerHTML = `
+          <div class="wordbook-card-top">
+            <span class="wordbook-ipa">第${item.chapterId}章 · ${item.volumeTag.split(' · ')[1] || ''}</span>
+            <span class="wordbook-ipa">🔒 待解锁</span>
+          </div>
+          <div class="wordbook-zh">解锁第 ${item.chapterId} 章后收录</div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="wordbook-card-top">
+            <div>
+              <span class="wordbook-word">${item.word}</span>
+              <span class="wordbook-ipa">${item.ipa}</span>
+            </div>
+            <div style="display:inline-flex; align-items:center; gap:5px;">
+              ${isMastered ? '<span class="wordbook-mastered-tag">已掌握</span>' : ''}
+              <button type="button" class="wordbook-speak-btn">🔊</button>
+            </div>
+          </div>
+          <div class="wordbook-zh">${item.zh} · <span class="wordbook-ipa">${item.volumeTag}</span></div>
+          <div class="wordbook-example">${item.exampleEn}</div>
+        `;
+        card.querySelector(".wordbook-speak-btn")?.addEventListener("click", () => {
+          speakEnglishText(item.word);
+          this.recordMasteredEnglishWord(item.word);
+          this.renderWordbookModal();
+        });
+        card.querySelector(".wordbook-example")?.addEventListener("click", () => {
+          speakEnglishText(item.exampleEn);
+        });
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  bindWordbookEvents() {
+    document.getElementById("btn-map-wordbook")?.addEventListener("click", () => {
+      sound.playCoin();
+      this.openWordbookModal();
+    });
+    const closeWb = () => document.getElementById("modal-wordbook")?.classList.remove("open");
+    document.getElementById("btn-wordbook-close")?.addEventListener("click", closeWb);
+    document.getElementById("modal-wordbook")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "modal-wordbook") closeWb();
+    });
+    document.querySelectorAll("#wordbook-filter-tabs .pvp-opt-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.wordbookEraFilter = btn.dataset.era || 'all';
+        sound.playCoin();
+        this.renderWordbookModal();
+      });
+    });
   }
 
   // 绑定剧情对话事件
@@ -2139,6 +2279,22 @@ class PushWarGameApp {
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       this.story.skipDialog();
     };
+
+    document.getElementById("btn-story-speak")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.story.speakCurrentLine();
+    });
+    document.getElementById("btn-story-en-mode")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.story.toggleEnglishMode();
+    });
+    document.getElementById("story-dialog-text")?.addEventListener("click", (e) => {
+      const el = e.currentTarget;
+      if (el && el.classList.contains("is-cn-masked")) {
+        e.stopPropagation();
+        this.story.revealCurrentCn();
+      }
+    });
 
     const btnNext = document.getElementById("btn-story-next");
     if (btnNext) {
@@ -2158,20 +2314,22 @@ class PushWarGameApp {
       btnCloseCorner.addEventListener("touchend", handleSkip);
     }
 
-    // 点击卡片主体区域推进
+    // 点击卡片主体区域推进（排除双语交互控件与未完成的补词题）
     const cardBox = document.getElementById("story-card-box");
     if (cardBox) {
       cardBox.addEventListener("click", (e) => {
-        if (e.target && (e.target.id === 'btn-story-skip' || e.target.closest('#btn-story-skip') || e.target.id === 'btn-story-close-corner' || e.target.closest('#btn-story-close-corner'))) return;
+        if (e.target && e.target.closest('button, .story-word-chip, .story-en-tools, .story-quiz-box, .story-word-popover, .is-cn-masked')) return;
+        if (this.story && this.story.isAwaitingQuiz()) return;
         handleNext(e);
       });
     }
 
-    // 点击遮罩区域任意处也推进对话
+    // 点击遮罩区域推进（未完成补词题时不误跳）
     const storyModal = document.getElementById("story-dialog-modal");
     if (storyModal) {
       storyModal.addEventListener("click", (e) => {
         if (e.target === storyModal) {
+          if (this.story && this.story.isAwaitingQuiz()) return;
           handleNext(e);
         }
       });
