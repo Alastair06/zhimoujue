@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="assets/ui/pwa-icon-192.png">
   <link rel="icon" type="image/png" href="assets/ui/pwa-icon-192.png">
 
-  <link rel="stylesheet" href="css/style.css?v=20270102_310">
+  <link rel="stylesheet" href="css/style.css?v=20270102_321">
 </head>
 <body>
 
@@ -997,10 +997,10 @@
       <header class="view-header-bar tavern-header">
         <button type="button" class="btn-back-nav tavern-quit-btn" id="btn-tavern-quit">退出</button>
         <div class="tavern-status-pills">
-          <span class="tavern-pill is-round" id="tavern-round-pill">第 1 回合 · 备战</span>
-          <span class="tavern-pill is-gold" id="tavern-gold-pill">💰 3/3</span>
-          <span class="tavern-pill is-tier" id="tavern-tier-pill">酒馆 ★1</span>
-          <span class="tavern-pill is-board" id="tavern-board-count-pill">阵 0/3</span>
+          <span class="tavern-pill is-round" id="tavern-round-pill">第 1 回合 · 酒馆招兵</span>
+          <span class="tavern-pill is-diff" id="tavern-diff-pill">群雄逐鹿</span>
+          <span class="tavern-pill is-cap" id="tavern-cap-pill">伤限 5</span>
+          <span class="tavern-pill is-board" id="tavern-board-count-pill">阵 0/7</span>
           <span class="tavern-pill is-checkin hidden" id="tavern-checkin-pill">打卡+1金</span>
         </div>
         <div class="tavern-header-right">
@@ -1010,70 +1010,96 @@
         </div>
       </header>
 
-      <div class="tavern-main-layout">
-        <!-- 左侧：自走棋羁绊图腾柱 -->
-        <aside class="tavern-synergy-bar" id="tavern-synergy-bar" aria-label="势力职业羁绊"></aside>
+      <!-- 正统炉石酒馆三栏布局：左8诸侯战榜 / 中间(掌柜或敌主+上下对峙3D战台+主公金币手牌坞) / 右羁绊+开战钮 -->
+      <div class="tavern-main-layout tavern-hs-layout">
+        <!-- 左侧：8 路诸侯血甲战榜 -->
+        <aside class="tavern-leaderboard" id="tavern-leaderboard" aria-label="八路诸侯战榜"></aside>
 
-        <!-- 中央：真 3D WebGL 战台 + 备战席 / 2D 兜底 -->
-        <div class="tavern-arena-wrap">
-          <div class="tavern-3d-viewport" id="tavern-3d-viewport" aria-label="3D三国酒馆战台">
-            <canvas id="tavern-3d-canvas"></canvas>
-            <div class="tavern-3d-hud-layer" id="tavern-3d-hud-layer"></div>
-            <div class="tavern-3d-corner-tag is-blue">我方阵地</div>
-            <div class="tavern-3d-corner-tag is-red" id="tavern-3d-opp-tag">敌阵预览</div>
+        <!-- 中央：炉石酒馆主舞台 -->
+        <div class="tavern-hs-center">
+          <!-- 顶部徽章栏：招兵期显示掌柜+升本/刷新/冻结，开战期无缝切换为敌方主公 -->
+          <div class="tavern-hs-top-bar">
+            <div class="tavern-keeper-bar" id="tavern-keeper-bar">
+              <button type="button" class="tavern-act-btn is-upgrade" id="btn-tavern-upgrade">升本 4金</button>
+              <div class="tavern-keeper-medallion">
+                <span class="keeper-avatar" aria-hidden="true">酒</span>
+                <div class="keeper-info">
+                  <strong id="tavern-tier-pill">酒馆 ★1</strong>
+                  <span>司马徽</span>
+                </div>
+              </div>
+              <div class="keeper-actions-right">
+                <button type="button" class="tavern-act-btn is-roll" id="btn-tavern-roll">刷新 1金</button>
+                <button type="button" class="tavern-act-btn is-freeze" id="btn-tavern-freeze">冻结</button>
+              </div>
+            </div>
+
+            <div class="tavern-enemy-lord-bar hidden" id="tavern-enemy-lord-bar"></div>
           </div>
 
-          <div class="tavern-prep-stage" id="tavern-prep-stage">
-            <div class="tavern-board-perspective">
-              <div class="tavern-board-shell">
-                <div class="tavern-board-half is-blue">
-                  <div class="tavern-half-label">我方阵地</div>
-                  <div class="tavern-grid-4x3" id="tavern-grid-blue"></div>
-                </div>
-                <div class="tavern-river-divider"><span>楚河</span></div>
-                <div class="tavern-board-half is-red">
-                  <div class="tavern-half-label" id="tavern-opp-label">敌阵预览</div>
-                  <div class="tavern-grid-4x3" id="tavern-grid-red"></div>
+          <!-- 中央 3D 上下对峙战台（招兵期上半层叠加在售随从与锦囊，开战期全显敌上我下 3D 对撞） -->
+          <div class="tavern-arena-wrap">
+            <div class="tavern-3d-viewport" id="tavern-3d-viewport" aria-label="3D炉石酒馆战台">
+              <canvas id="tavern-3d-canvas"></canvas>
+              <div class="tavern-3d-hud-layer" id="tavern-3d-hud-layer"></div>
+            </div>
+
+            <!-- 招兵期上半战台：在售随从 + 1张酒馆锦囊 -->
+            <div class="tavern-shop-overlay" id="tavern-shop-overlay">
+              <div class="tavern-shop-row" id="tavern-shop-row"></div>
+            </div>
+
+            <!-- 2D 回退棋盘（仅无 WebGL 时显示） -->
+            <div class="tavern-prep-stage" id="tavern-prep-stage">
+              <div class="tavern-board-perspective">
+                <div class="tavern-board-shell is-hs-1x7">
+                  <div class="tavern-board-half is-red">
+                    <div class="tavern-half-label" id="tavern-opp-label">敌阵预览</div>
+                    <div class="tavern-grid-1x7" id="tavern-grid-red"></div>
+                  </div>
+                  <div class="tavern-river-divider is-horizontal"><span>楚河汉界</span></div>
+                  <div class="tavern-board-half is-blue">
+                    <div class="tavern-half-label">我方阵地 (1×7)</div>
+                    <div class="tavern-grid-1x7" id="tavern-grid-blue"></div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div class="tavern-bench-bar">
-              <span class="tavern-bench-label">备战席</span>
-              <div class="tavern-bench-row" id="tavern-bench-row"></div>
-              <div class="tavern-item-bag" id="tavern-item-bag"></div>
+            <div class="tavern-combat-stage hidden" id="tavern-combat-stage">
+              <canvas id="tavern-board-canvas" width="960" height="420"></canvas>
+            </div>
+          </div>
+
+          <!-- 底部炉石主公圆盘 + 金币槽 + 手牌/备战席/战中锦囊（招兵与开战全程常驻） -->
+          <footer class="tavern-bottom-dock tavern-hs-bottom-dock" id="tavern-bottom-dock">
+            <div class="hs-dock-left">
+              <div class="tavern-item-bag is-empty" id="tavern-item-bag"></div>
               <button type="button" class="tavern-sell-btn hidden" id="btn-tavern-sell">遣散 +1金</button>
             </div>
-          </div>
 
-          <div class="tavern-combat-stage hidden" id="tavern-combat-stage">
-            <canvas id="tavern-board-canvas" width="960" height="420"></canvas>
-            <div class="tavern-hand-dock" id="tavern-hand-cards"></div>
-          </div>
-        </div>
-
-        <!-- 右侧：8 路诸侯血量战榜 -->
-        <aside class="tavern-leaderboard" id="tavern-leaderboard" aria-label="八路诸侯战榜"></aside>
-      </div>
-
-      <!-- 底部黑漆鎏金商店抽屉 -->
-      <footer class="tavern-bottom-dock" id="tavern-bottom-dock">
-        <div class="tavern-dock-top">
-          <div class="tavern-lord-cluster">
-            <div class="tavern-lord-chip" id="tavern-lord-chip"></div>
-            <div class="tavern-action-btns">
-              <button type="button" class="tavern-act-btn is-power" id="btn-tavern-hero-power">主公技</button>
-              <button type="button" class="tavern-act-btn is-upgrade" id="btn-tavern-upgrade">升本 5金</button>
-              <button type="button" class="tavern-act-btn" id="btn-tavern-roll">刷新 1金</button>
-              <button type="button" class="tavern-act-btn" id="btn-tavern-freeze">冻结</button>
+            <div class="hs-dock-hero">
+              <div class="tavern-lord-chip" id="tavern-lord-chip"></div>
+              <button type="button" class="tavern-act-btn is-power hs-power-btn" id="btn-tavern-hero-power">主公技</button>
+              <div class="tavern-gold-tray" id="tavern-gold-tray">
+                <span class="gold-tray-num" id="tavern-gold-pill">3/3</span>
+                <div class="gold-tray-pips" id="tavern-gold-pips"></div>
+              </div>
             </div>
-          </div>
-          <div class="tavern-shop-row" id="tavern-shop-row"></div>
-          <div class="tavern-fight-col">
-            <button type="button" class="tavern-fight-btn" id="btn-tavern-fight">开战</button>
-          </div>
+
+            <div class="hs-dock-hand">
+              <div class="tavern-bench-row" id="tavern-bench-row"></div>
+              <div class="tavern-hand-dock hidden" id="tavern-hand-cards"></div>
+            </div>
+          </footer>
         </div>
-      </footer>
+
+        <!-- 右侧：精简羁绊 + 炉石经典「开战」大钮 -->
+        <aside class="tavern-hs-right">
+          <div class="tavern-synergy-bar" id="tavern-synergy-bar" aria-label="势力职业羁绊"></div>
+          <button type="button" class="tavern-fight-btn hs-fight-lever" id="btn-tavern-fight">开战</button>
+        </aside>
+      </div>
     </section>
   </div>
 
@@ -1459,6 +1485,11 @@
     <div class="tavern-modal-box">
       <div class="tavern-modal-header">
         <h2 id="tavern-lord-title" class="tavern-modal-title">择主开局</h2>
+        <div class="tavern-diff-tabs" id="tavern-diff-tabs" role="tablist" aria-label="选择难度">
+          <button type="button" class="tavern-diff-btn" data-diff="rookie">新兵演武</button>
+          <button type="button" class="tavern-diff-btn is-active" data-diff="standard">群雄逐鹿</button>
+          <button type="button" class="tavern-diff-btn" data-diff="master">绝世无双</button>
+        </div>
         <span class="raid-daily-badge" id="tavern-pool-badge">卡池 0/50</span>
       </div>
       <div class="tavern-lord-cards" id="tavern-lord-cards"></div>
@@ -1493,7 +1524,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20270102_310"></script>
+  <script type="module" src="js/main.js?v=20270102_321"></script>
   <script>
     if ('serviceWorker' in navigator) {
       let swRefreshing = false;

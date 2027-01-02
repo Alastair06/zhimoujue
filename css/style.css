@@ -9069,3 +9069,448 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
   .hud3d-name { padding: 0 4px; }
   #view-tavern-screen.is-3d-active .tavern-bench-bar { padding: 2px 6px; }
 }
+
+/* ================= v3.2.0 正统炉石酒馆上下对峙布局 + 科学难度弹窗 ================= */
+.tavern-diff-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(8, 12, 20, 0.78);
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 168, 83, 0.42);
+}
+
+.tavern-diff-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(247, 241, 225, 0.78);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tavern-diff-btn.is-active {
+  background: linear-gradient(180deg, #b45309, #78350f);
+  border-color: #fde68a;
+  color: #fff6d6;
+}
+
+.tavern-pill.is-diff {
+  border-color: rgba(212, 168, 83, 0.55);
+  color: #fde68a;
+  background: rgba(48, 32, 14, 0.82);
+}
+
+.tavern-pill.is-cap {
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #bfdbfe;
+  background: rgba(16, 36, 68, 0.82);
+}
+
+/* 三栏炉石酒馆主骨架：左战榜 / 中央主舞台 / 右羁绊+开战钮 */
+#view-tavern-screen .tavern-hs-layout {
+  display: grid;
+  grid-template-columns: 158px minmax(0, 1fr) 118px;
+  gap: 8px;
+  padding: 6px 10px 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#view-tavern-screen .tavern-hs-center {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 顶部掌柜 / 敌方主公徽章栏 */
+.tavern-hs-top-bar {
+  flex: 0 0 auto;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tavern-keeper-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(212, 168, 83, 0.48);
+  background: linear-gradient(180deg, rgba(32, 24, 18, 0.92), rgba(14, 12, 14, 0.95));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52);
+}
+
+.tavern-keeper-medallion {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.keeper-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #f3d38a;
+  background: radial-gradient(circle at 35% 30%, #92400e, #451a03);
+  color: #fef3c7;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.keeper-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.keeper-info strong {
+  color: #fde68a;
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
+.keeper-info span {
+  color: rgba(247, 241, 225, 0.72);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.keeper-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tavern-enemy-lord-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px 4px 8px;
+  border-radius: 999px;
+  border: 2px solid #f87171;
+  background: linear-gradient(180deg, rgba(78, 18, 26, 0.95), rgba(32, 10, 14, 0.96));
+  box-shadow: 0 0 18px rgba(248, 113, 113, 0.36);
+}
+
+.tavern-enemy-lord-bar.is-ghost {
+  border-color: #94a3b8;
+  background: linear-gradient(180deg, rgba(40, 48, 62, 0.94), rgba(18, 22, 30, 0.96));
+  box-shadow: none;
+}
+
+.enemy-lord-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #f3d38a;
+  background: #0b0e14;
+  image-rendering: pixelated;
+}
+
+.enemy-lord-name {
+  color: #fef2f2;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.lord-stat-hp,
+.lord-stat-armor {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.lord-stat-hp {
+  background: #991b1b;
+  color: #fff;
+  border: 1px solid #fca5a5;
+}
+
+.lord-stat-armor {
+  background: #334155;
+  color: #e2e8f0;
+  border: 1px solid #cbd5e1;
+}
+
+.enemy-ghost-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #475569;
+  color: #f1f5f9;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+/* 招兵期上半战台悬浮酒馆卡牌层 */
+#view-tavern-screen .tavern-arena-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tavern-shop-overlay {
+  position: absolute;
+  top: 10px;
+  left: 16px;
+  right: 16px;
+  max-height: 46%;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tavern-shop-overlay.hidden {
+  display: none;
+}
+
+.tavern-shop-overlay .tavern-shop-row {
+  pointer-events: auto;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+#view-tavern-screen .tavern-shop-overlay .tavern-shop-card {
+  flex: 0 1 142px;
+  min-width: 108px;
+}
+
+/* 底部炉石主公圆盘 + 金币槽 + 手牌/备战席/战中锦囊 */
+#view-tavern-screen .tavern-hs-bottom-dock {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(212, 168, 83, 0.45);
+  background: linear-gradient(180deg, rgba(16, 20, 30, 0.94), rgba(9, 11, 18, 0.98));
+  backdrop-filter: blur(10px);
+}
+
+.hs-dock-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hs-dock-hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#view-tavern-screen .hs-dock-hero .tavern-lord-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  border: 2px solid #d4a853;
+  background: linear-gradient(135deg, rgba(36, 44, 62, 0.95), rgba(14, 18, 28, 0.98));
+}
+
+#view-tavern-screen .hs-dock-hero .tavern-lord-chip img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid #f3d38a;
+  background: #0b0e14;
+  image-rendering: pixelated;
+}
+
+#view-tavern-screen .hs-power-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tavern-gold-tray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 168, 83, 0.45);
+  background: rgba(12, 16, 24, 0.88);
+}
+
+.gold-tray-num {
+  color: #fde68a;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.gold-tray-pips {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.gold-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(71, 85, 105, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.gold-pip.is-lit {
+  background: radial-gradient(circle at 35% 30%, #fef08a, #d97706);
+  border-color: #fde047;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.72);
+}
+
+.hs-dock-hand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.hs-dock-hand .tavern-bench-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hs-dock-hand .tavern-hand-dock {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hs-dock-hand .tavern-bench-row.hidden,
+.hs-dock-hand .tavern-hand-dock.hidden {
+  display: none;
+}
+
+/* 右侧：精简羁绊 + 炉石经典「开战」大钮 */
+.tavern-hs-right {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.tavern-hs-right .tavern-synergy-bar {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tavern-hs-right .hs-fight-lever {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 76px;
+  border-radius: 14px;
+  font-size: 1.25rem;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+}
+
+/* 左侧战榜护甲/主势力微标 */
+.tavern-lb-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: rgba(247, 241, 225, 0.72);
+}
+
+.lb-armor-badge {
+  color: #cbd5e1;
+  font-weight: 800;
+}
+
+/* 2D 回退 1×7 上下对峙网格 */
+.tavern-board-shell.is-hs-1x7 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  transform: none;
+}
+
+.tavern-grid-1x7 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tavern-river-divider.is-horizontal {
+  width: 100%;
+  height: 18px;
+  writing-mode: horizontal-tb;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+#view-tavern-screen.is-3d-active .tavern-prep-stage {
+  display: none;
+}
+
+#view-tavern-screen.is-3d-active .tavern-combat-stage {
+  display: none;
+}
+
+/* 横屏手机 844×390 炉石紧凑适配 */
+@media (max-height: 500px) {
+  #view-tavern-screen .tavern-hs-layout {
+    grid-template-columns: 112px minmax(0, 1fr) 78px;
+    gap: 5px;
+    padding: 3px 6px 4px;
+  }
+  .tavern-hs-top-bar { min-height: 32px; }
+  .tavern-keeper-bar { padding: 2px 8px; gap: 6px; }
+  .keeper-avatar { width: 24px; height: 24px; font-size: 0.85rem; }
+  .keeper-info span { display: none; }
+  .tavern-enemy-lord-bar { padding: 2px 10px 2px 4px; gap: 6px; }
+  .enemy-lord-avatar { width: 26px; height: 26px; }
+  .tavern-shop-overlay { top: 2px; left: 6px; right: 6px; max-height: 44%; }
+  .tavern-shop-overlay .tavern-shop-row { gap: 4px; padding: 2px; }
+  #view-tavern-screen .tavern-shop-overlay .tavern-shop-card { min-width: 0; flex: 1 1 0; }
+  .tavern-shop-overlay .shop-portrait-stage { height: 24px; }
+  .tavern-shop-overlay .shop-portrait-stage img { width: 22px; height: 22px; }
+  #view-tavern-screen .tavern-hs-bottom-dock { padding: 3px 6px; gap: 6px; }
+  #view-tavern-screen .hs-dock-hero .tavern-lord-chip { padding: 2px 6px 2px 4px; gap: 4px; }
+  #view-tavern-screen .hs-dock-hero .tavern-lord-chip img { width: 24px; height: 24px; }
+  .gold-tray-pips { display: none; }
+  #view-tavern-screen .tavern-bench-slot { height: 28px; }
+  .tavern-hs-right .hs-fight-lever { min-height: 52px; font-size: 1rem; padding-left: 0; letter-spacing: 0.04em; }
+  .tavern-pill.is-diff, .tavern-pill.is-cap { display: none; }
+  .tavern-lb-sub { display: none; }
+  .hud3d-bar { display: none; }
+  .hud3d-name { font-size: 0.8125rem; padding: 0 4px; }
+}

@@ -39,7 +39,8 @@ import {
   getTavernUnitMeta,
   getTavernSpellMeta,
   getTavernRoleMeta,
-  getTavernFactionMeta
+  getTavernFactionMeta,
+  getTavernDifficultyMeta
 } from './tavern-data.js';
 import {
   TavernMatchState
@@ -6360,6 +6361,18 @@ class PushWarGameApp {
     this.tavernArenaImg = new Image();
     this.tavernArenaImg.src = "assets/ui/tavern_arena_sgs.webp";
     this.tavern3D = null;
+    this.tavernDifficulty = "standard";
+
+    document.querySelectorAll("#tavern-diff-tabs .tavern-diff-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const diff = btn.dataset.diff || "standard";
+        this.tavernDifficulty = diff;
+        document.querySelectorAll("#tavern-diff-tabs .tavern-diff-btn").forEach(b => {
+          b.classList.toggle("is-active", b.dataset.diff === diff);
+        });
+        if (this.tavernMatch) this.tavernMatch.setDifficulty(diff);
+      });
+    });
 
     document.getElementById("btn-tavern-quit")?.addEventListener("click", () => {
       this.stopTavernCombatLoop();
@@ -6464,7 +6477,7 @@ class PushWarGameApp {
       this.applySgsSyncToSaveData({ save: false });
       const unlocked = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : ["liubei", "guanyu", "zhangfei"];
       const dailyBuffs = sgsSync.getTodayBattleBuffs ? sgsSync.getTodayBattleBuffs() : null;
-      this.tavernMatch = new TavernMatchState({ unlockedHeroIds: unlocked, checkinBuffs: dailyBuffs });
+      this.tavernMatch = new TavernMatchState({ unlockedHeroIds: unlocked, checkinBuffs: dailyBuffs, difficulty: this.tavernDifficulty || "standard" });
       this.tavernSelection = null;
       preloadKayKitPack();
       this.renderTavernLordPicker();
@@ -6496,7 +6509,7 @@ class PushWarGameApp {
       card.innerHTML = `
         <img src="${lord.avatar}" alt="${lord.name}" />
         <div class="tavern-pick-name">${fMeta.name} · ${lord.name}</div>
-        <div class="tavern-shop-meta">❤ ${lord.hp} · ${lord.powerName}（${lord.powerCost}金）</div>
+        <div class="tavern-shop-meta">❤ ${lord.hp} · 🛡 ${lord.armor ?? 7}甲 · ${lord.powerName}（${lord.powerCost}金）</div>
         <div class="tavern-pick-desc">${lord.powerDesc}</div>
       `;
       card.addEventListener("click", () => {
@@ -6593,20 +6606,52 @@ class PushWarGameApp {
     const opp = m.getOpponent();
     const isCombat = m.phase === "combat";
 
+    document.getElementById("tavern-keeper-bar")?.classList.toggle("hidden", isCombat);
+    document.getElementById("tavern-shop-overlay")?.classList.toggle("hidden", isCombat);
+    document.getElementById("tavern-enemy-lord-bar")?.classList.toggle("hidden", !isCombat);
+    document.getElementById("tavern-bench-row")?.classList.toggle("hidden", isCombat);
+    document.getElementById("tavern-hand-cards")?.classList.toggle("hidden", !isCombat);
+    document.getElementById("tavern-3d-opp-tag")?.classList.toggle("hidden", !isCombat);
     document.getElementById("tavern-prep-stage")?.classList.toggle("hidden", isCombat);
     document.getElementById("tavern-combat-stage")?.classList.toggle("hidden", !isCombat);
-    document.getElementById("tavern-bottom-dock")?.classList.toggle("hidden", isCombat);
 
     const roundPill = document.getElementById("tavern-round-pill");
-    if (roundPill) roundPill.textContent = `第 ${m.round} 回合 · ${isCombat ? "激战" : "备战"}`;
+    if (roundPill) roundPill.textContent = `第 ${m.round} 回合 · ${isCombat ? "激战" : "招兵"}`;
+    const diffPill = document.getElementById("tavern-diff-pill");
+    if (diffPill) diffPill.textContent = getTavernDifficultyMeta(m.difficulty).name;
+    const capPill = document.getElementById("tavern-cap-pill");
+    if (capPill) {
+      const cap = m.getDamageCap();
+      capPill.textContent = cap >= 999 ? "决赛无上限" : `伤限 ${cap}`;
+    }
     const goldPill = document.getElementById("tavern-gold-pill");
-    if (goldPill) goldPill.textContent = `💰 ${m.gold}/${m.maxGold}`;
+    if (goldPill) goldPill.textContent = `${m.gold}/${m.maxGold}`;
+    const goldPips = document.getElementById("tavern-gold-pips");
+    if (goldPips) {
+      const totalPips = Math.max(m.maxGold, m.gold, 3);
+      goldPips.innerHTML = Array.from({ length: Math.min(10, totalPips) }, (_, i) =>
+        `<span class="gold-pip ${i < m.gold ? "is-lit" : ""}"></span>`
+      ).join("");
+    }
     const tierPill = document.getElementById("tavern-tier-pill");
     if (tierPill) tierPill.textContent = `酒馆 ★${m.tavernTier}`;
     const boardPill = document.getElementById("tavern-board-count-pill");
     if (boardPill) boardPill.textContent = `阵 ${m.board.length}/${m.getMaxBoardSize()}`;
     const checkinPill = document.getElementById("tavern-checkin-pill");
     if (checkinPill) checkinPill.classList.toggle("hidden", !m.checkinPerkActive);
+
+    // 顶部敌方主公徽章（开战期替换掌柜）
+    const enemyBar = document.getElementById("tavern-enemy-lord-bar");
+    if (enemyBar && opp) {
+      enemyBar.classList.toggle("is-ghost", Boolean(m.isGhostMatch));
+      enemyBar.innerHTML = `
+        <img class="enemy-lord-avatar" src="${opp.avatar}" alt="${opp.name}" />
+        <span class="enemy-lord-name">${opp.name} ★${opp.tavernTier}</span>
+        ${m.isGhostMatch ? `<span class="enemy-ghost-badge">幽灵</span>` : ""}
+        <span class="lord-stat-hp">❤${opp.hp}</span>
+        ${opp.armor > 0 ? `<span class="lord-stat-armor">🛡${opp.armor}</span>` : ""}
+      `;
+    }
 
     const evPill = document.getElementById("tavern-event-pill");
     if (evPill) {
@@ -6645,25 +6690,26 @@ class PushWarGameApp {
           <div class="tavern-lb-body">
             <div class="tavern-lb-top">
               <span class="tavern-lb-name">${p.name}</span>
-              ${isOpp ? `<span class="tavern-vs-tag">VS</span>` : ""}
+              ${isOpp ? `<span class="tavern-vs-tag">${m.isGhostMatch ? "鬼" : "VS"}</span>` : ""}
               <span class="tavern-lb-hp">${p.alive ? p.hp : `#${p.rank}`}</span>
             </div>
             <div class="tavern-lb-hpbar"><span style="width:${p.alive ? hpPct : 0}%"></span></div>
+            <div class="tavern-lb-sub"><span>★${p.tavernTier}</span>${p.alive && p.armor > 0 ? `<span class="lb-armor-badge">🛡${p.armor}</span>` : ""}${p.lastTribe ? `<span>${p.lastTribe}</span>` : ""}</div>
           </div>
         `;
         lbEl.appendChild(row);
       });
     }
 
-    // 主公信息与操作按钮
+    // 主公信息与操作按钮（炉石圆盘带血/甲）
     if (human) {
       const chip = document.getElementById("tavern-lord-chip");
-      if (chip) chip.innerHTML = `<img src="${human.avatar}" alt="${human.name}" /><span>${human.name} ❤${human.hp}</span>`;
+      if (chip) chip.innerHTML = `<img src="${human.avatar}" alt="${human.name}" /><span>${human.name}</span><span class="lord-stat-hp">❤${human.hp}</span>${human.armor > 0 ? `<span class="lord-stat-armor">🛡${human.armor}</span>` : ""}`;
       const powerBtn = document.getElementById("btn-tavern-hero-power");
       if (powerBtn) {
         powerBtn.textContent = `${human.powerName} ${human.powerCost}金`;
         powerBtn.title = human.powerDesc;
-        powerBtn.disabled = m.powerUsed || m.gold < human.powerCost;
+        powerBtn.disabled = isCombat || m.powerUsed || m.gold < human.powerCost;
       }
     }
 
@@ -6756,44 +6802,39 @@ class PushWarGameApp {
     if (blueGrid) {
       blueGrid.classList.toggle("has-selection", Boolean(this.tavernSelection));
       blueGrid.innerHTML = "";
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 4; c++) {
-          const entry = m.board.find(e => e.col === c && e.row === r);
-          const isSel = this.tavernSelection?.type === "board" && this.tavernSelection.col === c && this.tavernSelection.row === r;
-          const cell = document.createElement("div");
-          cell.className = `tavern-cell ${(c + r) % 2 === 0 ? "is-alt" : ""} ${entry ? "has-unit" : ""} ${entry?.unit?.star >= 2 ? "is-golden" : ""} ${isSel ? "is-selected" : ""}`;
-          cell.dataset.col = String(c);
-          cell.dataset.row = String(r);
-          if (entry) {
-            cell.innerHTML = this._buildTavernUnitHtml(entry.unit, false);
-            cell.draggable = true;
-            cell.addEventListener("dragstart", () => {
-              this.tavernSelection = { type: "board", col: c, row: r };
-            });
-          }
-          cell.addEventListener("dragover", (ev) => ev.preventDefault());
-          cell.addEventListener("drop", (ev) => {
-            ev.preventDefault();
-            this._handleTavernBoardCellAction(c, r);
+      for (let c = 0; c < 7; c++) {
+        const entry = m.board.find(e => e.col === c);
+        const isSel = this.tavernSelection?.type === "board" && this.tavernSelection.col === c;
+        const cell = document.createElement("div");
+        cell.className = `tavern-cell ${c % 2 === 0 ? "is-alt" : ""} ${entry ? "has-unit" : ""} ${entry?.unit?.star >= 2 ? "is-golden" : ""} ${isSel ? "is-selected" : ""}`;
+        cell.dataset.col = String(c);
+        cell.dataset.row = "0";
+        if (entry) {
+          cell.innerHTML = this._buildTavernUnitHtml(entry.unit, false);
+          cell.draggable = true;
+          cell.addEventListener("dragstart", () => {
+            this.tavernSelection = { type: "board", col: c, row: 0 };
           });
-          cell.addEventListener("click", () => this._handleTavernBoardCellAction(c, r));
-          blueGrid.appendChild(cell);
         }
+        cell.addEventListener("dragover", (ev) => ev.preventDefault());
+        cell.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          this._handleTavernBoardCellAction(c, 0);
+        });
+        cell.addEventListener("click", () => this._handleTavernBoardCellAction(c, 0));
+        blueGrid.appendChild(cell);
       }
     }
 
     if (redGrid) {
       redGrid.innerHTML = "";
       const oppBoard = m.getOpponent()?.board || [];
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 4; c++) {
-          const mirroredCol = 3 - c;
-          const entry = oppBoard.find(e => e.col === mirroredCol && e.row === r);
-          const cell = document.createElement("div");
-          cell.className = `tavern-cell is-red ${(c + r) % 2 === 0 ? "is-alt" : ""} ${entry ? "has-unit" : ""}`;
-          if (entry) cell.innerHTML = this._buildTavernUnitHtml(entry.unit, true);
-          redGrid.appendChild(cell);
-        }
+      for (let c = 0; c < 7; c++) {
+        const entry = oppBoard.find(e => e.col === c);
+        const cell = document.createElement("div");
+        cell.className = `tavern-cell is-red ${c % 2 === 0 ? "is-alt" : ""} ${entry ? "has-unit" : ""}`;
+        if (entry) cell.innerHTML = this._buildTavernUnitHtml(entry.unit, true);
+        redGrid.appendChild(cell);
       }
     }
   }
@@ -7118,6 +7159,9 @@ class PushWarGameApp {
       winner: sim.winner,
       survivingStars: sim.survivingStars
     });
+
+    if (sim.winner === "blue") this.tavern3D?.triggerLordHitVfx("enemy");
+    else if (sim.winner === "red") this.tavern3D?.triggerLordHitVfx("player");
 
     if (outcome.ended) {
       const r = outcome.rewards;

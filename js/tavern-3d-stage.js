@@ -6,13 +6,15 @@ import {
   preloadKayKitPack
 } from './tavern-3d-models.js';
 
-const TILE_SIZE = 1.32;
-const BOARD_COLS = 8;
-const BOARD_ROWS = 3;
+const TILE_SIZE = 1.28;
+const BOARD_COLS = 7;
+const BOARD_ROWS = 2; // 炉石上下对峙：row 0 = 顶部红方(Z=-1.28)，row 1 = 底部蓝方(Z=+1.28)
+const ROW_Z_TOP = -1.24;
+const ROW_Z_BOT = 1.24;
 
 const CAM_PRESETS = {
-  iso: { pos: new THREE.Vector3(0, 8.2, 9.0), look: new THREE.Vector3(0, 0.20, 0.16), fov: 39 },
-  low: { pos: new THREE.Vector3(0, 4.35, 10.3), look: new THREE.Vector3(0, 0.68, 0.08), fov: 38 }
+  iso: { pos: new THREE.Vector3(0, 8.6, 8.0), look: new THREE.Vector3(0, 0.1, 0.25), fov: 38 },
+  low: { pos: new THREE.Vector3(0, 4.9, 9.6), look: new THREE.Vector3(0, 0.55, 0.20), fov: 38 }
 };
 
 function createSoftGlowTexture(innerRgba, midRgba) {
@@ -30,17 +32,20 @@ function createSoftGlowTexture(innerRgba, midRgba) {
   return tex;
 }
 
-function gridToWorld(col, row) {
+// col ∈ 0..6，isEnemy 为 true 时落顶部红方行
+function gridToWorld(col, rowOrEnemy = 0) {
+  const isEnemy = rowOrEnemy === true;
   return {
-    x: (col - 3.5) * TILE_SIZE,
-    z: (row - 1.0) * TILE_SIZE
+    x: (Math.max(0, Math.min(6, col)) - 3.0) * TILE_SIZE,
+    z: isEnemy ? ROW_Z_TOP : ROW_Z_BOT
   };
 }
 
+// 战斗坐标 x ∈ [0, 7]，y ∈ [0, 4]（红方 y≈0.95 在上，蓝方 y≈3.05 在下）
 function simToWorld(ux, uy) {
   return {
-    x: (ux - 4.0) * TILE_SIZE,
-    z: (uy - 1.5) * TILE_SIZE
+    x: (ux - 3.5) * TILE_SIZE,
+    z: (uy - 2.0) * 1.24
   };
 }
 
@@ -321,7 +326,7 @@ export class Tavern3DStage {
     });
 
     const boardW = BOARD_COLS * TILE_SIZE;
-    const boardD = BOARD_ROWS * TILE_SIZE;
+    const boardD = 4.25;
 
     // 上层主石台
     const deck = new THREE.Mesh(new THREE.BoxGeometry(boardW + 1.05, 0.48, boardD + 1.0), stoneMat);
@@ -349,17 +354,17 @@ export class Tavern3DStage {
 
     // 浮空石台前缘金角托架
     const bracketGeo = new THREE.BoxGeometry(0.55, 0.22, 0.22);
-    [[-3.6, -0.28], [0, -0.28], [3.6, -0.28]].forEach(([x, y]) => {
+    [[-3.2, -0.28], [0, -0.28], [3.2, -0.28]].forEach(([x, y]) => {
       const b = new THREE.Mesh(bracketGeo, bronzeMat);
       b.position.set(x, y, (boardD + 1.08) / 2);
       this.scene.add(b);
     });
 
-    // 中央楚河熔金界碑线
+    // 中央水平熔金分界线（炉石上下对峙中线）
     const riverMat = new THREE.MeshStandardMaterial({
-      color: 0xfde68a, emissive: 0xd97706, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.6
+      color: 0xfde68a, emissive: 0xd97706, emissiveIntensity: 1.05, roughness: 0.25, metalness: 0.6
     });
-    const riverBar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.045, boardD + 0.12), riverMat);
+    const riverBar = new THREE.Mesh(new THREE.BoxGeometry(boardW + 0.12, 0.04, 0.08), riverMat);
     riverBar.position.set(0, 0.022, 0);
     this.scene.add(riverBar);
   }
@@ -380,19 +385,19 @@ export class Tavern3DStage {
       new THREE.MeshStandardMaterial({ map: redDarkTex, bumpMap: bumpTex, bumpScale: 0.03, roughness: 0.58, metalness: 0.22 })
     ];
 
-    const tileGeo = new THREE.BoxGeometry(TILE_SIZE - 0.08, 0.08, TILE_SIZE - 0.08);
+    const tileGeo = new THREE.BoxGeometry(TILE_SIZE - 0.10, 0.08, 1.56);
     this.tileMeshes = [];
     this.bluePickMeshes = [];
 
     for (let r = 0; r < BOARD_ROWS; r++) {
+      const isBlue = r === 1; // 底部为我方 1×7
       for (let c = 0; c < BOARD_COLS; c++) {
-        const isBlue = c < 4;
         const mat = (isBlue ? blueMats : redMats)[(c + r) % 2];
         const tile = new THREE.Mesh(tileGeo, mat);
-        const pos = gridToWorld(c, r);
+        const pos = gridToWorld(c, !isBlue);
         tile.position.set(pos.x, -0.02, pos.z);
         tile.receiveShadow = true;
-        tile.userData = { col: c, row: r, isBlue };
+        tile.userData = { col: c, row: 0, isBlue };
         this.scene.add(tile);
         this.tileMeshes.push(tile);
         if (isBlue) this.bluePickMeshes.push(tile);
@@ -408,7 +413,7 @@ export class Tavern3DStage {
     });
 
     const boardW = BOARD_COLS * TILE_SIZE;
-    const boardD = BOARD_ROWS * TILE_SIZE;
+    const boardD = 4.25;
     const corners = [
       [-boardW / 2 - 0.55, -boardD / 2 - 0.48],
       [boardW / 2 + 0.55, -boardD / 2 - 0.48],
@@ -698,35 +703,20 @@ export class Tavern3DStage {
 
     const aliveKeys = new Set();
 
-    // 我方棋子（面朝 +X => rotation.y = Math.PI / 2）
+    // 招兵期仅展示底部我方 1×7 阵地（上半战台陈列炉石酒馆商店卡牌）
     (matchState.board || []).forEach((e) => {
       const key = `prep_b_${e.unit.uid}`;
       aliveKeys.add(key);
       const rec = this._ensureUnit(key, e.unit, false);
-      const wp = gridToWorld(e.col, e.row);
+      const wp = gridToWorld(e.col, false);
       rec.handle.root.position.set(wp.x, rec.handle.root.position.y, wp.z);
-      rec.handle.root.rotation.y = Math.PI / 2;
+      rec.handle.root.rotation.y = 0.14; // 微朝镜头展现装备与面容
       rec.handle.root.visible = true;
-      rec.isSelected = Boolean(selection?.type === 'board' && selection.col === e.col && selection.row === e.row);
-      rec.col = e.col; rec.row = e.row;
+      rec.isSelected = Boolean(selection?.type === 'board' && selection.col === e.col);
+      rec.col = e.col; rec.row = 0;
     });
 
-    // 敌方预览棋子（镜像在右半场，面朝 -X => rotation.y = -Math.PI / 2）
-    const opp = matchState.getOpponent();
-    (opp?.board || []).forEach((e) => {
-      const key = `prep_r_${e.unit.uid}`;
-      aliveKeys.add(key);
-      const rec = this._ensureUnit(key, e.unit, true);
-      const mirroredCol = 7 - e.col;
-      const wp = gridToWorld(mirroredCol, e.row);
-      rec.handle.root.position.set(wp.x, 0, wp.z);
-      rec.handle.root.rotation.y = -Math.PI / 2;
-      rec.handle.root.visible = true;
-      rec.isSelected = false;
-      rec.col = mirroredCol; rec.row = e.row;
-    });
-
-    // 移除多余模型
+    // 移除多余模型（包括上一场战斗与敌方预览，招兵期上半区留给酒馆随从）
     for (const [key, rec] of this.unitHandles.entries()) {
       if (!aliveKeys.has(key)) {
         disposeTavernUnitMesh(rec.handle);
@@ -737,7 +727,7 @@ export class Tavern3DStage {
 
     // 选中金框
     if (selection?.type === 'board') {
-      const wp = gridToWorld(selection.col, selection.row);
+      const wp = gridToWorld(selection.col, false);
       this.selectRim.position.set(wp.x, 0.045, wp.z);
       this.selectRim.visible = true;
     } else {
@@ -845,9 +835,9 @@ export class Tavern3DStage {
     this.vfxItems.push({ mesh, mat, life: 0.24, maxLife: 0.24, type: 'slash' });
   }
 
-  triggerTileBurst(col, row, colorHex = 0xfbbf24) {
+  triggerTileBurst(col, row = 0, colorHex = 0xfbbf24) {
     if (!this.enabled) return;
-    const wp = gridToWorld(col, row);
+    const wp = gridToWorld(col, false);
     const geo = new THREE.RingGeometry(0.28, 0.42, 24);
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
@@ -873,7 +863,7 @@ export class Tavern3DStage {
   triggerSpellVfx(cardId) {
     if (!this.enabled) return;
     if (cardId === 'huogong') {
-      [[2.1, 0], [3.2, -1.1], [3.2, 1.1]].forEach(([x, z]) => {
+      [[-2.2, ROW_Z_TOP], [0, ROW_Z_TOP], [2.2, ROW_Z_TOP]].forEach(([x, z]) => {
         const g = new THREE.ConeGeometry(0.65, 3.0, 10);
         const m = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false });
         const pillar = new THREE.Mesh(g, m);
@@ -886,8 +876,8 @@ export class Tavern3DStage {
       this.shakeTime = 0.32; this.shakeAmp = 0.16;
     } else if (cardId === 'shandian') {
       const pts = [
-        new THREE.Vector3(2.5, 6.2, 0), new THREE.Vector3(2.2, 4.1, 0.3),
-        new THREE.Vector3(2.8, 2.5, -0.2), new THREE.Vector3(2.4, 0.2, 0)
+        new THREE.Vector3(0.2, 6.2, ROW_Z_TOP), new THREE.Vector3(-0.3, 4.1, ROW_Z_TOP + 0.2),
+        new THREE.Vector3(0.3, 2.5, ROW_Z_TOP - 0.1), new THREE.Vector3(0, 0.2, ROW_Z_TOP)
       ];
       const boltGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.12, 6, false);
       const boltMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending });
@@ -899,20 +889,39 @@ export class Tavern3DStage {
       this.shakeTime = 0.28; this.shakeAmp = 0.18;
     } else if (cardId === 'tiesuo') {
       const r = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.62, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-      r.rotation.x = -Math.PI / 2; r.position.set(2.5, 0.12, 0);
+      r.rotation.x = -Math.PI / 2; r.position.set(0, 0.12, ROW_Z_TOP);
       this.scene.add(r);
       this.vfxItems.push({ mesh: r, mat: r.material, life: 0.65, maxLife: 0.65, type: 'ringWide' });
     } else if (cardId === 'tao') {
       const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.72, 24), new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-      r.rotation.x = -Math.PI / 2; r.position.set(-2.5, 0.12, 0);
+      r.rotation.x = -Math.PI / 2; r.position.set(0, 0.12, ROW_Z_BOT);
       this.scene.add(r);
       this.vfxItems.push({ mesh: r, mat: r.material, life: 0.65, maxLife: 0.65, type: 'ringWide' });
     } else if (cardId === 'wuxie') {
       const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.76, 24), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-      r.rotation.x = -Math.PI / 2; r.position.set(-2.5, 0.15, 0);
+      r.rotation.x = -Math.PI / 2; r.position.set(0, 0.15, ROW_Z_BOT);
       this.scene.add(r);
       this.vfxItems.push({ mesh: r, mat: r.material, life: 0.68, maxLife: 0.68, type: 'ringWide' });
     }
+  }
+
+  triggerLordHitVfx(targetSide = 'enemy') {
+    if (!this.enabled) return;
+    const targetZ = targetSide === 'enemy' ? -2.8 : 2.8;
+    const r = new THREE.Mesh(
+      new THREE.RingGeometry(0.35, 0.58, 24),
+      new THREE.MeshBasicMaterial({
+        color: targetSide === 'enemy' ? 0xfbbf24 : 0xef4444,
+        side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      })
+    );
+    r.rotation.x = -Math.PI / 2;
+    r.position.set(0, 0.25, targetZ);
+    this.scene.add(r);
+    this.vfxItems.push({ mesh: r, mat: r.material, life: 0.55, maxLife: 0.55, type: 'ringWide' });
+    this.shakeTime = 0.26;
+    this.shakeAmp = 0.16;
   }
 
   _startLoop() {

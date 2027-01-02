@@ -1,4 +1,4 @@
-// 《吞食三国传》三国酒馆战棋引擎 · 8 路诸侯吃鸡 + 8×3 全自动战斗 + 2 张可选锦囊
+// 《吞食三国传》三国酒馆战棋引擎 · 炉石 1×7 上下对峙 + 科学难度/护甲/伤限/防连撞/幽灵机制
 import {
   TAVERN_ROLES,
   TAVERN_FACTIONS,
@@ -9,18 +9,32 @@ import {
   TAVERN_LORDS,
   TAVERN_HAND_CARDS,
   TAVERN_EQUIP_IDS,
+  TAVERN_DIFFICULTIES,
   getTavernUnitMeta,
   getTavernSpellMeta,
   getTavernRoleMeta,
-  getTavernFactionMeta
+  getTavernFactionMeta,
+  getTavernDifficultyMeta
 } from './tavern-data.js';
 import { getEquipmentData } from './equipment.js';
 
 const BENCH_SIZE = 6;
-const BOARD_COLS = 4;
-const BOARD_ROWS = 3;
+const BOARD_COLS = 7;
+const BOARD_ROWS = 1;
+const AI_STYLES = ['tempo', 'curve', 'fast', 'greed'];
 const TIER_UPGRADE_BASE_COST = { 1: 4, 2: 6, 3: 7, 4: 9, 5: 0 };
 const SHOP_SIZE_BY_TIER = { 1: 3, 2: 4, 3: 4, 4: 5, 5: 5 };
+
+function applyLordDamage(player, rawDmg) {
+  if (!player) return { total: 0, armorLost: 0, hpLost: 0 };
+  const dmg = Math.max(0, Math.round(rawDmg));
+  const curArmor = Math.max(0, Number(player.armor) || 0);
+  const armorLost = Math.min(curArmor, dmg);
+  const hpLost = Math.max(0, dmg - armorLost);
+  player.armor = curArmor - armorLost;
+  player.hp = Math.max(0, player.hp - hpLost);
+  return { total: dmg, armorLost, hpLost };
+}
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -208,8 +222,10 @@ export function computeActiveSynergies(units = []) {
 }
 
 export class TavernMatchState {
-  constructor({ unlockedHeroIds = [], checkinBuffs = null } = {}) {
+  constructor({ unlockedHeroIds = [], checkinBuffs = null, difficulty = 'standard' } = {}) {
     this.phase = 'lord_pick'; // lord_pick | prep | combat | ended
+    this.difficulty = TAVERN_DIFFICULTIES[difficulty] ? difficulty : 'standard';
+    this.diffMeta = getTavernDifficultyMeta(this.difficulty);
     this.round = 0;
     this.gold = 3;
     this.maxGold = 3;
@@ -219,7 +235,7 @@ export class TavernMatchState {
     this.freeRolls = 0;
     this.shopFrozen = false;
     this.shop = [];
-    this.board = []; // [{ col, row, unit }]
+    this.board = []; // [{ col (0..6), row (0), unit }]
     this.bench = new Array(BENCH_SIZE).fill(null);
     this.itemBag = []; // [equipId, ...]
     this.pendingDiscovers = []; // [{ id, choices }]
@@ -231,6 +247,9 @@ export class TavernMatchState {
     this.finalRank = 0;
     this.rewards = null;
     this.deployedHeroHistory = new Set();
+    this.lastOpponentId = null;
+    this.isGhostMatch = false;
+    this.lastGhostBoard = [];
 
     // 每日打卡正向加成
     const cb = checkinBuffs || {};
@@ -283,8 +302,23 @@ export class TavernMatchState {
     return this.players.find(p => p.id === this.currentOpponentId) || null;
   }
 
+  setDifficulty(diffId) {
+    this.difficulty = TAVERN_DIFFICULTIES[diffId] ? diffId : 'standard';
+    this.diffMeta = getTavernDifficultyMeta(this.difficulty);
+    return this.diffMeta;
+  }
+
+  getDamageCap() {
+    const aliveCount = this.players.filter(p => p.alive).length;
+    const caps = this.diffMeta?.dmgCaps || [5, 10, 15, 999];
+    if (aliveCount <= 2) return caps[3] ?? 999;
+    if (this.round <= 3) return caps[0] ?? 5;
+    if (aliveCount >= 5) return caps[1] ?? 10;
+    return caps[2] ?? 15;
+  }
+
   getMaxBoardSize() {
-    return Math.min(7, 2 + Math.max(1, this.round));
+    return 7;
   }
 
   getActiveSynergies() {
@@ -292,7 +326,7 @@ export class TavernMatchState {
   }
 
   getLeaderboard() {
-    const alive = this.players.filter(p => p.alive).sort((a, b) => b.hp - a.hp || b.tavernTier - a.tavernTier);
+    const alive = this.players.filter(p => p.alive).sort((a, b) => (b.hp + (b.armor || 0)) - (a.hp + (a.armor || 0)) || b.tavernTier - a.tavernTier);
     const dead = this.players.filter(p => !p.alive).sort((a, b) => (a.rank || 99) - (b.rank || 99));
     return [...alive, ...dead];
   }
@@ -310,9 +344,14 @@ export class TavernMatchState {
         avatar: chosen.avatar,
         hp: 30,
         maxHp: 30,
+        armor: chosen.armor ?? 7,
+        maxArmor: chosen.armor ?? 7,
         tavernTier: 1,
         alive: true,
         isHuman: true,
+        aiStyle: 'human',
+        streak: 0,
+        lastTribe: '',
         powerName: chosen.powerName,
         powerCost: chosen.powerCost,
         powerDesc: chosen.powerDesc,
@@ -320,7 +359,7 @@ export class TavernMatchState {
         board: [],
         rank: 0
       },
-      ...others.map(l => ({
+      ...others.map((l, idx) => ({
         id: l.id,
         name: l.name,
         title: l.title,
@@ -328,9 +367,14 @@ export class TavernMatchState {
         avatar: l.avatar,
         hp: 30,
         maxHp: 30,
+        armor: l.armor ?? 7,
+        maxArmor: l.armor ?? 7,
         tavernTier: 1,
         alive: true,
         isHuman: false,
+        aiStyle: AI_STYLES[idx % AI_STYLES.length],
+        streak: 0,
+        lastTribe: '',
         powerName: l.powerName,
         powerCost: l.powerCost,
         powerDesc: l.powerDesc,
@@ -339,6 +383,8 @@ export class TavernMatchState {
         rank: 0
       }))
     ];
+    this.lastOpponentId = null;
+    this.isGhostMatch = false;
     this.phase = 'prep';
     this.startPrepRound();
     return chosen;
@@ -387,59 +433,93 @@ export class TavernMatchState {
     return offers;
   }
 
+  // 炉石科学金币预算模拟：严格按每回合 3→10 金分配升本与招兵，4 种 AI 性格分化节奏
   _updateAiBoards() {
-    const targetCount = Math.min(7, Math.max(1, Math.min(this.round + 1, 2 + Math.floor(this.round * 0.75))));
+    const r = Math.max(1, this.round);
+    const statScale = this.diffMeta?.statScale ?? 1.0;
+    const starScale = this.diffMeta?.starScale ?? 1.0;
+
     for (const p of this.players) {
       if (p.isHuman || !p.alive) continue;
-      p.tavernTier = Math.min(5, this.round <= 1 ? 1 : (this.round <= 2 ? 2 : Math.min(5, 2 + Math.floor((this.round - 1) / 2))));
-      const pool = this._buildCandidatePool(p.tavernTier);
-      const placements = [];
-      const usedCells = new Set();
-      const frontCols = [0, 1];
-      const backCols = [2, 3];
-      for (let i = 0; i < targetCount; i++) {
+      const style = p.aiStyle || 'curve';
+
+      let tier = 1;
+      let count = 1;
+      let star2Prob = 0;
+      let star3Prob = 0;
+
+      if (r === 1) {
+        tier = 1;
+        count = 1;
+      } else if (r === 2) {
+        if (style === 'tempo') { tier = 1; count = 2; }
+        else { tier = 2; count = 1; }
+      } else if (r === 3) {
+        tier = style === 'tempo' ? 1 : 2;
+        count = (style === 'tempo' || (style === 'curve' && Math.random() < 0.45)) ? 3 : 2;
+      } else if (r === 4) {
+        tier = 2;
+        count = style === 'fast' ? 3 : 4;
+        star2Prob = 0.08 * starScale;
+      } else if (r === 5) {
+        tier = (style === 'fast' || style === 'greed') ? 3 : 2;
+        count = (style === 'fast' || style === 'greed') ? 4 : 5;
+        star2Prob = 0.14 * starScale;
+      } else if (r === 6) {
+        tier = 3;
+        count = style === 'greed' ? 5 : 6;
+        star2Prob = 0.20 * starScale;
+      } else if (r === 7) {
+        tier = (style === 'fast' || style === 'greed') ? 4 : 3;
+        count = 6;
+        star2Prob = 0.26 * starScale;
+      } else {
+        tier = Math.min(5, 3 + Math.floor((r - 5) / 2));
+        if (style === 'fast') tier = Math.min(5, tier + 1);
+        count = r >= 9 ? 7 : 6;
+        star2Prob = Math.min(0.48, (0.28 + (r - 8) * 0.04) * starScale);
+        star3Prob = r >= 10 ? Math.min(0.28, 0.12 * starScale) : 0;
+      }
+
+      p.tavernTier = tier;
+      const pool = this._buildCandidatePool(r === 2 && tier === 2 ? 1 : tier);
+      const rawUnits = [];
+      for (let i = 0; i < count; i++) {
         const heroId = pickRandom(pool);
-        const meta = getTavernUnitMeta(heroId);
-        const star = this.round >= 8 && Math.random() < 0.25 ? 3 : (this.round >= 4 && Math.random() < 0.42 ? 2 : 1);
-        const unit = createTavernUnitInstance(heroId, star, {
-          bonusHp: this.round * 6,
-          bonusAtk: Math.floor(this.round * 1.4)
-        });
-        // 给高星 AI 单位偶尔配装
-        if (star >= 2 && Math.random() < 0.45) {
+        const star = (star3Prob > 0 && Math.random() < star3Prob) ? 3 : ((star2Prob > 0 && Math.random() < star2Prob) ? 2 : 1);
+        const unit = createTavernUnitInstance(heroId, star, r >= 3 ? {
+          bonusHp: Math.round((r - 2) * 4 * statScale),
+          bonusAtk: Math.floor((r - 2) * 0.9 * statScale)
+        } : {});
+        if (r >= 3 && statScale !== 1.0) {
+          unit.baseHp = Math.max(40, Math.round(unit.baseHp * statScale));
+          unit.baseAtk = Math.max(8, Math.round(unit.baseAtk * statScale));
+          recalcUnitStats(unit);
+        }
+        if (r >= 5 && star >= 2 && Math.random() < 0.35 * starScale) {
           unit.equips.push(pickRandom(TAVERN_EQUIP_IDS));
           recalcUnitStats(unit);
         }
-        const isRanged = (meta?.range || 1.2) > 2;
-        const preferredCols = isRanged ? backCols : frontCols;
-        let placed = null;
-        for (const c of shuffle(preferredCols)) {
-          for (const r of shuffle([0, 1, 2])) {
-            const key = `${c}_${r}`;
-            if (!usedCells.has(key)) {
-              usedCells.add(key);
-              placed = { col: c, row: r, unit };
-              break;
-            }
-          }
-          if (placed) break;
+        rawUnits.push(unit);
+        // R1 募兵什长有概率带出 1 个 1/1 民兵衍生物（忠实模拟战吼）
+        if (r === 1 && heroId === 'troop_shizhang' && rawUnits.length < 2) {
+          rawUnits.push(createTavernUnitInstance('troop_minbing', 1));
         }
-        if (!placed) {
-          for (let c = 0; c < BOARD_COLS; c++) {
-            for (let r = 0; r < BOARD_ROWS; r++) {
-              const key = `${c}_${r}`;
-              if (!usedCells.has(key)) {
-                usedCells.add(key);
-                placed = { col: c, row: r, unit };
-                break;
-              }
-            }
-            if (placed) break;
-          }
-        }
-        if (placed) placements.push(placed);
       }
-      p.board = placements;
+
+      // 虎卫嘲讽放最左前排，远程谋士/神射靠右保护
+      rawUnits.sort((a, b) => {
+        const score = (u) => (u.role === 'huwei' ? 0 : (u.role === 'xiaoqi' ? 1 : 2));
+        return score(a) - score(b);
+      });
+
+      p.board = rawUnits.slice(0, BOARD_COLS).map((unit, col) => ({ col, row: 0, unit }));
+
+      // 统计主势力标识供左栏战榜侦察
+      const campCount = {};
+      rawUnits.forEach(u => { campCount[u.camp] = (campCount[u.camp] || 0) + 1; });
+      const topCamp = Object.entries(campCount).sort((a, b) => b[1] - a[1])[0];
+      p.lastTribe = topCamp ? `${getTavernFactionMeta(topCamp[0]).name}${topCamp[1]}` : '';
     }
   }
 
@@ -493,9 +573,26 @@ export class TavernMatchState {
     }
 
     this._updateAiBoards();
+    this.isGhostMatch = false;
     const aliveAis = this.players.filter(p => !p.isHuman && p.alive);
-    if (aliveAis.length > 0) {
-      this.currentOpponentId = pickRandom(aliveAis).id;
+    const deadAis = this.players.filter(p => !p.isHuman && !p.alive && p.board && p.board.length > 0);
+    const human = this.getPlayer();
+    const totalAlive = this.players.filter(p => p.alive).length;
+    const sortedAlive = [...this.players.filter(p => p.alive)].sort((a, b) => a.hp - b.hp);
+    const humanInBottomHalf = human && sortedAlive.indexOf(human) < Math.ceil(totalAlive / 2);
+
+    // 奇数存活时：下游玩家 35% 几率轮空打幽灵（炉石残影机制）
+    if (totalAlive % 2 === 1 && deadAis.length > 0 && humanInBottomHalf && Math.random() < 0.35) {
+      const ghost = pickRandom(deadAis);
+      this.currentOpponentId = ghost.id;
+      this.isGhostMatch = true;
+      this.lastGhostBoard = ghost.board;
+    } else if (aliveAis.length > 0) {
+      // 防连撞保护：存活 AI >= 2 时排除上一回合对手
+      const candidates = aliveAis.length >= 2
+        ? aliveAis.filter(p => p.id !== this.lastOpponentId)
+        : aliveAis;
+      this.currentOpponentId = pickRandom(candidates.length > 0 ? candidates : aliveAis).id;
     }
     this.syncHumanBoardRef();
   }
@@ -708,7 +805,8 @@ export class TavernMatchState {
       if (!unit) return { ok: false, reason: '空槽位' };
       this.bench[ref] = null;
     } else if (source === 'board') {
-      const idx = this.board.findIndex(e => e.col === ref.col && e.row === ref.row);
+      let idx = this.board.findIndex(e => e.col === ref.col && e.row === ref.row);
+      if (idx === -1) idx = this.board.findIndex(e => e.col === ref.col);
       if (idx === -1) return { ok: false, reason: '空棋格' };
       unit = this.board[idx].unit;
       this.board.splice(idx, 1);
@@ -881,14 +979,17 @@ export class TavernMatchState {
     }
   }
 
-  deployFromBench(benchIdx, col, row) {
+  deployFromBench(benchIdx, col, row = 0) {
     if (this.phase !== 'prep') return { ok: false };
     const unit = this.bench[benchIdx];
     if (!unit) return { ok: false };
-    const occIdx = this.board.findIndex(e => e.col === col && e.row === row);
+    const targetCol = Math.max(0, Math.min(BOARD_COLS - 1, col));
+    const targetRow = 0;
+    const occIdx = this.board.findIndex(e => e.col === targetCol);
     if (occIdx !== -1) {
       const old = this.board[occIdx].unit;
       this.board[occIdx].unit = unit;
+      this.board[occIdx].row = targetRow;
       this.bench[benchIdx] = old;
       this._triggerBattlecryIfNeeded(unit);
       this.deployedHeroHistory.add(unit.heroId);
@@ -899,32 +1000,35 @@ export class TavernMatchState {
       return { ok: false, reason: `上阵上限 ${this.getMaxBoardSize()} 人` };
     }
     this.bench[benchIdx] = null;
-    this.board.push({ col, row, unit });
+    this.board.push({ col: targetCol, row: targetRow, unit });
     this._triggerBattlecryIfNeeded(unit);
     this.deployedHeroHistory.add(unit.heroId);
     this.syncHumanBoardRef();
     return { ok: true };
   }
 
-  moveBoardUnit(fromCol, fromRow, toCol, toRow) {
-    if (fromCol === toCol && fromRow === toRow) return { ok: true };
-    const aIdx = this.board.findIndex(e => e.col === fromCol && e.row === fromRow);
+  moveBoardUnit(fromCol, fromRow, toCol, toRow = 0) {
+    const srcCol = Math.max(0, Math.min(BOARD_COLS - 1, fromCol));
+    const dstCol = Math.max(0, Math.min(BOARD_COLS - 1, toCol));
+    if (srcCol === dstCol) return { ok: true };
+    const aIdx = this.board.findIndex(e => e.col === srcCol);
     if (aIdx === -1) return { ok: false };
-    const bIdx = this.board.findIndex(e => e.col === toCol && e.row === toRow);
+    const bIdx = this.board.findIndex(e => e.col === dstCol);
     if (bIdx !== -1) {
       const tmp = this.board[aIdx].unit;
       this.board[aIdx].unit = this.board[bIdx].unit;
       this.board[bIdx].unit = tmp;
     } else {
-      this.board[aIdx].col = toCol;
-      this.board[aIdx].row = toRow;
+      this.board[aIdx].col = dstCol;
+      this.board[aIdx].row = 0;
     }
     this.syncHumanBoardRef();
     return { ok: true };
   }
 
-  returnToBench(col, row, targetBenchIdx = -1) {
-    const bIdx = this.board.findIndex(e => e.col === col && e.row === row);
+  returnToBench(col, row = 0, targetBenchIdx = -1) {
+    let bIdx = this.board.findIndex(e => e.col === col && e.row === row);
+    if (bIdx === -1) bIdx = this.board.findIndex(e => e.col === col);
     if (bIdx === -1) return { ok: false };
     const dest = targetBenchIdx >= 0 ? targetBenchIdx : this._firstEmptyBenchIdx();
     if (dest < 0 || dest >= BENCH_SIZE) return { ok: false, reason: '备战席已满' };
@@ -946,7 +1050,8 @@ export class TavernMatchState {
     if (!equipId) return { ok: false, reason: '无装备' };
     let unit = null;
     if (targetType === 'board') {
-      unit = this.board.find(e => e.col === ref.col && e.row === ref.row)?.unit;
+      unit = this.board.find(e => e.col === ref.col && e.row === ref.row)?.unit
+        || this.board.find(e => e.col === ref.col)?.unit;
     } else {
       unit = this.bench[ref];
     }
@@ -966,19 +1071,10 @@ export class TavernMatchState {
       if (nextBench === -1) break;
       const unit = this.bench[nextBench];
       const isRanged = (unit.range || 1.2) > 2;
-      const cols = isRanged ? [0, 1, 2, 3] : [3, 2, 1, 0];
-      let placed = false;
-      for (const c of cols) {
-        for (const r of [1, 0, 2]) {
-          if (!this.board.some(e => e.col === c && e.row === r)) {
-            this.deployFromBench(nextBench, c, r);
-            placed = true;
-            break;
-          }
-        }
-        if (placed) break;
-      }
-      if (!placed) break;
+      const cols = isRanged ? [6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6];
+      const freeCol = cols.find(c => !this.board.some(e => e.col === c));
+      if (freeCol === undefined) break;
+      this.deployFromBench(nextBench, freeCol, 0);
     }
   }
 
@@ -1004,19 +1100,32 @@ export class TavernMatchState {
     const human = this.getPlayer();
     const opp = this.getOpponent();
     const aliveBefore = this.players.filter(p => p.alive).length;
+    const dmgCap = this.getDamageCap();
     let dmg = 0;
+    let armorLost = 0;
 
     if (winner === 'blue' && opp) {
-      dmg = this.tavernTier + Math.max(1, survivingStars);
-      opp.hp = Math.max(0, opp.hp - dmg);
+      if (!this.isGhostMatch) {
+        const raw = this.tavernTier + Math.max(1, survivingStars);
+        dmg = Math.min(raw, dmgCap);
+        const res = applyLordDamage(opp, dmg);
+        armorLost = res.armorLost;
+      }
       human.wins += 1;
+      human.streak = human.streak >= 0 ? human.streak + 1 : 1;
     } else if (winner === 'red' && opp) {
-      dmg = opp.tavernTier + Math.max(1, survivingStars);
-      human.hp = Math.max(0, human.hp - dmg);
+      const raw = opp.tavernTier + Math.max(1, survivingStars);
+      dmg = Math.min(raw, dmgCap);
+      const res = applyLordDamage(human, dmg);
+      armorLost = res.armorLost;
       opp.wins += 1;
+      human.streak = human.streak <= 0 ? human.streak - 1 : -1;
+    } else {
+      human.streak = 0;
     }
+    this.lastOpponentId = opp?.id || this.lastOpponentId;
 
-    // 同时结算其他 AI 诸侯互打，推进淘汰节奏
+    // 同时结算其他 AI 诸侯互打，均遵守阶段伤限与护甲吸收
     const otherAis = shuffle(this.players.filter(p => !p.isHuman && p.alive && p.id !== opp?.id));
     for (let i = 0; i + 1 < otherAis.length; i += 2) {
       const a = otherAis[i];
@@ -1025,8 +1134,8 @@ export class TavernMatchState {
       const bPow = b.board.reduce((s, e) => s + e.unit.atk * 2 + e.unit.maxHp * 0.25, 0) * (0.85 + Math.random() * 0.3);
       const loser = aPow >= bPow ? b : a;
       const winLord = aPow >= bPow ? a : b;
-      const aiDmg = winLord.tavernTier + Math.max(1, Math.min(6, Math.round(this.round * 0.7)));
-      loser.hp = Math.max(0, loser.hp - aiDmg);
+      const rawAi = winLord.tavernTier + Math.max(1, Math.min(5, Math.round(this.round * 0.55)));
+      applyLordDamage(loser, Math.min(rawAi, dmgCap));
       winLord.wins += 1;
     }
 
@@ -1045,6 +1154,9 @@ export class TavernMatchState {
     this.lastCombatSummary = {
       winner,
       dmg,
+      armorLost,
+      dmgCap,
+      isGhost: Boolean(this.isGhostMatch),
       oppName: opp?.name || '诸侯',
       round: this.round
     };
@@ -1089,10 +1201,12 @@ export class TavernCombatSim {
     this.blueRegenPct = bBuff.fuzuoRegenPct || 0;
     this.redRegenPct = rBuff.fuzuoRegenPct || 0;
 
-    const spawn = (entry, team, synBuff) => {
+    const spawn = (entry, team, synBuff, slotIdx = 0) => {
       const src = entry.unit;
-      const x = team === 'blue' ? (entry.col + 0.5) : (7.5 - entry.col);
-      const y = entry.row + 0.5;
+      // 炉石 1×7 上下对峙：红方在上 (y=0.95)，蓝方在下 (y=3.05)，左→右排位 (x ∈ 0.5..6.5)
+      const colSlot = Math.max(0, Math.min(6, Number.isFinite(entry.col) ? entry.col : slotIdx));
+      const x = colSlot + 0.5;
+      const y = team === 'blue' ? 3.05 : 0.95;
       const godMult = src.camp === 'god' ? (1 + (synBuff.godAllPct || 0)) : 1;
       const maxHp = Math.round(src.maxHp * godMult);
       let atk = Math.round(src.atk * godMult * (src.camp === 'shu' ? (1 + (synBuff.shuAtkPct || 0)) : 1));
@@ -1155,7 +1269,7 @@ export class TavernCombatSim {
         killHealPct: src.camp === 'qun' ? (synBuff.qunKillHeal || 0) : 0,
         ultPct: src.role === 'moushi' ? (synBuff.moushiUltPct || 0) : 0,
         rage: src.role === 'moushi' ? (synBuff.moushiRage || 0) : 0,
-        atkCd: 0.2 + Math.random() * 0.25,
+        atkCd: 0.14 + colSlot * 0.08,
         slowTimer: 0,
         stunTimer: 0,
         recoil: 0,
@@ -1167,8 +1281,8 @@ export class TavernCombatSim {
       };
     };
 
-    blueBoard.forEach(e => this.units.push(spawn(e, 'blue', bBuff)));
-    redBoard.forEach(e => this.units.push(spawn(e, 'red', rBuff)));
+    blueBoard.forEach((e, idx) => this.units.push(spawn(e, 'blue', bBuff, idx)));
+    redBoard.forEach((e, idx) => this.units.push(spawn(e, 'red', rBuff, idx)));
 
     // 袁绍·乱击开场箭雨
     if (openingVolley > 0) {
@@ -1367,9 +1481,13 @@ export class TavernCombatSim {
       const foes = this.units.filter(e => e.team !== u.team && e.alive);
       if (foes.length === 0) continue;
 
-      let target = foes[0];
+      // 虎卫嘲讽优先：敌方存在存活虎卫时，优先攻击虎卫
+      const tauntFoes = foes.filter(f => f.role === 'huwei');
+      const poolFoes = tauntFoes.length > 0 ? tauntFoes : foes;
+
+      let target = poolFoes[0];
       let bestDist = Infinity;
-      for (const f of foes) {
+      for (const f of poolFoes) {
         const d = Math.hypot(f.x - u.x, f.y - u.y);
         if (d < bestDist) { bestDist = d; target = f; }
       }
@@ -1379,8 +1497,8 @@ export class TavernCombatSim {
         const moveSpd = (u.role === 'xiaoqi' ? 1.85 : 1.35) * spdMult;
         const dx = (target.x - u.x) / Math.max(0.01, bestDist);
         const dy = (target.y - u.y) / Math.max(0.01, bestDist);
-        u.x = Math.max(0.4, Math.min(7.6, u.x + dx * moveSpd * step));
-        u.y = Math.max(0.4, Math.min(2.6, u.y + dy * moveSpd * step));
+        u.x = Math.max(0.4, Math.min(6.6, u.x + dx * moveSpd * step));
+        u.y = Math.max(0.45, Math.min(3.55, u.y + dy * moveSpd * step));
       } else {
         u.atkCd -= step * spdMult;
         if (u.atkCd <= 0) {
@@ -1467,8 +1585,8 @@ export class TavernCombatSim {
     const padY = Math.round(height * 0.09);
     const boardW = width - padX * 2;
     const boardH = height - padY * 2;
-    const cellW = boardW / 8;
-    const cellH = boardH / 3;
+    const cellW = boardW / 7;
+    const cellH = boardH / 2;
 
     // 棋盘石框外投影与铜边
     ctx.save();
@@ -1481,10 +1599,10 @@ export class TavernCombatSim {
     ctx.lineWidth = 2;
     ctx.strokeRect(padX - 4, padY - 4, boardW + 8, boardH + 8);
 
-    // 8×3 黑石微光战格
-    for (let c = 0; c < 8; c++) {
-      for (let r = 0; r < 3; r++) {
-        const isBlue = c < 4;
+    // 7×2 炉石上下对峙战格（上红下蓝）
+    for (let r = 0; r < 2; r++) {
+      const isBlue = r === 1;
+      for (let c = 0; c < 7; c++) {
         const alt = (c + r) % 2 === 0;
         const tx = padX + c * cellW;
         const ty = padY + r * cellH;
@@ -1498,7 +1616,7 @@ export class TavernCombatSim {
       }
     }
 
-    // 中央熔金分界线
+    // 中央水平熔金分界线
     ctx.save();
     ctx.strokeStyle = '#d4a853';
     ctx.lineWidth = 2.5;
@@ -1506,8 +1624,8 @@ export class TavernCombatSim {
     ctx.shadowBlur = 10;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.moveTo(padX + boardW / 2, padY - 2);
-    ctx.lineTo(padX + boardW / 2, padY + boardH + 2);
+    ctx.moveTo(padX - 2, padY + boardH / 2);
+    ctx.lineTo(padX + boardW + 2, padY + boardH / 2);
     ctx.stroke();
     ctx.restore();
 
@@ -1520,12 +1638,12 @@ export class TavernCombatSim {
       ctx.globalAlpha = 1;
     }
 
-    // 渲染 2.5D 自走棋棋子（发光底座 + 立绘 + 悬浮血蓝条与星级）
-    const radius = Math.max(20, Math.min(cellW, cellH) * 0.37);
+    // 渲染 2D 回退棋子
+    const radius = Math.max(20, Math.min(cellW, cellH) * 0.35);
     const drawList = this.units.filter(u => u.alive).sort((a, b) => a.y - b.y);
     for (const u of drawList) {
-      const px = padX + u.x * cellW + (u.team === 'blue' ? u.recoil * 6 : -u.recoil * 6);
-      const py = padY + u.y * cellH;
+      const px = padX + (u.x / 7) * boardW;
+      const py = padY + (u.y / 4) * boardH + (u.team === 'blue' ? -u.recoil * 6 : u.recoil * 6);
       const baseY = py + radius * 0.62;
 
       // 地面深影
@@ -1614,8 +1732,8 @@ export class TavernCombatSim {
     // 发光能量弹道
     for (const p of this.projectiles) {
       const t = 1 - p.life / p.maxLife;
-      const x = padX + (p.x + (p.tx - p.x) * t) * cellW;
-      const y = padY + (p.y + (p.ty - p.y) * t) * cellH;
+      const x = padX + ((p.x + (p.tx - p.x) * t) / 7) * boardW;
+      const y = padY + ((p.y + (p.ty - p.y) * t) / 4) * boardH;
       ctx.save();
       ctx.fillStyle = p.team === 'blue' ? '#7dd3fc' : '#fca5a5';
       ctx.shadowColor = p.team === 'blue' ? '#38bdf8' : '#ef4444';
@@ -1633,8 +1751,8 @@ export class TavernCombatSim {
       ctx.textAlign = 'center';
       ctx.strokeStyle = '#090c12';
       ctx.lineWidth = 4;
-      const tx = padX + ft.x * cellW;
-      const ty = padY + ft.y * cellH;
+      const tx = padX + (ft.x / 7) * boardW;
+      const ty = padY + (ft.y / 4) * boardH;
       const brightColor = ft.color === '#1c1917' ? '#f7f1e1'
         : ft.color === '#b91c1c' ? '#fb7185'
         : ft.color === '#15803d' ? '#4ade80'

@@ -162,16 +162,44 @@ export const TAVERN_SPELLS = [
   { id: 'spell_jiedao',    name: '借刀杀人', cost: 2, minTier: 3, icon: '⚔️', desc: '全队 +5攻/+25血' }
 ];
 
-// 8 路三国主公（开局三选一，30 血淘汰制，头像直读 SGS_BY_HERO_ID）
+// 科学难度三档（新兵演武 / 群雄逐鹿 / 绝世无双）
+export const TAVERN_DIFFICULTIES = {
+  rookie: {
+    id: 'rookie',
+    name: '新兵演武',
+    desc: '温和节奏 · 适合练阵',
+    statScale: 0.84,
+    starScale: 0.65,
+    dmgCaps: [5, 8, 12, 999]
+  },
+  standard: {
+    id: 'standard',
+    name: '群雄逐鹿',
+    desc: '标准炉石预算曲线',
+    statScale: 1.00,
+    starScale: 1.00,
+    dmgCaps: [5, 10, 15, 999]
+  },
+  master: {
+    id: 'master',
+    name: '绝世无双',
+    desc: '高强度博弈 · 严苛后期',
+    statScale: 1.14,
+    starScale: 1.30,
+    dmgCaps: [5, 12, 15, 999]
+  }
+};
+
+// 8 路三国主公（开局三选一，30 血 + 平衡护甲淘汰制，头像直读 SGS_BY_HERO_ID）
 export const TAVERN_LORDS = [
-  { id: 'liubei',     name: '刘备',   title: '昭烈帝', camp: 'shu', hp: 30, powerName: '仁德', powerCost: 1, powerDesc: '随机友军 +20 血/+4 攻' },
-  { id: 'caocao',     name: '曹操',   title: '魏武帝', camp: 'wei', hp: 30, powerName: '奸雄', powerCost: 2, powerDesc: '招募 1 名当前阶随机牌' },
-  { id: 'sunquan',    name: '孙权',   title: '吴大帝', camp: 'wu',  hp: 30, powerName: '制衡', powerCost: 0, powerDesc: '免费刷新 1 次酒馆' },
-  { id: 'yuanshao',   name: '袁绍',   title: '河北王', camp: 'qun', hp: 30, powerName: '乱击', powerCost: 1, powerDesc: '下战开场齐射敌阵 35 伤' },
-  { id: 'zhugeliang', name: '诸葛亮', title: '卧龙相', camp: 'shu', hp: 30, powerName: '观星', powerCost: 1, powerDesc: '刷新并下回合 +1 金币' },
-  { id: 'lvbu',       name: '吕布',   title: '飞将军', camp: 'qun', hp: 30, powerName: '无双', powerCost: 2, powerDesc: '最高攻友军 +6 攻并获圣盾' },
-  { id: 'sunce',      name: '孙策',   title: '小霸王', camp: 'wu',  hp: 30, powerName: '激昂', powerCost: 1, powerDesc: '下次购入单位 +30 血/+5 攻' },
-  { id: 'huatuo',     name: '华佗',   title: '神医',   camp: 'qun', hp: 30, powerName: '青囊', powerCost: 2, powerDesc: '主公回 2 血，前排 +30 血' }
+  { id: 'liubei',     name: '刘备',   title: '昭烈帝', camp: 'shu', hp: 30, armor: 9,  powerName: '仁德', powerCost: 1, powerDesc: '随机友军 +20 血/+4 攻' },
+  { id: 'caocao',     name: '曹操',   title: '魏武帝', camp: 'wei', hp: 30, armor: 7,  powerName: '奸雄', powerCost: 2, powerDesc: '招募 1 名当前阶随机牌' },
+  { id: 'sunquan',    name: '孙权',   title: '吴大帝', camp: 'wu',  hp: 30, armor: 5,  powerName: '制衡', powerCost: 0, powerDesc: '免费刷新 1 次酒馆' },
+  { id: 'yuanshao',   name: '袁绍',   title: '河北王', camp: 'qun', hp: 30, armor: 10, powerName: '乱击', powerCost: 1, powerDesc: '下战开场齐射敌阵 35 伤' },
+  { id: 'zhugeliang', name: '诸葛亮', title: '卧龙相', camp: 'shu', hp: 30, armor: 5,  powerName: '观星', powerCost: 1, powerDesc: '刷新并下回合 +1 金币' },
+  { id: 'lvbu',       name: '吕布',   title: '飞将军', camp: 'qun', hp: 30, armor: 7,  powerName: '无双', powerCost: 2, powerDesc: '最高攻友军 +6 攻并获圣盾' },
+  { id: 'sunce',      name: '孙策',   title: '小霸王', camp: 'wu',  hp: 30, armor: 9,  powerName: '激昂', powerCost: 1, powerDesc: '下次购入单位 +30 血/+5 攻' },
+  { id: 'huatuo',     name: '华佗',   title: '神医',   camp: 'qun', hp: 30, armor: 12, powerName: '青囊', powerCost: 2, powerDesc: '主公回 2 血，前排 +30 血' }
 ].map(l => ({
   ...l,
   avatar: SGS_BY_HERO_ID[l.id]?.pixelAvatar || `assets/generals/${l.id}_128.webp`
@@ -207,4 +235,8 @@ export function getTavernRoleMeta(roleKey) {
 
 export function getTavernFactionMeta(campKey) {
   return TAVERN_FACTIONS[campKey] || TAVERN_FACTIONS.qun;
+}
+
+export function getTavernDifficultyMeta(diffId) {
+  return TAVERN_DIFFICULTIES[diffId] || TAVERN_DIFFICULTIES.standard;
 }
