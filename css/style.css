@@ -8555,3 +8555,251 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
   .shop-name-row { justify-content: center; }
   #view-tavern-screen .tavern-fight-btn { font-size: 1rem; padding-left: 0; letter-spacing: 0.06em; }
 }
+
+/* ================= v2.4.0 封面重构：名将原画为主 · 极简边缘选项 ================= */
+#view-title-screen .title-sgs-art {
+  background-image: url('../assets/ui/title_hero_sgs.webp');
+  background-position: 34% center;
+  background-size: cover;
+  animation: sgs-hero-breathe 32s ease-in-out infinite alternate;
+}
+
+@keyframes sgs-hero-breathe {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.045); }
+}
+
+/* 非对称暗角：让左中三位名将明亮通透，仅压暗右侧菜单边与上下四角 */
+#view-title-screen .title-sgs-vignette {
+  background:
+    linear-gradient(90deg, rgba(8, 10, 15, 0.34) 0%, rgba(8, 10, 15, 0.04) 48%, rgba(8, 10, 15, 0.22) 66%, rgba(8, 10, 15, 0.78) 84%, rgba(8, 10, 15, 0.94) 100%),
+    linear-gradient(180deg, rgba(8, 10, 15, 0.56) 0%, rgba(8, 10, 15, 0.0) 24%, rgba(8, 10, 15, 0.0) 72%, rgba(8, 10, 15, 0.62) 100%);
+}
+
+#view-title-screen .title-top-bar {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 28px 0;
+}
+
+.title-brand-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+#view-title-screen .title-wordmark-row {
+  gap: 10px;
+}
+
+#view-title-screen .logo-top {
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  letter-spacing: 0.14em;
+  padding-left: 0;
+  filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.9));
+}
+
+#view-title-screen .title-vermilion-seal {
+  width: auto;
+  height: auto;
+  padding: 2px 6px;
+  font-size: 0.8125rem;
+  letter-spacing: 1px;
+  border-width: 1.5px;
+}
+
+#view-title-screen .title-lord-strip {
+  gap: 8px;
+}
+
+#view-title-screen .title-rank-seal {
+  padding: 3px 10px;
+  font-size: 0.8125rem;
+}
+
+#view-title-screen .title-currency-bar {
+  padding: 3px 10px;
+  gap: 9px;
+  background: rgba(10, 13, 20, 0.56);
+  border-color: rgba(212, 168, 83, 0.26);
+}
+
+#view-title-screen .title-stat-item {
+  font-size: 0.8125rem;
+}
+
+#view-title-screen .title-util-btn {
+  padding: 4px 11px;
+  font-size: 0.8125rem;
+  background: rgba(10, 13, 20, 0.52);
+  border-color: rgba(212, 168, 83, 0.28);
+}
+
+/* 右侧极简窄栏选项（绝不遮挡人物原画） */
+.title-right-rail {
+  position: absolute;
+  right: 36px;
+  top: 52%;
+  transform: translateY(-50%);
+  z-index: 25;
+  width: 212px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title-rail-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 6px;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f7f1e1;
+  cursor: pointer;
+  text-align: left;
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-rail-btn .rail-svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  color: #f3d38a;
+}
+
+.title-rail-btn.is-campaign {
+  background: linear-gradient(90deg, rgba(128, 22, 26, 0.90), rgba(74, 14, 18, 0.88));
+  border: 1px solid rgba(243, 211, 138, 0.72);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+}
+
+.title-rail-btn.is-tavern {
+  background: linear-gradient(90deg, rgba(18, 82, 64, 0.90), rgba(10, 44, 36, 0.88));
+  border: 1px solid rgba(243, 211, 138, 0.65);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+}
+
+.title-rail-btn.is-quiet {
+  padding: 9px 18px;
+  font-size: 1rem;
+  font-weight: 700;
+  background: rgba(12, 16, 24, 0.56);
+  border: 1px solid rgba(212, 168, 83, 0.24);
+  color: rgba(247, 241, 225, 0.9);
+}
+
+.title-rail-btn:hover {
+  transform: translateX(-5px);
+  border-color: #fde68a;
+}
+
+.title-rail-btn.is-quiet:hover {
+  background: rgba(22, 28, 40, 0.84);
+  color: #fff6d6;
+}
+
+.rail-new-tag {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #b91c1c;
+  border: 1px solid #f3d38a;
+  color: #fff6d6;
+  font-family: sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.rail-divider {
+  display: block;
+  height: 1px;
+  margin: 2px 6px;
+  background: linear-gradient(90deg, transparent, rgba(212, 168, 83, 0.42), transparent);
+}
+
+/* 左下角轻量辅助栏 */
+#view-title-screen .title-corner-dock {
+  position: absolute;
+  left: 28px;
+  bottom: 22px;
+  z-index: 25;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+}
+
+.title-corner-pill {
+  position: relative;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 168, 83, 0.32);
+  background: rgba(10, 13, 20, 0.56);
+  backdrop-filter: blur(8px);
+  color: rgba(247, 241, 225, 0.9);
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-corner-pill:hover {
+  border-color: #f3d38a;
+  background: rgba(24, 30, 44, 0.86);
+  color: #fff6d6;
+}
+
+.title-corner-pill.is-checkin {
+  border-color: rgba(212, 168, 83, 0.58);
+  color: #f3d38a;
+}
+
+@media (max-height: 500px) {
+  #view-title-screen .title-top-bar { padding: 10px 16px 0; }
+  #view-title-screen .logo-top { font-size: 1.55rem; }
+  .title-brand-corner { gap: 4px; }
+  .title-right-rail {
+    right: 18px;
+    top: 56%;
+    width: 176px;
+    gap: 6px;
+  }
+  .title-rail-btn {
+    padding: 7px 13px;
+    font-size: 0.95rem;
+    gap: 8px;
+  }
+  .title-rail-btn.is-quiet {
+    padding: 6px 13px;
+    font-size: 0.875rem;
+  }
+  #view-title-screen .title-corner-dock {
+    left: 16px;
+    bottom: 12px;
+    gap: 6px;
+  }
+  .title-corner-pill {
+    padding: 4px 10px;
+    font-size: 0.8125rem;
+  }
+}
