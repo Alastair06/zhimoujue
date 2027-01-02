@@ -31,8 +31,14 @@ import {
   HERO_META,
   MILITARY_RANKS,
   getMilitaryRank,
-  FACTION_STAR_CHESTS
+  FACTION_STAR_CHESTS,
+  GENERAL_SEALS_CONFIG,
+  getSealUpgradeCost
 } from './ui-meta.js';
+import {
+  getTavernUnitMeta,
+  getTavernRoleMeta
+} from './tavern-data.js';
 import { SaveManager } from './save-manager.js';
 import { sgsSync, getLocalDateStr } from './sgs-sync.js';
 import { SgsHandManager, SGS_CARDS, COUNTERABLE_PVP_CARDS } from './sgs-cards.js';
@@ -771,24 +777,29 @@ class PushWarGameApp {
     this.renderCampaignMap();
   }
 
-  // 同步科技树数值与名将穿戴三大神装到战场实例
+  // 同步将印馆五大将印、旧档兼容加成与名将四槽神装到战场实例
   applyUpgradesToBattle() {
-    this.battle.upgrades.infantryHp = this.saveData.upgrades.infantryHp || 0;
-    this.battle.upgrades.archerPower = this.saveData.upgrades.archerPower || 0;
-    this.battle.upgrades.bombPower = this.saveData.upgrades.bombPower || 0;
-    this.battle.upgrades.castleHp = (this.saveData.upgrades.castleHp || 0) + (this.saveData.upgrades.copperWallHp || 0);
-    this.battle.upgrades.towerDmg = !!this.saveData.upgrades.towerDmg;
-    this.battle.upgrades.superCharm = !!this.saveData.upgrades.superCharm;
-    this.goldRate = this.saveData.upgrades.economyRate || 12;
+    const s = this.saveData.seals || { huwei: 0, shenshe: 0, xiaoqi: 0, qice: 0, jiancheng: 0 };
+    const u = this.saveData.upgrades || {};
 
-    // 全军战术军略科技映射 (成长阶梯与上限换算)
-    this.battle.upgrades.dodgeRate = (this.saveData.upgrades.armyDodgeRank || 0) * 0.03;
-    this.battle.upgrades.stunResist = (this.saveData.upgrades.armyStunResistRank || 0) * 0.08;
-    this.battle.upgrades.critRate = (this.saveData.upgrades.armyCritRank || 0) * 0.035;
-    this.battle.upgrades.lifestealRate = (this.saveData.upgrades.armyLifestealRank || 0) * 0.03;
-    this.battle.upgrades.armyDefense = (this.saveData.upgrades.armyDefenseRank || 0) * 8;
+    this.battle.upgrades.infantryHp = Math.max((s.huwei || 0) * 35, u.infantryHp || 0);
+    this.battle.upgrades.armyDefense = Math.max((s.huwei || 0) * 4, (u.armyDefenseRank || 0) * 8);
+    this.battle.upgrades.stunResist = Math.max((s.huwei || 0) * 0.04, (u.armyStunResistRank || 0) * 0.08);
 
-    // 遍历计算全 40 大名将当前穿戴装备属性与曹操传等级转职成长
+    this.battle.upgrades.archerPower = Math.max((s.shenshe || 0) * 4, u.archerPower || 0);
+    this.battle.upgrades.critRate = Math.max((s.shenshe || 0) * 0.02, (u.armyCritRank || 0) * 0.035);
+    this.battle.upgrades.towerDmg = ((s.shenshe || 0) >= 3) || Boolean(u.towerDmg);
+
+    this.battle.upgrades.dodgeRate = Math.max((s.xiaoqi || 0) * 0.018, (u.armyDodgeRank || 0) * 0.03);
+    this.battle.upgrades.lifestealRate = Math.max((s.xiaoqi || 0) * 0.018, (u.armyLifestealRank || 0) * 0.03);
+
+    this.goldRate = Math.max(12 + (s.qice || 0) * 2, u.economyRate || 12);
+    this.battle.upgrades.bombPower = Math.max((s.qice || 0) * 35, u.bombPower || 0);
+
+    this.battle.upgrades.castleHp = Math.max((s.jiancheng || 0) * 380, (u.castleHp || 0) + (u.copperWallHp || 0));
+    this.battle.upgrades.superCharm = Boolean(u.superCharm);
+
+    // 遍历计算全 50 大名将当前穿戴四槽装备属性与等级转职成长
     this.battle.heroEquipBonuses = {};
     this.battle.heroGrowthBonuses = {};
     const heroProgressMap = this.saveData.heroProgress || {};
@@ -3595,30 +3606,22 @@ class PushWarGameApp {
     });
   }
 
-  // 渲染神工坊科技树 (支持铜钱军需兑换与银两科技)
+  // 渲染将印馆（五大三国杀将印 + 钱庄银两兑换）
   renderWorkshopView() {
     const copperEl = document.getElementById("workshop-copper-display");
     if (copperEl) copperEl.textContent = this.saveData.copper || 0;
+    const silverEl = document.getElementById("workshop-silver-display");
+    if (silverEl) silverEl.textContent = this.saveData.silver || 0;
 
-    document.getElementById("workshop-silver-display").textContent = this.saveData.silver || 0;
-    
-    document.getElementById("val-infantry-hp").textContent = this.saveData.upgrades.infantryHp || 0;
-    document.getElementById("val-archer-atk").textContent = this.saveData.upgrades.archerPower || 0;
-    document.getElementById("val-economy-rate").textContent = this.saveData.upgrades.economyRate || 12;
-    document.getElementById("val-bomb-dmg").textContent = this.saveData.upgrades.bombPower || 0;
-    document.getElementById("val-castle-hp").textContent = this.saveData.upgrades.castleHp || 0;
-
-    const wallEl = document.getElementById("val-copper-wall-hp");
-    if (wallEl) wallEl.textContent = this.saveData.upgrades.copperWallHp || 0;
+    if (!this.saveData.seals) {
+      this.saveData.seals = { huwei: 0, shenshe: 0, xiaoqi: 0, qice: 0, jiancheng: 0 };
+    }
 
     const copper = this.saveData.copper || 0;
     const silver = this.saveData.silver || 0;
 
-    // 铜钱兑换与劳役按钮状态
     const btnEx100 = document.getElementById("btn-copper-exchange-100");
     const btnEx260 = document.getElementById("btn-copper-exchange-260");
-    const btnWall = document.getElementById("btn-copper-upgrade-wall");
-
     if (btnEx100) {
       btnEx100.disabled = copper < 500;
       btnEx100.textContent = copper >= 500 ? "500 铜" : "不足";
@@ -3627,136 +3630,104 @@ class PushWarGameApp {
       btnEx260.disabled = copper < 1200;
       btnEx260.textContent = copper >= 1200 ? "1200 铜" : "不足";
     }
-    if (btnWall) {
-      const isWallMax = (this.saveData.upgrades.copperWallHp || 0) >= 1500;
-      if (isWallMax) {
-        btnWall.disabled = true;
-        btnWall.textContent = "满级";
-        btnWall.classList.add("btn-upgrade-maxed");
-      } else {
-        btnWall.disabled = copper < 400;
-        btnWall.textContent = copper >= 400 ? "400 铜" : "不足";
-        btnWall.classList.remove("btn-upgrade-maxed");
-      }
-    }
 
-    // 辅助函数：根据银两和铜钱自动设置升级按钮文字与智能补齐
-    const updateUpgradeBtn = (btnId, costSilver, isMax, maxText = "满级") => {
-      const btn = document.getElementById(btnId);
-      if (!btn) return;
-      if (isMax) {
-        btn.disabled = true;
-        btn.textContent = maxText;
-        btn.classList.add("btn-upgrade-maxed");
-        btn.classList.remove("btn-upgrade-autoconvert");
-        return;
-      }
-      btn.classList.remove("btn-upgrade-maxed");
+    const gridEl = document.getElementById("workshop-seals-grid");
+    if (!gridEl) return;
+    gridEl.innerHTML = "";
 
-      if (silver >= costSilver) {
-        btn.disabled = false;
-        btn.textContent = `${costSilver} 银`;
-        btn.classList.remove("btn-upgrade-autoconvert");
-      } else {
-        const deficit = costSilver - silver;
-        const neededCopper = deficit * 5;
-        if (copper >= neededCopper) {
-          btn.disabled = false;
-          btn.textContent = `补 ${neededCopper} 铜`;
-          btn.classList.add("btn-upgrade-autoconvert");
+    GENERAL_SEALS_CONFIG.forEach(seal => {
+      const lv = Math.max(0, Math.min(seal.maxLevel, Number(this.saveData.seals[seal.id]) || 0));
+      const isMax = lv >= seal.maxLevel;
+      const costSilver = isMax ? 0 : getSealUpgradeCost(lv);
+      const canSilver = !isMax && silver >= costSilver;
+      const deficit = Math.max(0, costSilver - silver);
+      const neededCopper = deficit * 5;
+      const canAuto = !isMax && !canSilver && copper >= neededCopper;
+
+      const card = document.createElement("div");
+      card.className = "shop-item-card seal-item-card";
+      card.id = `card-seal-${seal.id}`;
+
+      let btnLabel = "满级";
+      let btnCls = "btn-buy-upgrade btn-upgrade-maxed";
+      let disabledAttr = "disabled";
+      if (!isMax) {
+        if (canSilver) {
+          btnLabel = `${costSilver} 银`;
+          btnCls = "btn-buy-upgrade";
+          disabledAttr = "";
+        } else if (canAuto) {
+          btnLabel = `补 ${neededCopper} 铜`;
+          btnCls = "btn-buy-upgrade btn-upgrade-autoconvert";
+          disabledAttr = "";
         } else {
-          btn.disabled = true;
-          btn.textContent = "不足";
-          btn.classList.remove("btn-upgrade-autoconvert");
+          btnLabel = "不足";
+          btnCls = "btn-buy-upgrade";
+          disabledAttr = "disabled";
         }
       }
-    };
 
-    // ⚔️ 渲染全军战术军略 (闪避/抗性/暴击/吸血/防御)
-    const dodgeRank = this.saveData.upgrades.armyDodgeRank || 0;
-    const stunRank = this.saveData.upgrades.armyStunResistRank || 0;
-    const critRank = this.saveData.upgrades.armyCritRank || 0;
-    const stealRank = this.saveData.upgrades.armyLifestealRank || 0;
-    const defRank = this.saveData.upgrades.armyDefenseRank || 0;
+      card.innerHTML = `
+        <div class="shop-item-icon seal-icon-stamp">${seal.icon}</div>
+        <div class="shop-item-name">${seal.name}</div>
+        <div class="seal-lv-badge">Lv.${lv}/${seal.maxLevel}</div>
+        <div class="shop-item-desc seal-stat-desc">${seal.statText(lv)}</div>
+        <button type="button" class="${btnCls}" data-seal-id="${seal.id}" ${disabledAttr}>${btnLabel}</button>
+      `;
 
-    const elDodgeRank = document.getElementById("val-army-dodge-rank");
-    const elDodgePct = document.getElementById("val-army-dodge-pct");
-    if (elDodgeRank) elDodgeRank.textContent = `Lv.${dodgeRank}/5`;
-    if (elDodgePct) elDodgePct.textContent = `+${dodgeRank * 3}%`;
+      const btn = card.querySelector("button");
+      if (btn && !isMax) {
+        btn.addEventListener("click", () => {
+          this.upgradeGeneralSeal(seal.id);
+        });
+      }
 
-    const elStunRank = document.getElementById("val-army-stun-resist-rank");
-    const elStunPct = document.getElementById("val-army-stun-resist-pct");
-    if (elStunRank) elStunRank.textContent = `Lv.${stunRank}/5`;
-    if (elStunPct) elStunPct.textContent = `+${stunRank * 8}%`;
-
-    const elCritRank = document.getElementById("val-army-crit-rank");
-    const elCritPct = document.getElementById("val-army-crit-pct");
-    if (elCritRank) elCritRank.textContent = `Lv.${critRank}/5`;
-    if (elCritPct) elCritPct.textContent = `+${(critRank * 3.5).toFixed(1)}%`;
-
-    const elStealRank = document.getElementById("val-army-lifesteal-rank");
-    const elStealPct = document.getElementById("val-army-lifesteal-pct");
-    if (elStealRank) elStealRank.textContent = `Lv.${stealRank}/5`;
-    if (elStealPct) elStealPct.textContent = `+${stealRank * 3}%`;
-
-    const elDefRank = document.getElementById("val-army-defense-rank");
-    const elDefVal = document.getElementById("val-army-defense-val");
-    if (elDefRank) elDefRank.textContent = `Lv.${defRank}/5`;
-    if (elDefVal) elDefVal.textContent = `+${defRank * 8}防`;
-
-    const dodgeCost = dodgeRank >= 5 ? 0 : [140, 180, 220, 260, 300][dodgeRank];
-    const stunCost = stunRank >= 5 ? 0 : [130, 165, 200, 235, 270][stunRank];
-    const critCost = critRank >= 5 ? 0 : [150, 195, 240, 285, 330][critRank];
-    const stealCost = stealRank >= 5 ? 0 : [160, 200, 240, 280, 320][stealRank];
-    const defCost = defRank >= 5 ? 0 : [120, 150, 180, 210, 240][defRank];
-
-    updateUpgradeBtn("btn-buy-army-dodge", dodgeCost, dodgeRank >= 5);
-    updateUpgradeBtn("btn-buy-army-stun-resist", stunCost, stunRank >= 5);
-    updateUpgradeBtn("btn-buy-army-crit", critCost, critRank >= 5);
-    updateUpgradeBtn("btn-buy-army-lifesteal", stealCost, stealRank >= 5);
-    updateUpgradeBtn("btn-buy-army-defense", defCost, defRank >= 5);
-
-    updateUpgradeBtn("btn-buy-infantry", 120, this.saveData.upgrades.infantryHp >= 240);
-    updateUpgradeBtn("btn-buy-archer", 150, this.saveData.upgrades.archerPower >= 32);
-    updateUpgradeBtn("btn-buy-economy", 200, this.saveData.upgrades.economyRate >= 28);
-    updateUpgradeBtn("btn-buy-bomb", 180, this.saveData.upgrades.bombPower >= 270);
-    updateUpgradeBtn("btn-buy-castle", 140, this.saveData.upgrades.castleHp >= 2000);
-    updateUpgradeBtn("btn-buy-tower", 160, this.saveData.upgrades.towerDmg);
-    updateUpgradeBtn("btn-buy-charm", 130, this.saveData.upgrades.superCharm);
+      gridEl.appendChild(card);
+    });
   }
 
-  // 绑定神工坊科技升级与铜钱兑换事件 (支持铜钱自动补齐银两)
+  upgradeGeneralSeal(sealId) {
+    const seal = GENERAL_SEALS_CONFIG.find(s => s.id === sealId);
+    if (!seal) return;
+    if (!this.saveData.seals) {
+      this.saveData.seals = { huwei: 0, shenshe: 0, xiaoqi: 0, qice: 0, jiancheng: 0 };
+    }
+    const lv = Math.max(0, Math.min(seal.maxLevel, Number(this.saveData.seals[sealId]) || 0));
+    if (lv >= seal.maxLevel) return;
+
+    const costSilver = getSealUpgradeCost(lv);
+    const silver = this.saveData.silver || 0;
+    const copper = this.saveData.copper || 0;
+
+    if (silver >= costSilver) {
+      this.saveData.silver -= costSilver;
+      this.saveData.seals[sealId] = lv + 1;
+      SaveManager.save(this.saveData);
+      this.applyUpgradesToBattle();
+      sound.playCoin();
+      showToast(`${seal.name} 升至 Lv.${lv + 1}`);
+      this.renderWorkshopView();
+      return;
+    }
+
+    const neededCopper = (costSilver - silver) * 5;
+    if (copper >= neededCopper) {
+      this.saveData.silver = 0;
+      this.saveData.copper -= neededCopper;
+      this.saveData.seals[sealId] = lv + 1;
+      SaveManager.save(this.saveData);
+      this.applyUpgradesToBattle();
+      sound.playCoin();
+      showToast(`${seal.name} 升至 Lv.${lv + 1}（铜钱补差）`);
+      this.renderWorkshopView();
+      return;
+    }
+
+    showToast("银两与铜钱不足", "error");
+  }
+
+  // 绑定将印馆钱庄兑换事件
   bindWorkshopEvents() {
-    const buyWithSilverOrAutoConvert = (costSilver, upgradeName, fn) => {
-      let silver = this.saveData.silver || 0;
-      let copper = this.saveData.copper || 0;
-
-      if (silver >= costSilver) {
-        this.saveData.silver -= costSilver;
-        fn();
-        SaveManager.save(this.saveData);
-        this.applyUpgradesToBattle();
-        sound.playCoin();
-        showToast(`💡 成功研习【${upgradeName}】！消耗 🥈 ${costSilver} 银两`);
-        this.renderWorkshopView();
-      } else {
-        const deficit = costSilver - silver;
-        const neededCopper = deficit * 5;
-        if (copper >= neededCopper) {
-          this.saveData.silver = 0;
-          this.saveData.copper -= neededCopper;
-          fn();
-          SaveManager.save(this.saveData);
-          this.applyUpgradesToBattle();
-          sound.playCoin();
-          showToast(`💡 铜钱补齐差额！成功研习【${upgradeName}】（耗 🥈${silver} 银两 + 🪙${neededCopper} 铜钱）`);
-          this.renderWorkshopView();
-        } else {
-          showToast(`国库银两与铜钱不足，无法研习【${upgradeName}】`, "error");
-        }
-      }
-    };
-
     const buyWithCopper = (cost, fn, tip) => {
       if ((this.saveData.copper || 0) >= cost) {
         this.saveData.copper -= cost;
@@ -3767,99 +3738,20 @@ class PushWarGameApp {
         if (tip) showToast(tip);
         this.renderWorkshopView();
       } else {
-        showToast(`国库铜钱不足 ${cost}！`, "error");
+        showToast(`铜钱不足 ${cost}`, "error");
       }
     };
 
-    // 铜钱军需司事件
     document.getElementById("btn-copper-exchange-100")?.addEventListener("click", () => {
       buyWithCopper(500, () => {
         this.saveData.silver = (this.saveData.silver || 0) + 100;
-      }, "🪙 成功将 500 铜钱熔铸为 100 纯正银两！");
+      }, "兑换 100 银两");
     });
 
     document.getElementById("btn-copper-exchange-260")?.addEventListener("click", () => {
       buyWithCopper(1200, () => {
         this.saveData.silver = (this.saveData.silver || 0) + 260;
-      }, "💰 成功大宗拨付 260 纯正银两！");
-    });
-
-    document.getElementById("btn-copper-upgrade-wall")?.addEventListener("click", () => {
-      if ((this.saveData.upgrades.copperWallHp || 0) < 1500) {
-        buyWithCopper(400, () => {
-          this.saveData.upgrades.copperWallHp = (this.saveData.upgrades.copperWallHp || 0) + 150;
-        }, "🛠️ 招募民夫加固要塞成功！城堡生命值永久 +150");
-      }
-    });
-
-    // ⚔️ 全军战术军略研习绑定 (均支持铜钱自动补齐银两)
-    document.getElementById("btn-buy-army-dodge")?.addEventListener("click", () => {
-      const rank = this.saveData.upgrades.armyDodgeRank || 0;
-      if (rank < 5) {
-        const cost = [140, 180, 220, 260, 300][rank];
-        buyWithSilverOrAutoConvert(cost, "全军神行闪避", () => this.saveData.upgrades.armyDodgeRank = rank + 1);
-      }
-    });
-
-    document.getElementById("btn-buy-army-stun-resist")?.addEventListener("click", () => {
-      const rank = this.saveData.upgrades.armyStunResistRank || 0;
-      if (rank < 5) {
-        const cost = [130, 165, 200, 235, 270][rank];
-        buyWithSilverOrAutoConvert(cost, "百战铁志抗性", () => this.saveData.upgrades.armyStunResistRank = rank + 1);
-      }
-    });
-
-    document.getElementById("btn-buy-army-crit")?.addEventListener("click", () => {
-      const rank = this.saveData.upgrades.armyCritRank || 0;
-      if (rank < 5) {
-        const cost = [150, 195, 240, 285, 330][rank];
-        buyWithSilverOrAutoConvert(cost, "会心破阵暴击", () => this.saveData.upgrades.armyCritRank = rank + 1);
-      }
-    });
-
-    document.getElementById("btn-buy-army-lifesteal")?.addEventListener("click", () => {
-      const rank = this.saveData.upgrades.armyLifestealRank || 0;
-      if (rank < 5) {
-        const cost = [160, 200, 240, 280, 320][rank];
-        buyWithSilverOrAutoConvert(cost, "陷阵饮血刀法", () => this.saveData.upgrades.armyLifestealRank = rank + 1);
-      }
-    });
-
-    document.getElementById("btn-buy-army-defense")?.addEventListener("click", () => {
-      const rank = this.saveData.upgrades.armyDefenseRank || 0;
-      if (rank < 5) {
-        const cost = [120, 150, 180, 210, 240][rank];
-        buyWithSilverOrAutoConvert(cost, "重装玄铁护甲", () => this.saveData.upgrades.armyDefenseRank = rank + 1);
-      }
-    });
-
-    // 银两科技事件 (均支持铜钱自动补齐)
-    document.getElementById("btn-buy-infantry")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(120, "加厚精铁重盾", () => this.saveData.upgrades.infantryHp += 60);
-    });
-
-    document.getElementById("btn-buy-archer")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(150, "诸葛连弩改装", () => this.saveData.upgrades.archerPower += 8);
-    });
-
-    document.getElementById("btn-buy-economy")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(200, "屯田垦荒军饷", () => this.saveData.upgrades.economyRate += 4);
-    });
-
-    document.getElementById("btn-buy-bomb")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(180, "开花烈性炸药", () => this.saveData.upgrades.bombPower += 90);
-    });
-
-    document.getElementById("btn-buy-castle")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(140, "加固要塞城墙", () => this.saveData.upgrades.castleHp += 500);
-    });
-
-    document.getElementById("btn-buy-tower")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(160, "神机箭塔守军", () => this.saveData.upgrades.towerDmg = true);
-    });
-
-    document.getElementById("btn-buy-charm")?.addEventListener("click", () => {
-      buyWithSilverOrAutoConvert(130, "倾国倾城魅力", () => this.saveData.upgrades.superCharm = true);
+      }, "兑换 260 银两");
     });
   }
 
@@ -3886,10 +3778,11 @@ class PushWarGameApp {
       });
     });
 
-    // 装备槽位更换按钮
+    // 装备四槽位更换按钮（武器 / 防具 / -1进攻马 / +1防御马）
     document.getElementById("btn-change-weapon")?.addEventListener("click", () => this.openEquipPicker("weapon"));
     document.getElementById("btn-change-armor")?.addEventListener("click", () => this.openEquipPicker("armor"));
-    document.getElementById("btn-change-mount")?.addEventListener("click", () => this.openEquipPicker("mount"));
+    document.getElementById("btn-change-mount_off")?.addEventListener("click", () => this.openEquipPicker("mount_off"));
+    document.getElementById("btn-change-mount_def")?.addEventListener("click", () => this.openEquipPicker("mount_def"));
 
     // 关闭装配弹窗
     document.getElementById("btn-picker-close")?.addEventListener("click", () => {
@@ -3986,7 +3879,7 @@ class PushWarGameApp {
     const armorySkills = document.getElementById("armory-skill-chips");
     if (armorySkills && currentSgs) armorySkills.innerHTML = renderSgsSkillChipsHtml(currentSgs, 2);
 
-    const loadout = this.saveData.generalEquip[currentHero.id] || { weapon: null, armor: null, mount: null };
+    const loadout = this.saveData.generalEquip[currentHero.id] || { weapon: null, armor: null, mount_off: null, mount_def: null };
     const bonus = calculateHeroEquipBonuses(loadout, this.saveData.inventory);
     const growth = getHeroGrowthBonuses(currentHero.id, this.saveData.heroProgress?.[currentHero.id]);
     const promoReq = getPromoteRequirement(currentHero.id, this.saveData.heroProgress?.[currentHero.id]);
@@ -4130,13 +4023,19 @@ class PushWarGameApp {
 
     updateSlot("weapon", "🗡️", "武器");
     updateSlot("armor", "🦺", "防具");
-    updateSlot("mount", "🐎", "坐骑");
+    updateSlot("mount_off", "🐎", "-1进攻马");
+    updateSlot("mount_def", "🦄", "+1防御马");
   }
 
   // 打开装配选择浮层
   openEquipPicker(slot) {
     this.pickingSlot = slot;
-    const titleMap = { weapon: "选择佩戴神兵武器", armor: "选择佩戴宝甲防具", mount: "选择佩戴坐骑名驹" };
+    const titleMap = {
+      weapon: "选择武器",
+      armor: "选择防具",
+      mount_off: "选择 -1 进攻马",
+      mount_def: "选择 +1 防御马"
+    };
     document.getElementById("picker-modal-title").textContent = titleMap[slot] || "装配装备";
 
     const container = document.getElementById("picker-items-container");
@@ -4207,7 +4106,7 @@ class PushWarGameApp {
 
   equipItemToHero(heroId, slot, equipId) {
     if (!this.saveData.generalEquip[heroId]) {
-      this.saveData.generalEquip[heroId] = { weapon: null, armor: null, mount: null };
+      this.saveData.generalEquip[heroId] = { weapon: null, armor: null, mount_off: null, mount_def: null };
     }
     this.saveData.generalEquip[heroId][slot] = equipId;
     SaveManager.save(this.saveData);
@@ -4631,13 +4530,19 @@ class PushWarGameApp {
       const gInfo = (isNamedGeneral && isRecruited)
         ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id])
         : null;
+      const tMeta = isNamedGeneral ? getTavernUnitMeta(gen.id) : null;
+      const roleMeta = tMeta ? getTavernRoleMeta(tMeta.role) : null;
+      const tavernChip = (tMeta && roleMeta) ? `<span class="gal-tavern-pill">${tMeta.tier}费·${roleMeta.name}</span>` : '';
       const lvChip = gInfo ? ` <span style="color:#0284c7; font-weight:700; font-size:0.8125rem;">Lv.${gInfo.lv}</span>` : '';
       const lockMark = (isNamedGeneral && !isRecruited) ? `<span style="color:#8c7d62; font-size:0.8125rem;" aria-label="未解锁">🔒</span>` : '';
 
       card.innerHTML = `
         <span class="gal-nav-icon">${iconHtml}</span>
-        <div style="flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <div class="gal-nav-name" style="display:flex; align-items:center; gap:5px; min-width:0;"><span>${gen.name}</span>${lvChip}</div>
+        <div style="flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; gap:4px;">
+          <div style="min-width:0;">
+            <div class="gal-nav-name" style="display:flex; align-items:center; gap:4px; min-width:0;"><span>${gen.name}</span>${lvChip}</div>
+            ${tavernChip}
+          </div>
           ${lockMark}
         </div>
       `;
@@ -4720,9 +4625,14 @@ class PushWarGameApp {
     document.getElementById("gal-cost").textContent = `${gen.cost} 铜`;
 
     const galGrowth = isNamedGen ? getHeroGrowthBonuses(gen.id, this.saveData.heroProgress?.[gen.id]) : null;
+    const galTavern = isNamedGen ? getTavernUnitMeta(gen.id) : null;
+    const galRole = galTavern ? getTavernRoleMeta(galTavern.role) : null;
     const galGrowthEl = document.getElementById("gal-growth-line");
     if (galGrowthEl) {
-      galGrowthEl.textContent = galGrowth ? `Lv.${galGrowth.lv} · ${galGrowth.className}` : "";
+      const parts = [];
+      if (galGrowth) parts.push(`Lv.${galGrowth.lv} · ${galGrowth.className}`);
+      if (galTavern && galRole) parts.push(`酒馆 ${galTavern.tier}费 · ${galRole.name} · ${galTavern.kwLabel}`);
+      galGrowthEl.textContent = parts.join(" · ");
     }
 
     const gBaseHp = typeof gen.hp === 'number' ? gen.hp : (parseInt(gen.hp) || 0);

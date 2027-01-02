@@ -3,6 +3,14 @@
 // 碎片合成新装备的标准成本（攒满 20 枚同款碎片可直接合成出 1 星本体）
 export const SYNTHESIS_SHARD_COST = 20;
 
+// 三国杀大一统四槽位定义（武器 / 防具 / -1进攻马 / +1防御马）
+export const EQUIPMENT_SLOTS = {
+  weapon: { key: 'weapon', label: '武器', shortLabel: '武', icon: '🗡️' },
+  armor: { key: 'armor', label: '防具', shortLabel: '防', icon: '🦺' },
+  mount_off: { key: 'mount_off', label: '-1进攻马', shortLabel: '-1马', icon: '🐎' },
+  mount_def: { key: 'mount_def', label: '+1防御马', shortLabel: '+1马', icon: '🦄' }
+};
+
 export const EQUIPMENT_DATABASE = [
   // ================= 🗡️ 神兵武器 (主加攻击、暴击、横扫特技) =================
   {
@@ -194,6 +202,132 @@ export const EQUIPMENT_DATABASE = [
       5: { atk: 110, skill: "gangjin", skillName: "精钢寒铁", desc: "精钢寒铁：攻击力 +110，全军步兵攻击 +15" }
     }
   },
+  {
+    id: "zhuge_liannu",
+    name: "诸葛连弩",
+    slot: "weapon",
+    quality: "legendary",
+    icon: "🏹",
+    image: null,
+    exclusiveHero: "zhugeliang",
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "一息十矢，连杀不断！",
+    starStats: {
+      1: { atk: 18, spdBonus: 0.18, desc: "攻击 +18，攻速 +18%" },
+      2: { atk: 36, spdBonus: 0.26, desc: "攻击 +36，攻速 +26%" },
+      3: { atk: 62, spdBonus: 0.34, skill: "liannu", skillName: "连弩齐发", desc: "攻击 +62，攻速 +34%" },
+      4: { atk: 98, spdBonus: 0.42, desc: "攻击 +98，攻速 +42%" },
+      5: { atk: 145, spdBonus: 0.50, skill: "liannu_max", skillName: "万矢穿云", desc: "攻击 +145，攻速 +50%" }
+    }
+  },
+  {
+    id: "qinggang_jian",
+    name: "青釭剑",
+    slot: "weapon",
+    quality: "epic",
+    icon: "🗡️",
+    image: null,
+    exclusiveHero: "zhaoyun",
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "无视防具，削铁如泥。",
+    starStats: {
+      1: { atk: 20, pierce: 0.25, desc: "攻击 +20，破甲 +25%" },
+      2: { atk: 40, pierce: 0.40, desc: "攻击 +40，破甲 +40%" },
+      3: { atk: 68, pierce: 0.55, skill: "qinggang", skillName: "无视护甲", desc: "攻击 +68，破甲 +55%" },
+      4: { atk: 105, pierce: 0.72, desc: "攻击 +105，破甲 +72%" },
+      5: { atk: 155, pierce: 0.90, skill: "qinggang_max", skillName: "绝锋破甲", desc: "攻击 +155，破甲 +90%" }
+    }
+  },
+  {
+    id: "hanbing_jian",
+    name: "寒冰剑",
+    slot: "weapon",
+    quality: "epic",
+    icon: "❄️",
+    image: null,
+    exclusiveHero: null,
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "寒气凝锋，减速封喉。",
+    starStats: {
+      1: { atk: 16, stunChance: 0.12, desc: "攻击 +16，12% 冰缓" },
+      2: { atk: 34, stunChance: 0.18, desc: "攻击 +34，18% 冰缓" },
+      3: { atk: 60, stunChance: 0.25, skill: "hanbing", skillName: "玄冰控场", desc: "攻击 +60，25% 冰缓" },
+      4: { atk: 95, stunChance: 0.32, desc: "攻击 +95，32% 冰缓" },
+      5: { atk: 140, stunChance: 0.40, skill: "hanbing_max", skillName: "冰封千里", desc: "攻击 +140，40% 冰封" }
+    }
+  },
+  {
+    id: "guding_dao",
+    name: "古锭刀",
+    slot: "weapon",
+    quality: "common",
+    icon: "🔪",
+    image: null,
+    exclusiveHero: "sunjian",
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "孤军寡援，一刀断首。",
+    starStats: {
+      1: { atk: 16, crit: 0.08, desc: "攻击 +16，暴击 +8%" },
+      2: { atk: 32, crit: 0.14, desc: "攻击 +32，暴击 +14%" },
+      3: { atk: 56, crit: 0.20, skill: "guding", skillName: "绝斩", desc: "攻击 +56，暴击 +20%" },
+      4: { atk: 88, crit: 0.26, desc: "攻击 +88，暴击 +26%" },
+      5: { atk: 130, crit: 0.32, skill: "guding_max", skillName: "断魂刃", desc: "攻击 +130，暴击 +32%" }
+    }
+  },
+  {
+    id: "guanshi_fu",
+    name: "贯石斧",
+    slot: "weapon",
+    quality: "common",
+    icon: "🪓",
+    image: null,
+    exclusiveHero: "xuhuang",
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "重斧开山，势不可挡。",
+    starStats: {
+      1: { atk: 22, pierce: 0.10, desc: "攻击 +22，破甲 +10%" },
+      2: { atk: 44, pierce: 0.18, desc: "攻击 +44，破甲 +18%" },
+      3: { atk: 74, pierce: 0.26, skill: "guanshi", skillName: "必中重劈", desc: "攻击 +74，破甲 +26%" },
+      4: { atk: 112, pierce: 0.35, desc: "攻击 +112，破甲 +35%" },
+      5: { atk: 162, pierce: 0.45, skill: "guanshi_max", skillName: "碎岩断岳", desc: "攻击 +162，破甲 +45%" }
+    }
+  },
+  {
+    id: "zhuque_yushan",
+    name: "朱雀羽扇",
+    slot: "weapon",
+    quality: "legendary",
+    icon: "🪶",
+    image: null,
+    exclusiveHero: "zhouyu",
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "扇风起火，焚尽连营。",
+    starStats: {
+      1: { atk: 18, critDmg: 0.20, desc: "攻击 +18，暴伤 +20%" },
+      2: { atk: 38, critDmg: 0.32, desc: "攻击 +38，暴伤 +32%" },
+      3: { atk: 66, critDmg: 0.46, skill: "zhuque", skillName: "烈焰普攻", desc: "攻击 +66，暴伤 +46%" },
+      4: { atk: 106, critDmg: 0.62, desc: "攻击 +106，暴伤 +62%" },
+      5: { atk: 158, critDmg: 0.80, skill: "zhuque_max", skillName: "业火焚天", desc: "攻击 +158，暴伤 +80%" }
+    }
+  },
 
   // ================= 🛡️ 宝甲防具 (主加生命值、免伤、反伤特技) =================
   {
@@ -259,12 +393,96 @@ export const EQUIPMENT_DATABASE = [
       5: { hp: 750, skill: "shiqi_huti", skillName: "明光浩荡", desc: "明光浩荡：生命值 +750，周围友军生命上限 +50" }
     }
   },
+  {
+    id: "bagua_zhen",
+    name: "八卦阵",
+    slot: "armor",
+    quality: "legendary",
+    icon: "☯️",
+    image: null,
+    exclusiveHero: "zhugeliang",
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "阴阳流转，判红闪避。",
+    starStats: {
+      1: { hp: 110, dodge: 0.14, desc: "生命 +110，闪避 +14%" },
+      2: { hp: 230, dodge: 0.20, desc: "生命 +230，闪避 +20%" },
+      3: { hp: 390, dodge: 0.26, skill: "bagua", skillName: "判红避矢", desc: "生命 +390，闪避 +26%" },
+      4: { hp: 610, dodge: 0.32, desc: "生命 +610，闪避 +32%" },
+      5: { hp: 900, dodge: 0.38, skill: "bagua_max", skillName: "八阵玄机", desc: "生命 +900，闪避 +38%" }
+    }
+  },
+  {
+    id: "tengjia",
+    name: "藤甲",
+    slot: "armor",
+    quality: "epic",
+    icon: "🌿",
+    image: null,
+    exclusiveHero: "menghuo",
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "刀箭难伤，畏惧烈火。",
+    starStats: {
+      1: { hp: 130, defRed: 0.18, desc: "生命 +130，减伤 +18%" },
+      2: { hp: 270, defRed: 0.26, desc: "生命 +270，减伤 +26%" },
+      3: { hp: 460, defRed: 0.34, skill: "tengjia", skillName: "藤甲御矢", desc: "生命 +460，减伤 +34%" },
+      4: { hp: 720, defRed: 0.42, desc: "生命 +720，减伤 +42%" },
+      5: { hp: 1050, defRed: 0.50, skill: "tengjia_max", skillName: "南蛮重藤", desc: "生命 +1050，减伤 +50%" }
+    }
+  },
+  {
+    id: "baiyin_shizi",
+    name: "白银狮子",
+    slot: "armor",
+    quality: "legendary",
+    icon: "🦁",
+    image: null,
+    exclusiveHero: null,
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "单次受击上限封顶，危局回春。",
+    starStats: {
+      1: { hp: 140, defRed: 0.15, desc: "生命 +140，单伤封顶减伤" },
+      2: { hp: 300, defRed: 0.22, desc: "生命 +300，减伤 +22%" },
+      3: { hp: 520, defRed: 0.28, skill: "baiyin", skillName: "狮首护主", desc: "生命 +520，减伤 +28%" },
+      4: { hp: 800, defRed: 0.34, desc: "生命 +800，减伤 +34%" },
+      5: { hp: 1180, defRed: 0.40, skill: "baiyin_max", skillName: "银狮镇魄", desc: "生命 +1180，减伤 +40%" }
+    }
+  },
+  {
+    id: "renwang_dun",
+    name: "仁王盾",
+    slot: "armor",
+    quality: "common",
+    icon: "🛡️",
+    image: null,
+    exclusiveHero: null,
+    exclusiveHeroName: "三国杀神装",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "固守阵线，反震近敌。",
+    starStats: {
+      1: { hp: 100, reflect: 0.08, desc: "生命 +100，反伤 +8%" },
+      2: { hp: 220, reflect: 0.14, desc: "生命 +220，反伤 +14%" },
+      3: { hp: 380, reflect: 0.20, skill: "renwang", skillName: "仁王坚盾", desc: "生命 +380，反伤 +20%" },
+      4: { hp: 580, reflect: 0.28, desc: "生命 +580，反伤 +28%" },
+      5: { hp: 860, reflect: 0.36, skill: "renwang_max", skillName: "金汤不动", desc: "生命 +860，反伤 +36%" }
+    }
+  },
 
-  // ================= 🐎 坐骑名驹 / 奇物 (主加移动速度、闪避、突袭特技) =================
+  // ================= 🐎 -1 进攻马 (移速 / 射程 / 暴击 / 冲锋) =================
   {
     id: "chitu_ma",
     name: "赤兔神驹",
-    slot: "mount",
+    slot: "mount_off",
     quality: "legendary",
     icon: "🐎",
     image: "assets/equipment/chitu_ma.webp",
@@ -283,9 +501,74 @@ export const EQUIPMENT_DATABASE = [
     }
   },
   {
+    id: "dawan",
+    name: "大宛",
+    slot: "mount_off",
+    quality: "epic",
+    icon: "🐴",
+    image: null,
+    exclusiveHero: null,
+    exclusiveHeroName: "三国杀 -1 马",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "西域良驹，射程延伸。",
+    starStats: {
+      1: { speed: 0.3, rangeBonus: 35, desc: "移速 +0.3，射程 +35" },
+      2: { speed: 0.5, rangeBonus: 60, desc: "移速 +0.5，射程 +60" },
+      3: { speed: 0.8, rangeBonus: 85, skill: "dawan", skillName: "追击射程", desc: "移速 +0.8，射程 +85" },
+      4: { speed: 1.1, rangeBonus: 110, desc: "移速 +1.1，射程 +110" },
+      5: { speed: 1.4, rangeBonus: 140, skill: "dawan_max", skillName: "千里奔射", desc: "移速 +1.4，射程 +140" }
+    }
+  },
+  {
+    id: "zixing",
+    name: "紫骍",
+    slot: "mount_off",
+    quality: "common",
+    icon: "⚡",
+    image: null,
+    exclusiveHero: null,
+    exclusiveHeroName: "三国杀 -1 马",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "疾如电闪，锋锐暴击。",
+    starStats: {
+      1: { speed: 0.25, crit: 0.08, desc: "移速 +0.25，暴击 +8%" },
+      2: { speed: 0.45, crit: 0.14, desc: "移速 +0.45，暴击 +14%" },
+      3: { speed: 0.7, crit: 0.20, skill: "zixing", skillName: "电掣奇袭", desc: "移速 +0.7，暴击 +20%" },
+      4: { speed: 1.0, crit: 0.26, desc: "移速 +1.0，暴击 +26%" },
+      5: { speed: 1.3, crit: 0.34, skill: "zixing_max", skillName: "紫电破军", desc: "移速 +1.3，暴击 +34%" }
+    }
+  },
+  {
+    id: "huangbiao_ma",
+    name: "西凉黄骠马",
+    slot: "mount_off",
+    quality: "common",
+    icon: "🐴",
+    image: "assets/equipment/huangbiao_ma.webp",
+    exclusiveHero: null,
+    exclusiveHeroName: "全员通用",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝阁地摊 380 铜钱购买",
+    desc: "西凉边境骏马，脚力稳健耐旱，长途行军不可多得的好伙伴。",
+    starStats: {
+      1: { speed: 0.25, desc: "初阶：移动速度 +0.25" },
+      2: { speed: 0.45, desc: "熟络：移动速度 +0.45" },
+      3: { speed: 0.70, skill: "wenjian", skillName: "稳扎稳打", desc: "稳扎稳打：移速 +0.70，击退抗性 +50%" },
+      4: { speed: 1.00, desc: "矫健：移动速度 +1.00" },
+      5: { speed: 1.35, skill: "tuntian_zhu", skillName: "后勤奔驰", desc: "后勤奔驰：移速 +1.35，战局铜钱产速 +3/秒" }
+    }
+  },
+
+  // ================= 🦄 +1 防御马 (闪避 / 生命 / 避祸) =================
+  {
     id: "dilu_ma",
     name: "马中探花·的卢",
-    slot: "mount",
+    slot: "mount_def",
     quality: "epic",
     icon: "🦄",
     image: "assets/equipment/dilu_ma.webp",
@@ -304,24 +587,45 @@ export const EQUIPMENT_DATABASE = [
     }
   },
   {
-    id: "huangbiao_ma",
-    name: "西凉黄骠马",
-    slot: "mount",
+    id: "jueying",
+    name: "绝影",
+    slot: "mount_def",
     quality: "common",
-    icon: "🐴",
-    image: "assets/equipment/huangbiao_ma.webp",
-    exclusiveHero: null,
-    exclusiveHeroName: "全员通用",
+    icon: "🌑",
+    image: null,
+    exclusiveHero: "caocao",
+    exclusiveHeroName: "三国杀 +1 马",
     sourceBoss: null,
     sourceChapter: 1,
-    sourceDesc: "珍宝阁地摊 380 铜钱购买",
-    desc: "西凉边境骏马，脚力稳健耐旱，长途行军不可多得的好伙伴。",
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "奔行无影，化险为夷。",
     starStats: {
-      1: { speed: 0.25, desc: "初阶：移动速度 +0.25" },
-      2: { speed: 0.45, desc: "熟络：移动速度 +0.45" },
-      3: { speed: 0.70, skill: "wenjian", skillName: "稳扎稳打", desc: "稳扎稳打：移速 +0.70，击退抗性 +50%" },
-      4: { speed: 1.00, desc: "矫健：移动速度 +1.00" },
-      5: { speed: 1.35, skill: "tuntian_zhu", skillName: "后勤奔驰", desc: "后勤奔驰：移速 +1.35，战局铜钱产速 +3/秒" }
+      1: { speed: 0.25, hp: 70, desc: "移速 +0.25，生命 +70" },
+      2: { speed: 0.45, hp: 150, desc: "移速 +0.45，生命 +150" },
+      3: { speed: 0.70, hp: 260, dodge: 0.12, skill: "jueying", skillName: "绝影抗控", desc: "移速 +0.7，生命 +260，闪避 +12%" },
+      4: { speed: 0.95, hp: 400, dodge: 0.18, desc: "移速 +0.95，生命 +400，闪避 +18%" },
+      5: { speed: 1.25, hp: 580, dodge: 0.24, skill: "jueying_max", skillName: "暗影疾驰", desc: "移速 +1.25，生命 +580，闪避 +24%" }
+    }
+  },
+  {
+    id: "zhuahuang",
+    name: "爪黄飞电",
+    slot: "mount_def",
+    quality: "legendary",
+    icon: "👑",
+    image: null,
+    exclusiveHero: "caocao",
+    exclusiveHeroName: "三国杀 +1 马",
+    sourceBoss: null,
+    sourceChapter: 1,
+    sourceDesc: "珍宝集市 / 无尽试炼 / 酒馆战棋",
+    desc: "御赐龙驹，气度非凡。",
+    starStats: {
+      1: { speed: 0.35, hp: 90, dodge: 0.08, desc: "移速 +0.35，生命 +90，闪避 +8%" },
+      2: { speed: 0.60, hp: 190, dodge: 0.14, desc: "移速 +0.6，生命 +190，闪避 +14%" },
+      3: { speed: 0.90, hp: 330, dodge: 0.20, skill: "zhuahuang", skillName: "皇威御马", desc: "移速 +0.9，生命 +330，闪避 +20%" },
+      4: { speed: 1.25, hp: 510, dodge: 0.26, desc: "移速 +1.25，生命 +510，闪避 +26%" },
+      5: { speed: 1.65, hp: 740, dodge: 0.32, skill: "zhuahuang_max", skillName: "飞电龙骧", desc: "移速 +1.65，生命 +740，闪避 +32%" }
     }
   }
 ];
@@ -333,6 +637,13 @@ export const STAR_UPGRADE_COSTS = {
   4: { shards: 50, copper: 2500, silver: 250, goldIngots: 0 },
   5: { shards: 100, copper: 5000, silver: 500, goldIngots: 30 }
 };
+
+// 解析任意装备对应的标准四槽位（武器/防具/-1马/+1马）
+export function resolveEquipSlot(equipId) {
+  const base = EQUIPMENT_DATABASE.find(e => e.id === equipId);
+  if (!base) return 'mount_off';
+  return base.slot === 'mount' ? 'mount_off' : base.slot;
+}
 
 // 获取装备在特定星级的综合属性
 export function getEquipmentData(equipId, star = 1) {
@@ -347,7 +658,7 @@ export function getEquipmentData(equipId, star = 1) {
   };
 }
 
-// 计算某位武将当前穿戴的所有装备累加属性
+// 计算某位武将当前穿戴的所有装备累加属性（兼容四槽位与旧版 mount 键）
 export function calculateHeroEquipBonuses(heroLoadout, playerInventory) {
   const result = {
     atk: 0,
@@ -366,10 +677,19 @@ export function calculateHeroEquipBonuses(heroLoadout, playerInventory) {
     skills: []
   };
 
-  if (!heroLoadout) return result;
+  if (!heroLoadout || !playerInventory) return result;
 
-  ['weapon', 'armor', 'mount'].forEach(slot => {
-    const equipId = heroLoadout[slot];
+  const equipIds = [];
+  ['weapon', 'armor', 'mount_off', 'mount_def'].forEach(slot => {
+    const id = heroLoadout[slot];
+    if (id) equipIds.push(id);
+  });
+  if (heroLoadout.mount && !equipIds.includes(heroLoadout.mount)) {
+    const targetSlot = resolveEquipSlot(heroLoadout.mount);
+    if (!heroLoadout[targetSlot]) equipIds.push(heroLoadout.mount);
+  }
+
+  equipIds.forEach(equipId => {
     if (equipId && playerInventory[equipId]) {
       const star = playerInventory[equipId].star || 1;
       const data = getEquipmentData(equipId, star);
@@ -536,48 +856,147 @@ export function generateShopStock() {
       desc: "【军中精锐】双镜护胸，远程飞箭伤害大幅折减！"
     },
 
-    // --- 🐎 名驹坐骑专区 ---
+    // --- 🐎 -1进攻马 / +1防御马专区 ---
     {
       id: "shop_chitu_token",
       name: "赤兔神驹 (1星)",
-      category: "mount",
+      category: "mount_off",
       type: "item",
       equipId: "chitu_ma",
       currency: "goldIngots",
       price: 60,
       exclusiveHero: "lvbu",
-      exclusiveHeroName: "战神吕布 / 关羽专属",
+      exclusiveHeroName: "-1进攻马",
       icon: "🐎",
       image: "assets/equipment/chitu_ma.webp",
-      desc: "【神驹之首】人中吕布马中赤兔，开局极速冲锋带烈火！"
+      desc: "人中吕布，马中赤兔，移速暴击兼具。"
+    },
+    {
+      id: "shop_dawan",
+      name: "大宛 (1星)",
+      category: "mount_off",
+      type: "item",
+      equipId: "dawan",
+      currency: "silver",
+      price: 320,
+      exclusiveHero: null,
+      exclusiveHeroName: "-1进攻马",
+      icon: "🐴",
+      image: null,
+      desc: "西域良驹，移速与远程射程提升。"
     },
     {
       id: "shop_dilu_ma",
       name: "马中探花·的卢 (1星)",
-      category: "mount",
+      category: "mount_def",
       type: "item",
       equipId: "dilu_ma",
       currency: "silver",
       price: 350,
       exclusiveHero: "liubei",
-      exclusiveHeroName: "主公刘备专属",
+      exclusiveHeroName: "+1防御马",
       icon: "🦄",
       image: "assets/equipment/dilu_ma.webp",
-      desc: "【绝处逢生】大幅缩短技能冷却，濒死闪避后撤回血！"
+      desc: "一跃三丈，闪避与生存兼备。"
+    },
+    {
+      id: "shop_jueying",
+      name: "绝影 (1星)",
+      category: "mount_def",
+      type: "item",
+      equipId: "jueying",
+      currency: "copper",
+      price: 420,
+      exclusiveHero: "caocao",
+      exclusiveHeroName: "+1防御马",
+      icon: "🌑",
+      image: null,
+      desc: "奔行无影，移速与生命提升。"
+    },
+    {
+      id: "shop_zhuahuang",
+      name: "爪黄飞电 (1星)",
+      category: "mount_def",
+      type: "item",
+      equipId: "zhuahuang",
+      currency: "goldIngots",
+      price: 55,
+      exclusiveHero: "caocao",
+      exclusiveHeroName: "+1防御马",
+      icon: "👑",
+      image: null,
+      desc: "御赐龙驹，生命移速与闪避全面强化。"
     },
     {
       id: "shop_huangbiaoma",
       name: "西凉黄骠马 (1星)",
-      category: "mount",
+      category: "mount_off",
       type: "item",
       equipId: "huangbiao_ma",
       currency: "copper",
       price: 380,
       exclusiveHero: null,
-      exclusiveHeroName: "全员通用",
+      exclusiveHeroName: "-1进攻马",
       icon: "🐴",
       image: "assets/equipment/huangbiao_ma.webp",
-      desc: "【稳健战马】脚力耐旱，增加行军突进步伐与击退抗性！"
+      desc: "脚力稳健，行军提速。"
+    },
+    // --- 三国杀经典武器/防具补全 ---
+    {
+      id: "shop_zhuge_liannu",
+      name: "诸葛连弩 (1星)",
+      category: "weapon",
+      type: "item",
+      equipId: "zhuge_liannu",
+      currency: "goldIngots",
+      price: 55,
+      exclusiveHero: "zhugeliang",
+      exclusiveHeroName: "三国杀神装",
+      icon: "🏹",
+      image: null,
+      desc: "一息十矢，大幅提高攻速。"
+    },
+    {
+      id: "shop_bagua_zhen",
+      name: "八卦阵 (1星)",
+      category: "armor",
+      type: "item",
+      equipId: "bagua_zhen",
+      currency: "goldIngots",
+      price: 50,
+      exclusiveHero: "zhugeliang",
+      exclusiveHeroName: "三国杀神装",
+      icon: "☯️",
+      image: null,
+      desc: "阴阳流转，判红闪避。"
+    },
+    {
+      id: "shop_tengjia",
+      name: "藤甲 (1星)",
+      category: "armor",
+      type: "item",
+      equipId: "tengjia",
+      currency: "silver",
+      price: 320,
+      exclusiveHero: "menghuo",
+      exclusiveHeroName: "三国杀神装",
+      icon: "🌿",
+      image: null,
+      desc: "刀箭难伤，常驻减伤。"
+    },
+    {
+      id: "shop_baiyin_shizi",
+      name: "白银狮子 (1星)",
+      category: "armor",
+      type: "item",
+      equipId: "baiyin_shizi",
+      currency: "goldIngots",
+      price: 55,
+      exclusiveHero: null,
+      exclusiveHeroName: "三国杀神装",
+      icon: "🦁",
+      image: null,
+      desc: "狮首护主，高额生命与减伤。"
     },
 
     // --- 🧩 升星碎片特惠专区 (可用银两/铜钱购买升星) ---

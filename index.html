@@ -119,8 +119,8 @@
               <span>武库</span>
             </button>
             <button class="btn-sub-action" id="btn-menu-workshop">
-              <img src="assets/ui/icon_box_shield.webp" class="btn-sub-ui-icon" alt="神工坊" />
-              <span>神工坊</span>
+              <img src="assets/ui/icon_box_shield.webp" class="btn-sub-ui-icon" alt="将印馆" />
+              <span>将印馆</span>
             </button>
             <button class="btn-sub-action" id="btn-menu-sgs-sync" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
               <span class="nav-notify-dot hidden" id="menu-checkin-dot"></span>
@@ -693,7 +693,7 @@
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn-res-action" id="btn-res-to-armory" style="flex:1; background:#fffbeb; border:1.5px solid #d97706; color:#92400e; font-weight:800; padding:6px 8px; font-size:0.875rem;">武库</button>
-            <button class="btn-res-action btn-res-workshop" id="btn-res-to-workshop" style="flex:1; padding:6px 8px; font-size:0.875rem;">神工坊</button>
+            <button class="btn-res-action btn-res-workshop" id="btn-res-to-workshop" style="flex:1; padding:6px 8px; font-size:0.875rem;">将印馆</button>
             <button class="btn-res-action btn-res-map" id="btn-res-return-map" style="flex:1; padding:6px 8px; font-size:0.875rem; background:#f7f3eb; border:1.5px solid #cfc3a6; color:#3e362a; border-radius:10px; font-weight:800; cursor:pointer;">地图</button>
           </div>
         </div>
@@ -701,11 +701,11 @@
       </div>
     </div>
 
-    <!-- ================= 7. 军备神工坊科技树界面 (Workshop Screen) ================= -->
+    <!-- ================= 7. 三国杀将印馆界面 (General Seals Hall) ================= -->
     <section class="game-view hidden" id="view-workshop-screen">
       <header class="view-header-bar">
         <button class="btn-back-nav" id="btn-workshop-back">返回</button>
-        <h2 class="view-header-title">神工坊</h2>
+        <h2 class="view-header-title">将印馆</h2>
         <div class="header-currency-group">
           <div class="header-gold-pill" title="铜钱">
             <img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" />
@@ -719,9 +719,11 @@
       </header>
 
       <div class="workshop-container">
-        <div class="workshop-section-title" style="margin:4px 0 8px 0; font-size:0.98rem; font-weight:900; color:#78350f;">军需</div>
+        <div class="workshop-section-title" style="margin:6px 0 10px; font-size:0.98rem; font-weight:900; color:#1c1917;">将印</div>
+        <div class="seals-grid" id="workshop-seals-grid"></div>
 
-        <div class="workshop-grid grid-cols-3" style="margin-bottom:18px;">
+        <div class="workshop-section-title" style="margin:18px 0 10px; font-size:0.98rem; font-weight:900; color:#78350f;">钱庄</div>
+        <div class="workshop-grid grid-cols-2" style="max-width:520px; margin-bottom:12px;">
           <div class="shop-item-card">
             <div class="shop-item-icon"><img src="assets/ui/coin_silver.webp" alt="银两" style="width:32px; height:32px; image-rendering:pixelated; vertical-align:middle;" /></div>
             <div class="shop-item-name">换 100 银</div>
@@ -734,98 +736,6 @@
             <div class="shop-item-name">换 260 银</div>
             <div class="shop-item-desc">1200 铜钱</div>
             <button class="btn-buy-upgrade btn-copper-tone" id="btn-copper-exchange-260">1200 铜</button>
-          </div>
-
-          <div class="shop-item-card">
-            <div class="shop-item-icon">🛠️</div>
-            <div class="shop-item-name">城防 +150</div>
-            <div class="shop-item-desc">已加 <span id="val-copper-wall-hp">0</span></div>
-            <button class="btn-buy-upgrade btn-copper-tone" id="btn-copper-upgrade-wall">400 铜</button>
-          </div>
-        </div>
-
-        <div class="workshop-section-title" style="margin:12px 0 8px; font-size:0.98rem; font-weight:900; color:#1c1917;">战术</div>
-
-        <div class="workshop-grid grid-cols-5" id="workshop-army-tactic-grid" style="margin-bottom:18px;">
-          <div class="shop-item-card" id="card-up-army-dodge">
-            <div class="shop-item-icon">💨</div>
-            <div class="shop-item-name">闪避</div>
-            <div class="shop-item-desc"><span id="val-army-dodge-rank">Lv.0/5</span> · <span id="val-army-dodge-pct">+0%</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-dodge">140 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-army-stun-resist">
-            <div class="shop-item-icon">🛡️</div>
-            <div class="shop-item-name">抗控</div>
-            <div class="shop-item-desc"><span id="val-army-stun-resist-rank">Lv.0/5</span> · <span id="val-army-stun-resist-pct">+0%</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-stun-resist">130 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-army-crit">
-            <div class="shop-item-icon">💥</div>
-            <div class="shop-item-name">暴击</div>
-            <div class="shop-item-desc"><span id="val-army-crit-rank">Lv.0/5</span> · <span id="val-army-crit-pct">+0%</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-crit">150 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-army-lifesteal">
-            <div class="shop-item-icon">🩸</div>
-            <div class="shop-item-name">吸血</div>
-            <div class="shop-item-desc"><span id="val-army-lifesteal-rank">Lv.0/5</span> · <span id="val-army-lifesteal-pct">+0%</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-lifesteal">160 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-army-defense">
-            <div class="shop-item-icon">🥋</div>
-            <div class="shop-item-name">防御</div>
-            <div class="shop-item-desc"><span id="val-army-defense-rank">Lv.0/5</span> · <span id="val-army-defense-val">+0防</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-army-defense">120 银</button>
-          </div>
-        </div>
-
-        <div class="workshop-section-title" style="margin:12px 0 8px; font-size:0.98rem; font-weight:900; color:#1c1917;">兵械</div>
-
-        <div class="workshop-grid grid-cols-6" id="workshop-grid">
-          <div class="shop-item-card" id="card-up-infantry">
-            <div class="shop-item-icon">🛡️</div>
-            <div class="shop-item-name">步兵生命</div>
-            <div class="shop-item-desc">+60 · 已加 <span id="val-infantry-hp">0</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-infantry" data-cost="120">120 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-archer">
-            <div class="shop-item-icon">🏹</div>
-            <div class="shop-item-name">弓兵攻击</div>
-            <div class="shop-item-desc">+8 · 已加 <span id="val-archer-atk">0</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-archer" data-cost="150">150 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-economy">
-            <div class="shop-item-icon">🌾</div>
-            <div class="shop-item-name">产速</div>
-            <div class="shop-item-desc"><span id="val-economy-rate">12</span>/秒</div>
-            <button class="btn-buy-upgrade" id="btn-buy-economy" data-cost="200">200 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-bomb">
-            <div class="shop-item-icon">💣</div>
-            <div class="shop-item-name">炸弹伤害</div>
-            <div class="shop-item-desc">+90 · 已加 <span id="val-bomb-dmg">0</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-bomb" data-cost="180">180 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-castle">
-            <div class="shop-item-icon">🏰</div>
-            <div class="shop-item-name">城墙上限</div>
-            <div class="shop-item-desc">+500 · 已加 <span id="val-castle-hp">0</span></div>
-            <button class="btn-buy-upgrade" id="btn-buy-castle" data-cost="140">140 银</button>
-          </div>
-
-          <div class="shop-item-card" id="card-up-tower">
-            <div class="shop-item-icon">🗼</div>
-            <div class="shop-item-name">箭塔</div>
-            <div class="shop-item-desc">单发 28</div>
-            <button class="btn-buy-upgrade" id="btn-buy-tower" data-cost="160">160 银</button>
           </div>
         </div>
       </div>
@@ -915,16 +825,28 @@
                 <button class="btn-sub-action" id="btn-change-armor" style="background:#f7f3eb; border:1px solid #cfc3a6; padding:6px 14px; flex-direction:row;">装配</button>
               </div>
 
-              <div class="equip-slot-card" id="slot-card-mount" style="background:#fdfbf7; border:1.5px solid #e6dec9; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
-                <div class="slot-icon-box" style="width:56px; height:56px; background:#fffbeb; border:1.5px dashed #fcd34d; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem;" id="slot-icon-mount">🐎</div>
+              <div class="equip-slot-card" id="slot-card-mount_off" style="background:#fdfbf7; border:1.5px solid #e6dec9; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
+                <div class="slot-icon-box" style="width:56px; height:56px; background:#fffbeb; border:1.5px dashed #fcd34d; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem;" id="slot-icon-mount_off">🐎</div>
                 <div style="flex:1;">
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-weight:800; color:#1c1917; font-size:1rem;" id="slot-name-mount">坐骑 · 空</span>
-                    <span class="star-badge" id="slot-star-mount" style="color:#f59e0b; font-size:0.875rem;"></span>
+                    <span style="font-weight:800; color:#1c1917; font-size:1rem;" id="slot-name-mount_off">-1进攻马 · 空</span>
+                    <span class="star-badge" id="slot-star-mount_off" style="color:#f59e0b; font-size:0.875rem;"></span>
                   </div>
-                  <div style="font-size:0.875rem; color:#8c7d62; margin-top:2px;" id="slot-desc-mount"></div>
+                  <div style="font-size:0.875rem; color:#8c7d62; margin-top:2px;" id="slot-desc-mount_off"></div>
                 </div>
-                <button class="btn-sub-action" id="btn-change-mount" style="background:#f7f3eb; border:1px solid #cfc3a6; padding:6px 14px; flex-direction:row;">装配</button>
+                <button class="btn-sub-action" id="btn-change-mount_off" style="background:#f7f3eb; border:1px solid #cfc3a6; padding:6px 14px; flex-direction:row;">装配</button>
+              </div>
+
+              <div class="equip-slot-card" id="slot-card-mount_def" style="background:#fdfbf7; border:1.5px solid #e6dec9; border-radius:12px; padding:12px; display:flex; align-items:center; gap:14px;">
+                <div class="slot-icon-box" style="width:56px; height:56px; background:#f0f9ff; border:1.5px dashed #7dd3fc; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem;" id="slot-icon-mount_def">🦄</div>
+                <div style="flex:1;">
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-weight:800; color:#1c1917; font-size:1rem;" id="slot-name-mount_def">+1防御马 · 空</span>
+                    <span class="star-badge" id="slot-star-mount_def" style="color:#f59e0b; font-size:0.875rem;"></span>
+                  </div>
+                  <div style="font-size:0.875rem; color:#8c7d62; margin-top:2px;" id="slot-desc-mount_def"></div>
+                </div>
+                <button class="btn-sub-action" id="btn-change-mount_def" style="background:#f7f3eb; border:1px solid #cfc3a6; padding:6px 14px; flex-direction:row;">装配</button>
               </div>
             </div>
           </div>

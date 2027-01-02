@@ -1,5 +1,5 @@
 // 《吞食三国传》多槽位本地存档与影子备份管理器
-import { generateShopStock } from './equipment.js?v=20260904_1';
+import { generateShopStock, resolveEquipSlot } from './equipment.js?v=20260904_1';
 import { normalizeHeroProgressRecord } from './hero-progression.js';
 
 // 本地存档管理器 (支持多槽位存档、跨设备代码导出导入、名将装备武库与碎片升星)
@@ -163,6 +163,49 @@ export class SaveManager {
         armyDefenseRank: 0,
         ...(raw?.upgrades && typeof raw.upgrades === 'object' ? raw.upgrades : {})
       },
+      seals: (() => {
+        const u = (raw?.upgrades && typeof raw.upgrades === 'object') ? raw.upgrades : {};
+        const clampSeal = (n) => Math.max(0, Math.min(10, Math.floor(Number(n) || 0)));
+        if (raw?.seals && typeof raw.seals === 'object' && !Array.isArray(raw.seals)) {
+          return {
+            huwei: clampSeal(raw.seals.huwei),
+            shenshe: clampSeal(raw.seals.shenshe),
+            xiaoqi: clampSeal(raw.seals.xiaoqi),
+            qice: clampSeal(raw.seals.qice),
+            jiancheng: clampSeal(raw.seals.jiancheng)
+          };
+        }
+        // 无损迁移旧版 14 项神工坊科技等级 -> 5 枚三国杀将印
+        return {
+          huwei: clampSeal(Math.max(
+            Math.ceil((u.infantryHp || 0) / 35),
+            (u.armyDefenseRank || 0) * 2,
+            (u.armyStunResistRank || 0) * 2
+          )),
+          shenshe: clampSeal(Math.max(
+            Math.ceil((u.archerPower || 0) / 4),
+            (u.armyCritRank || 0) * 2,
+            u.towerDmg ? 3 : 0
+          )),
+          xiaoqi: clampSeal(Math.max(
+            (u.armyDodgeRank || 0) * 2,
+            (u.armyLifestealRank || 0) * 2
+          )),
+          qice: clampSeal(Math.max(
+            Math.ceil(Math.max(0, (u.economyRate || 12) - 12) / 2),
+            Math.ceil((u.bombPower || 0) / 35)
+          )),
+          jiancheng: clampSeal(Math.ceil(((u.castleHp || 0) + (u.copperWallHp || 0)) / 380))
+        };
+      })(),
+      tavernStats: (raw?.tavernStats && typeof raw.tavernStats === 'object')
+        ? {
+            games: Math.max(0, Math.floor(Number(raw.tavernStats.games) || 0)),
+            wins: Math.max(0, Math.floor(Number(raw.tavernStats.wins) || 0)),
+            top4: Math.max(0, Math.floor(Number(raw.tavernStats.top4) || 0)),
+            bestRank: Math.max(0, Math.floor(Number(raw.tavernStats.bestRank) || 0))
+          }
+        : { games: 0, wins: 0, top4: 0, bestRank: 0 },
       inventory: (raw?.inventory && typeof raw.inventory === 'object') ? raw.inventory : {
         jingtiejian: { star: 1 },
         mingguang_kai: { star: 1 },
@@ -174,9 +217,30 @@ export class SaveManager {
         chitu_ma: 0,
         qinglong_dao: 0
       },
-      generalEquip: (raw?.generalEquip && typeof raw.generalEquip === 'object') ? raw.generalEquip : {
-        liubei: { weapon: "jingtiejian", armor: "mingguang_kai", mount: "huangbiao_ma" }
-      },
+      generalEquip: (() => {
+        const src = (raw?.generalEquip && typeof raw.generalEquip === 'object' && !Array.isArray(raw.generalEquip))
+          ? raw.generalEquip
+          : { liubei: { weapon: "jingtiejian", armor: "mingguang_kai", mount_off: "huangbiao_ma", mount_def: null } };
+        const migrated = {};
+        Object.keys(src).forEach(hId => {
+          const entry = (src[hId] && typeof src[hId] === 'object') ? src[hId] : {};
+          const next = {
+            weapon: entry.weapon || null,
+            armor: entry.armor || null,
+            mount_off: entry.mount_off || null,
+            mount_def: entry.mount_def || null
+          };
+          // 无损迁移旧版单坐骑槽 mount -> -1进攻马 / +1防御马
+          if (entry.mount) {
+            const targetSlot = resolveEquipSlot(entry.mount);
+            if ((targetSlot === 'mount_off' || targetSlot === 'mount_def') && !next[targetSlot]) {
+              next[targetSlot] = entry.mount;
+            }
+          }
+          migrated[hId] = next;
+        });
+        return migrated;
+      })(),
       shopStock: (raw?.shopStock && Array.isArray(raw.shopStock) && raw.shopStock.length > 0) ? raw.shopStock : generateShopStock(),
       claimedStarChests: (raw?.claimedStarChests && Array.isArray(raw.claimedStarChests)) ? [...raw.claimedStarChests] : [],
       dailyCheckinClaims: (raw?.dailyCheckinClaims && typeof raw.dailyCheckinClaims === 'object')

@@ -82,9 +82,53 @@ export const FACTION_STAR_CHESTS = {
   ]
 };
 
+// ================= 🔖 三国杀将印馆 · 五大将印配置 =================
+export const GENERAL_SEALS_CONFIG = [
+  {
+    id: "huwei",
+    name: "虎卫印",
+    icon: "🛡️",
+    maxLevel: 10,
+    statText: (lv) => `步血+${lv * 35} · 防+${lv * 4} · 抗控+${lv * 4}%`
+  },
+  {
+    id: "shenshe",
+    name: "神射印",
+    icon: "🏹",
+    maxLevel: 10,
+    statText: (lv) => `弓攻+${lv * 4} · 暴+${lv * 2}%${lv >= 3 ? " · 箭塔" : " · 3级箭塔"}`
+  },
+  {
+    id: "xiaoqi",
+    name: "骁骑印",
+    icon: "🐎",
+    maxLevel: 10,
+    statText: (lv) => `闪避+${(lv * 1.8).toFixed(1)}% · 吸血+${(lv * 1.8).toFixed(1)}%`
+  },
+  {
+    id: "qice",
+    name: "奇策印",
+    icon: "📜",
+    maxLevel: 10,
+    statText: (lv) => `产速+${lv * 2}/s · 火雷+${lv * 35}`
+  },
+  {
+    id: "jiancheng",
+    name: "坚城印",
+    icon: "🏰",
+    maxLevel: 10,
+    statText: (lv) => `城墙上限 +${lv * 380}`
+  }
+];
+
+export function getSealUpgradeCost(currentLevel) {
+  return 100 + Math.max(0, Number(currentLevel) || 0) * 35;
+}
+
 if (typeof window !== 'undefined') {
   window.MILITARY_RANKS = MILITARY_RANKS;
   window.getMilitaryRank = getMilitaryRank;
   window.FACTION_STAR_CHESTS = FACTION_STAR_CHESTS;
+  window.GENERAL_SEALS_CONFIG = GENERAL_SEALS_CONFIG;
 }
 

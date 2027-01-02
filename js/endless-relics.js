@@ -1,5 +1,11 @@
 // 《吞食三国传》无尽试炼 · 三国杀神装与坐骑 6 格肉鸽构筑数据与纯函数
 
+// 与武库大一统装备库 ID 对齐映射（坐骑 ID 兼容）
+export const ENDLESS_TO_ARMORY_ID_MAP = {
+  chitu: 'chitu_ma',
+  dilu: 'dilu_ma'
+};
+
 export const ENDLESS_RELIC_SLOTS = {
   weapon: { key: 'weapon', label: '武器', shortLabel: '武', max: 2 },
   armor: { key: 'armor', label: '防具', shortLabel: '防', max: 2 },
