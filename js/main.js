@@ -6741,7 +6741,7 @@ class PushWarGameApp {
         <div class="piece-stage">
           <div class="piece-pedestal"></div>
           ${shield}
-          <img src="${unit.avatar}" alt="${unit.name}" />
+          <img src="${unit.avatar}" alt="${unit.name}" draggable="false" />
           ${eqIcons ? `<div class="piece-eq-row">${eqIcons}</div>` : ""}
         </div>
         <div class="piece-nameplate">${unit.name}<em>${unit.atk}</em></div>
@@ -6768,13 +6768,28 @@ class PushWarGameApp {
         if (entry) {
           cell.innerHTML = this._buildTavernUnitHtml(entry.unit, false);
           cell.draggable = true;
-          cell.addEventListener("dragstart", () => {
+          cell.addEventListener("dragstart", (ev) => {
             this.tavernSelection = { type: "board", col: c, row: 0 };
+            cell.classList.add("is-dragging");
+            if (ev.dataTransfer) {
+              ev.dataTransfer.effectAllowed = "move";
+              ev.dataTransfer.setData("text/plain", `board:${c}`);
+            }
+          });
+          cell.addEventListener("dragend", () => {
+            cell.classList.remove("is-dragging");
           });
         }
-        cell.addEventListener("dragover", (ev) => ev.preventDefault());
+        cell.addEventListener("dragover", (ev) => {
+          ev.preventDefault();
+          cell.classList.add("is-drop-hover");
+        });
+        cell.addEventListener("dragleave", () => {
+          cell.classList.remove("is-drop-hover");
+        });
         cell.addEventListener("drop", (ev) => {
           ev.preventDefault();
+          cell.classList.remove("is-drop-hover");
           this._handleTavernBoardCellAction(c, 0);
         });
         cell.addEventListener("click", () => this._handleTavernBoardCellAction(c, 0));
@@ -6981,7 +6996,7 @@ class PushWarGameApp {
       slot.className = `tavern-bench-slot ${unit ? "has-unit" : ""} ${unit?.star >= 2 ? "is-golden" : ""} ${isSel ? "is-selected" : ""}`;
       if (unit) {
         this._preloadTavernSprite(unit.heroId, unit.avatar);
-        slot.innerHTML = `<img src="${unit.avatar}" alt="${unit.name}" /><span>${"★".repeat(unit.star > 1 ? unit.star : 0)}${unit.name}</span>`;
+        slot.innerHTML = `<img src="${unit.avatar}" alt="${unit.name}" draggable="false" /><span>${"★".repeat(unit.star > 1 ? unit.star : 0)}${unit.name}</span>`;
         slot.draggable = true;
         slot.addEventListener("dragstart", () => {
           this.tavernSelection = { type: "bench", idx };

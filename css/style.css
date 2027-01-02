@@ -9657,6 +9657,31 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
   transform: translateY(-3px);
 }
 
+#view-tavern-screen .tavern-player-zone .tavern-cell .tavern-piece,
+#view-tavern-screen .tavern-player-zone .tavern-cell img,
+#view-tavern-screen .tavern-bench-slot img {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#view-tavern-screen .tavern-grid-1x7.has-selection .tavern-cell:not(.is-selected) {
+  border-style: dashed;
+  border-color: rgba(125, 211, 252, 0.62);
+  background: linear-gradient(180deg, rgba(24, 52, 92, 0.68), rgba(12, 24, 46, 0.82));
+}
+
+#view-tavern-screen .tavern-player-zone .tavern-cell.is-drop-hover {
+  border-color: #fde047;
+  border-style: solid;
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.52);
+  transform: translateY(-2px);
+}
+
+#view-tavern-screen .tavern-player-zone .tavern-cell.is-dragging {
+  opacity: 0.55;
+}
+
 #view-tavern-screen .tavern-player-zone .piece-stage {
   width: 68px;
   height: 68px;

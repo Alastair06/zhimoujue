@@ -1,5 +1,5 @@
 // 《三国英雄传》100% 离线 PWA 缓存引擎 (Service Worker)
-const CACHE_NAME = 'sanguo-yingxiongzhuan-v3.3.0';
+const CACHE_NAME = 'sanguo-yingxiongzhuan-v3.3.1';
 
 const PRECACHE_ASSETS = [
   './',

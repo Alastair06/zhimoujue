@@ -1203,10 +1203,10 @@ export class TavernCombatSim {
 
     const spawn = (entry, team, synBuff, slotIdx = 0) => {
       const src = entry.unit;
-      // 炉石 1×7 上下对峙：红方在上 (y=0.95)，蓝方在下 (y=3.05)，左→右排位 (x ∈ 0.5..6.5)
+      // 炉石 1×7 上下对峙：拉开初始纵深（红方 y=0.58 在上，蓝方 y=3.42 在下），左→右排位 (x ∈ 0.5..6.5)
       const colSlot = Math.max(0, Math.min(6, Number.isFinite(entry.col) ? entry.col : slotIdx));
       const x = colSlot + 0.5;
-      const y = team === 'blue' ? 3.05 : 0.95;
+      const y = team === 'blue' ? 3.42 : 0.58;
       const godMult = src.camp === 'god' ? (1 + (synBuff.godAllPct || 0)) : 1;
       const maxHp = Math.round(src.maxHp * godMult);
       let atk = Math.round(src.atk * godMult * (src.camp === 'shu' ? (1 + (synBuff.shuAtkPct || 0)) : 1));
@@ -1472,6 +1472,12 @@ export class TavernCombatSim {
       });
     }
 
+    // 开战 0.45s 对峙亮相：两军先隔楚河列阵，再冲锋交战（空阵则直接判负不拖延）
+    if (this.time < 0.45) {
+      this._checkFinish();
+      return;
+    }
+
     for (const u of this.units) {
       if (!u.alive) continue;
       if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - step * 4);
@@ -1494,11 +1500,11 @@ export class TavernCombatSim {
 
       const spdMult = u.slowTimer > 0 ? 0.55 : 1;
       if (bestDist > u.range) {
-        const moveSpd = (u.role === 'xiaoqi' ? 1.85 : 1.35) * spdMult;
+        const moveSpd = (u.role === 'xiaoqi' ? 1.55 : 1.15) * spdMult;
         const dx = (target.x - u.x) / Math.max(0.01, bestDist);
         const dy = (target.y - u.y) / Math.max(0.01, bestDist);
         u.x = Math.max(0.4, Math.min(6.6, u.x + dx * moveSpd * step));
-        u.y = Math.max(0.45, Math.min(3.55, u.y + dy * moveSpd * step));
+        u.y = Math.max(0.42, Math.min(3.58, u.y + dy * moveSpd * step));
       } else {
         u.atkCd -= step * spdMult;
         if (u.atkCd <= 0) {
