@@ -1,4 +1,4 @@
-// 《吞食三国传》多槽位本地存档与影子备份管理器
+// 《三国英雄传》多槽位本地存档与影子备份管理器
 import { generateShopStock, resolveEquipSlot } from './equipment.js?v=20260904_1';
 import { normalizeHeroProgressRecord } from './hero-progression.js';
 

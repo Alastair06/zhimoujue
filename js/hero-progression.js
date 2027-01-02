@@ -1,4 +1,4 @@
-// 《吞食三国传》曹操传式名将成长与兵种三阶转职系统 (Lv.1~30 + Lv.10一转 + Lv.20二转)
+// 《三国英雄传》曹操传式名将成长与兵种三阶转职系统 (Lv.1~30 + Lv.10一转 + Lv.20二转)
 
 export const MAX_HERO_LEVEL = 30;
 export const PROMOTE_T1_LEVEL = 10;

@@ -1,4 +1,4 @@
-// 《吞食三国传》家庭每日打卡只读同步引擎
+// 《三国英雄传》家庭每日打卡只读同步引擎
 // 严格遵循只读边界：仅向私有仓库 Alastair06/family-checkin-data 发起 GET 请求，
 // Token 与解锁快照仅存于用户本地浏览器 localStorage，私有原画仅缓存于本地 IndexedDB。
 

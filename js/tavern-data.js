@@ -1,4 +1,4 @@
-// 《吞食三国传》三国酒馆战棋 · 炉石酒馆节奏（1~2本小兵精锐 / 3~5本50名将 / 酒馆锦囊）
+// 《三国英雄传》三国酒馆战棋 · 炉石酒馆节奏（1~2本小兵精锐 / 3~5本50名将 / 酒馆锦囊）
 import { SGS_GENERALS_50, SGS_BY_HERO_ID } from './sgs-generals-data.js';
 
 export const TAVERN_ROLES = {

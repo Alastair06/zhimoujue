@@ -1,4 +1,4 @@
-// 《吞食三国传》战场七大地形天幕、远景地貌与天气粒子渲染引擎
+// 《三国英雄传》战场七大地形天幕、远景地貌与天气粒子渲染引擎
 
 export function renderBattlefieldSky(battle, ctx, w, gTop) {
   const theme = battle.battlefieldTheme || 'plains';

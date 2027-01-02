@@ -1,7 +1,7 @@
 {
-  "name": "吞食三国传",
-  "short_name": "吞食三国",
-  "description": "汉魏烽烟 · 像素破阵 · 战法连携 · 武庙封侯 · 纯前端零依赖独立战棋演义",
+  "name": "三国英雄传",
+  "short_name": "三国英雄传",
+  "description": "黑漆鎏金三国杀体系 · 3D 炉石酒馆战棋 · 双语演义征战 · 离线 PWA 战略游戏",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

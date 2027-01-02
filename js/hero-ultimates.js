@@ -1,4 +1,4 @@
-// 《吞食三国传》名将怒气专属无双必杀技库 (Active Hero Ultimates)
+// 《三国英雄传》名将怒气专属无双必杀技库 (Active Hero Ultimates)
 // 兵略平衡版：削减全屏秒杀，划定前锋交锋半径，规范攻城震荡，让兵种调度与战术克制重归核心。
 import { SGS_ULTIMATES_50 } from './sgs-skills.js';
 

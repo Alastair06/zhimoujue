@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>吞食三国传</title>
+  <title>三国英雄传</title>
   
   <!-- PWA & Standalone App Support -->
   <link rel="manifest" href="manifest.json">
@@ -14,11 +14,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="吞食三国传">
+  <meta name="apple-mobile-web-app-title" content="三国英雄传">
   <link rel="apple-touch-icon" href="assets/ui/pwa-icon-192.png">
   <link rel="icon" type="image/png" href="assets/ui/pwa-icon-192.png">
 
-  <link rel="stylesheet" href="css/style.css?v=20270102_321">
+  <link rel="stylesheet" href="css/style.css?v=20270102_322">
 </head>
 <body>
 
@@ -44,8 +44,8 @@
       <header class="title-top-bar">
         <div class="title-brand-corner">
           <div class="title-wordmark-row">
-            <h1 class="main-game-logo"><span class="logo-top">吞食三国传</span></h1>
-            <span class="title-vermilion-seal" aria-hidden="true">三国</span>
+            <h1 class="main-game-logo"><span class="logo-top">三国英雄传</span></h1>
+            <span class="title-vermilion-seal" aria-hidden="true">演武</span>
           </div>
           <div class="title-lord-strip">
             <button type="button" class="title-rank-seal" id="title-player-rank" title="武庙官阶">义从伍长</button>
@@ -1240,7 +1240,7 @@
       <div class="orientation-phone-icon">📱</div>
       <h3 style="margin:8px 0; font-size:1.3rem; color:#1e293b; font-weight:900;">请旋转手机至【横屏】模式 🔄</h3>
       <p style="margin:4px 0 16px 0; font-size:0.88rem; color:#64748b; line-height:1.4;">
-        《吞食三国传》为宽屏宏大推线战场，横屏可尽享排兵布阵之绝佳指挥手感！
+        《三国英雄传》为宽屏宏大推线战场，横屏可尽享排兵布阵之绝佳指挥手感！
       </p>
       <button id="btn-dismiss-orientation-tip" style="padding:8px 20px; border-radius:10px; border:1px solid #cbd5e1; background:#f1f5f9; color:#334155; font-size:0.85rem; font-weight:bold; cursor:pointer;">
         忽略提示 · 强制进入 ➡️
@@ -1254,14 +1254,14 @@
       <div style="font-size:3.5rem; margin-bottom:8px;">📱</div>
       <h2 style="font-size:1.5rem; color:#b91c1c; margin-bottom:6px; font-family:'Songti SC', serif; font-weight:900;">独立桌面 App · 离线畅玩指南</h2>
       <p style="color:#64748b; font-size:0.9rem; margin-bottom:16px;">
-        《吞食三国传》已全面适配 PWA 离线技术，添加到桌面后可免除浏览器地址栏，全屏沉浸、零网络飞行模式亦可秒开畅玩！
+        《三国英雄传》已全面适配 PWA 离线技术，添加到桌面后可免除浏览器地址栏，全屏沉浸、零网络飞行模式亦可秒开畅玩！
       </p>
 
       <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px; text-align:left; font-size:0.9rem; line-height:1.7; margin-bottom:18px;">
         <div style="font-weight:bold; color:#1e293b; margin-bottom:6px;">🍎 iPad / iPhone (Safari 浏览器)：</div>
         <div style="color:#475569;">1. 点击 Safari 底部或右上角 <strong>分享按钮 ( <span style="font-size:1.1rem;">↗️</span> )</strong></div>
         <div style="color:#475569;">2. 下拉菜单中选择 <strong>“添加到主屏幕 ➕”</strong></div>
-        <div style="color:#475569;">3. 回到桌面点击<strong>《吞食三国》</strong>图标，即可全屏独占畅玩！</div>
+        <div style="color:#475569;">3. 回到桌面点击<strong>《三国英雄传》</strong>图标，即可全屏独占畅玩！</div>
         
         <div style="font-weight:bold; color:#1e293b; margin:10px 0 6px 0;">🤖 Android / PC Chrome / Edge：</div>
         <div style="color:#475569;">• 点击浏览器地址栏右侧 <strong>“安装 💻”</strong> 图标或菜单中的 <strong>“安装到应用”</strong> 即可一键生成独立桌面程序。</div>
@@ -1524,7 +1524,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20270102_321"></script>
+  <script type="module" src="js/main.js?v=20270102_322"></script>
   <script>
     if ('serviceWorker' in navigator) {
       let swRefreshing = false;
@@ -1540,10 +1540,10 @@
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
           .then((reg) => {
             reg.update().catch(() => {});
-            console.log('【吞食三国传】PWA 离线服务已就绪:', reg.scope);
+            console.log('【三国英雄传】PWA 离线服务已就绪:', reg.scope);
           })
           .catch((err) => {
-            console.warn('【吞食三国传】PWA 离线服务注册提示:', err);
+            console.warn('【三国英雄传】PWA 离线服务注册提示:', err);
           });
       });
     }

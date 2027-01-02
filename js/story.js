@@ -1,4 +1,4 @@
-// 《吞食三国传》四大势力专属历史战役剧本库 (蜀汉传 · 曹魏传 · 东吴传 · 群雄传)
+// 《三国英雄传》四大势力专属历史战役剧本库 (蜀汉传 · 曹魏传 · 东吴传 · 群雄传)
 import { FACTION_INFOS, WEI_CHAPTERS, WU_CHAPTERS, QUN_CHAPTERS } from './campaigns-data.js?v=20261002_1';
 import { SGS_GENERALS_50 } from './sgs-generals-data.js';
 import { getChapterEnglishData, speakEnglishText } from './story-english-data.js';

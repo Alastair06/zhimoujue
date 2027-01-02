@@ -1,4 +1,4 @@
-// 《吞食三国传》三国杀 50 大名将元数据、武庙官阶与势力星级宝箱配置
+// 《三国英雄传》三国杀 50 大名将元数据、武庙官阶与势力星级宝箱配置
 import { SGS_GENERALS_50 } from './sgs-generals-data.js';
 
 export const HERO_META = Object.fromEntries(

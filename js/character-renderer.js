@@ -1,4 +1,4 @@
-// 《吞食三国传》高品质手绘像素与名将战斗动画渲染引擎
+// 《三国英雄传》高品质手绘像素与名将战斗动画渲染引擎
 
 // 安全的原生圆角矩形绘制函数
 function safeRoundRect(ctx, x, y, width, height, radius) {
