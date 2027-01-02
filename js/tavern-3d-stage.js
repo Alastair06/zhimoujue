@@ -1,5 +1,10 @@
 import * as THREE from './vendor/three.module.min.js';
-import { buildTavernUnitMesh, animateTavernUnitMesh } from './tavern-3d-models.js';
+import {
+  buildTavernUnitMesh,
+  animateTavernUnitMesh,
+  disposeTavernUnitMesh,
+  preloadKayKitPack
+} from './tavern-3d-models.js';
 
 const TILE_SIZE = 1.32;
 const BOARD_COLS = 8;
@@ -218,6 +223,7 @@ export class Tavern3DStage {
     this._buildCornerBraziersAndBanners();
     this._buildEmberParticles();
     this._buildSelectionRims();
+    preloadKayKitPack();
 
     this._bindEvents();
     this.enabled = true;
@@ -637,6 +643,7 @@ export class Tavern3DStage {
 
   _clearAllUnits() {
     for (const rec of this.unitHandles.values()) {
+      disposeTavernUnitMesh(rec.handle);
       this.scene.remove(rec.handle.root);
     }
     this.unitHandles.clear();
@@ -663,6 +670,7 @@ export class Tavern3DStage {
       return existing;
     }
     if (existing) {
+      disposeTavernUnitMesh(existing.handle);
       this.scene.remove(existing.handle.root);
     }
     const handle = buildTavernUnitMesh(unit, isRed);
@@ -671,6 +679,7 @@ export class Tavern3DStage {
       handle, sig, team: isRed ? 'red' : 'blue',
       lastHp: unit.hp ?? unit.maxHp ?? 100,
       lastRecoil: 0,
+      pendingAttack: false,
       data: unit,
       prevX: 0,
       prevZ: 0
@@ -720,6 +729,7 @@ export class Tavern3DStage {
     // 移除多余模型
     for (const [key, rec] of this.unitHandles.entries()) {
       if (!aliveKeys.has(key)) {
+        disposeTavernUnitMesh(rec.handle);
         this.scene.remove(rec.handle.root);
         this.unitHandles.delete(key);
       }
@@ -765,7 +775,6 @@ export class Tavern3DStage {
       rec.prevZ = wp.z;
 
       rec.handle.root.position.set(wp.x, 0, wp.z);
-      rec.handle.root.visible = u.alive;
 
       // 朝向目标（简洁按最近存活敌军转向）
       const foes = sim.units.filter(f => f.team !== u.team && f.alive);
@@ -785,8 +794,9 @@ export class Tavern3DStage {
       }
       rec.lastHp = u.hp;
 
-      // 挥刀剑气弧光
+      // 挥刀剑气弧光 + 触发骨骼攻击动画
       if ((u.recoil || 0) > rec.lastRecoil + 0.35 && u.alive) {
+        rec.pendingAttack = true;
         this._spawnSlashArc(wp.x, wp.z, rec.handle.root.rotation.y, u.team === 'blue' ? 0x7dd3fc : 0xf87171);
       }
       rec.lastRecoil = u.recoil || 0;
@@ -795,6 +805,7 @@ export class Tavern3DStage {
 
     for (const [key, rec] of this.unitHandles.entries()) {
       if (!aliveKeys.has(key)) {
+        disposeTavernUnitMesh(rec.handle);
         this.scene.remove(rec.handle.root);
         this.unitHandles.delete(key);
       }
@@ -978,11 +989,14 @@ export class Tavern3DStage {
       this.selectRim.scale.setScalar(sc);
     }
 
-    // 棋子程序动画
+    // 棋子骨骼动画与底座特效
     for (const rec of this.unitHandles.values()) {
       const u = rec.data;
+      const atkTrig = Boolean(rec.pendingAttack);
+      rec.pendingAttack = false;
       animateTavernUnitMesh(rec.handle, {
         moving: this.mode === 'combat' ? Boolean(rec.moving) : false,
+        attackTriggered: this.mode === 'combat' ? atkTrig : false,
         recoil: this.mode === 'combat' ? (u.recoil || 0) : 0,
         selected: this.mode === 'prep' ? Boolean(rec.isSelected) : false,
         alive: this.mode === 'combat' ? Boolean(u.alive) : true,
@@ -1033,7 +1047,7 @@ export class Tavern3DStage {
     for (const [key, rec] of this.unitHandles.entries()) {
       const u = rec.data;
       if (this.mode === 'combat' && !u.alive) continue;
-      const headH = (rec.handle.isMounted ? 1.98 : 1.56) * (u.star >= 3 ? 1.14 : (u.star === 2 ? 1.06 : 1.0));
+      const headH = (u.star >= 3 ? 1.88 : (u.star === 2 ? 1.72 : 1.56));
       const p = this._projectToScreen(rec.handle.root.position.x, rec.handle.root.position.y + headH, rec.handle.root.position.z);
       if (!p) continue;
 

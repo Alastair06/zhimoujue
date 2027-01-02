@@ -45,6 +45,7 @@ import {
   TavernMatchState
 } from './tavern-engine.js';
 import { Tavern3DStage } from './tavern-3d-stage.js';
+import { preloadKayKitPack } from './tavern-3d-models.js';
 import { SaveManager } from './save-manager.js';
 import { sgsSync, getLocalDateStr } from './sgs-sync.js';
 import { SgsHandManager, SGS_CARDS, COUNTERABLE_PVP_CARDS } from './sgs-cards.js';
@@ -6465,6 +6466,7 @@ class PushWarGameApp {
       const dailyBuffs = sgsSync.getTodayBattleBuffs ? sgsSync.getTodayBattleBuffs() : null;
       this.tavernMatch = new TavernMatchState({ unlockedHeroIds: unlocked, checkinBuffs: dailyBuffs });
       this.tavernSelection = null;
+      preloadKayKitPack();
       this.renderTavernLordPicker();
       const modal = document.getElementById("modal-tavern-lord-pick");
       if (!modal) {
