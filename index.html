@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="assets/ui/pwa-icon-192.png">
   <link rel="icon" type="image/png" href="assets/ui/pwa-icon-192.png">
 
-  <link rel="stylesheet" href="css/style.css?v=20270102_251">
+  <link rel="stylesheet" href="css/style.css?v=20270102_300">
 </head>
 <body>
 
@@ -1005,6 +1005,7 @@
         </div>
         <div class="tavern-header-right">
           <span class="tavern-event-pill hidden" id="tavern-event-pill"></span>
+          <button type="button" class="tavern-speed-btn tavern-cam-btn" id="btn-tavern-cam" title="切换3D视角">3D俯视</button>
           <button type="button" class="tavern-speed-btn" id="btn-tavern-speed">1x</button>
         </div>
       </header>
@@ -1013,8 +1014,15 @@
         <!-- 左侧：自走棋羁绊图腾柱 -->
         <aside class="tavern-synergy-bar" id="tavern-synergy-bar" aria-label="势力职业羁绊"></aside>
 
-        <!-- 中央：2.5D 倾斜棋盘 + 战台石阶备战席 / 全屏实时战斗画布 -->
+        <!-- 中央：真 3D WebGL 战台 + 备战席 / 2D 兜底 -->
         <div class="tavern-arena-wrap">
+          <div class="tavern-3d-viewport" id="tavern-3d-viewport" aria-label="3D三国酒馆战台">
+            <canvas id="tavern-3d-canvas"></canvas>
+            <div class="tavern-3d-hud-layer" id="tavern-3d-hud-layer"></div>
+            <div class="tavern-3d-corner-tag is-blue">我方阵地</div>
+            <div class="tavern-3d-corner-tag is-red" id="tavern-3d-opp-tag">敌阵预览</div>
+          </div>
+
           <div class="tavern-prep-stage" id="tavern-prep-stage">
             <div class="tavern-board-perspective">
               <div class="tavern-board-shell">
@@ -1485,7 +1493,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20270102_251"></script>
+  <script type="module" src="js/main.js?v=20270102_300"></script>
   <script>
     if ('serviceWorker' in navigator) {
       let swRefreshing = false;

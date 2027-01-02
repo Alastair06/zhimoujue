@@ -1,5 +1,5 @@
 // 《吞食三国传》100% 离线 PWA 缓存引擎 (Service Worker)
-const CACHE_NAME = 'tunshi-sanguo-v2.5.1';
+const CACHE_NAME = 'tunshi-sanguo-v3.0.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -16,6 +16,11 @@ const PRECACHE_ASSETS = [
   './js/endless-relics.js',
   './js/tavern-data.js',
   './js/tavern-engine.js',
+  './js/tavern-3d-models.js',
+  './js/tavern-3d-stage.js',
+  './js/vendor/three.module.min.js',
+  './js/vendor/GLTFLoader.js',
+  './js/vendor/BufferGeometryUtils.js',
   './js/ui-meta.js',
   './js/save-manager.js',
   './js/game-engine.js',

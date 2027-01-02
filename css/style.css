@@ -8869,3 +8869,203 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
   .shop-spell-icon { font-size: 1.35rem; }
   .shop-spell-desc { display: none; }
 }
+
+/* ================= v3.0.0 真 3D 三国酒馆战台（Three.js WebGL） ================= */
+.tavern-3d-viewport {
+  display: none;
+}
+
+.tavern-cam-btn {
+  display: none;
+}
+
+#view-tavern-screen.is-3d-active .tavern-cam-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: rgba(212, 168, 83, 0.65);
+  color: #fde68a;
+  background: rgba(34, 26, 18, 0.9);
+  font-weight: 800;
+}
+
+#view-tavern-screen.is-3d-active .tavern-arena-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+#view-tavern-screen.is-3d-active .tavern-3d-viewport {
+  display: block;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(212, 168, 83, 0.58);
+  background: #0b101b;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(255, 240, 198, 0.12);
+}
+
+#tavern-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tavern-3d-hud-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tavern-3d-corner-tag {
+  position: absolute;
+  top: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+.tavern-3d-corner-tag.is-blue {
+  left: 10px;
+  background: rgba(15, 36, 70, 0.82);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  color: #dbeafe;
+}
+
+.tavern-3d-corner-tag.is-red {
+  right: 10px;
+  background: rgba(74, 18, 28, 0.82);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fee2e2;
+}
+
+#view-tavern-screen.is-3d-active .tavern-prep-stage {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+}
+
+#view-tavern-screen.is-3d-active .tavern-board-perspective {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#view-tavern-screen.is-3d-active .tavern-combat-stage {
+  position: absolute;
+  inset: auto 0 10px 0;
+  height: auto;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 10px;
+}
+
+#view-tavern-screen.is-3d-active .tavern-combat-stage.hidden {
+  display: none;
+}
+
+#view-tavern-screen.is-3d-active #tavern-board-canvas {
+  display: none;
+}
+
+#view-tavern-screen.is-3d-active #tavern-hand-cards {
+  position: static;
+  pointer-events: auto;
+}
+
+/* 3D 棋子投影头顶名牌与血条（严格 >= 13px） */
+.hud3d-unit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  pointer-events: none;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.hud3d-top {
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: #e2e8f0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.hud3d-unit.is-gold .hud3d-top {
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.9), 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.hud3d-bar {
+  width: 52px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(8, 11, 18, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.hud3d-hp {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+  transition: width 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud3d-unit.is-enemy .hud3d-hp {
+  background: linear-gradient(90deg, #b91c1c, #f87171);
+}
+
+.hud3d-name {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.80);
+  border: 1px solid rgba(212, 168, 83, 0.36);
+  color: #f7f1e1;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.22;
+}
+
+.hud3d-unit.is-enemy .hud3d-name {
+  border-color: rgba(248, 113, 113, 0.42);
+}
+
+.hud3d-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 0.95rem;
+  font-weight: 900;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 1);
+  pointer-events: none;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+@media (max-height: 500px) {
+  .tavern-3d-corner-tag { display: none; }
+  .hud3d-top { display: none; }
+  .hud3d-bar { width: 38px; height: 4px; }
+  .hud3d-name { padding: 0 4px; }
+  #view-tavern-screen.is-3d-active .tavern-bench-bar { padding: 2px 6px; }
+}
