@@ -108,17 +108,20 @@ export const TAVERN_STARTER_FALLBACK_BY_TIER = {
   5: ['lvbu', 'zhangjiao', 'shen_guanyu']
 };
 
-// 8 路三国主公（开局三选一，30 血淘汰制）
+// 8 路三国主公（开局三选一，30 血淘汰制，头像直读 SGS_BY_HERO_ID）
 export const TAVERN_LORDS = [
-  { id: 'liubei',     name: '刘备',   title: '昭烈帝', camp: 'shu', hp: 30, powerName: '仁德', powerCost: 1, powerDesc: '随机友军 +20 血/+4 攻', avatar: 'assets/characters/liubei_128.webp' },
-  { id: 'caocao',     name: '曹操',   title: '魏武帝', camp: 'wei', hp: 30, powerName: '奸雄', powerCost: 2, powerDesc: '招募 1 名当前阶随机将', avatar: 'assets/characters/caocao_128.webp' },
-  { id: 'sunquan',    name: '孙权',   title: '吴大帝', camp: 'wu',  hp: 30, powerName: '制衡', powerCost: 0, powerDesc: '免费刷新 1 次酒馆', avatar: 'assets/characters/sunquan_128.webp' },
-  { id: 'yuanshao',   name: '袁绍',   title: '河北王', camp: 'qun', hp: 30, powerName: '乱击', powerCost: 1, powerDesc: '下战开场齐射敌阵 35 伤', avatar: 'assets/characters/yuanshao_128.webp' },
-  { id: 'zhugeliang', name: '诸葛亮', title: '卧龙相', camp: 'shu', hp: 30, powerName: '观星', powerCost: 1, powerDesc: '刷新并下回合 +1 金币', avatar: 'assets/characters/zhugeliang_128.png' },
-  { id: 'lvbu',       name: '吕布',   title: '飞将军', camp: 'qun', hp: 30, powerName: '无双', powerCost: 2, powerDesc: '最高攻友军 +6 攻并获圣盾', avatar: 'assets/characters/lvbu_128.webp' },
-  { id: 'sunce',      name: '孙策',   title: '小霸王', camp: 'wu',  hp: 30, powerName: '激昂', powerCost: 1, powerDesc: '下次购入武将 +30 血/+5 攻', avatar: 'assets/characters/sunce_128.webp' },
-  { id: 'huatuo',     name: '华佗',   title: '神医',   camp: 'qun', hp: 30, powerName: '青囊', powerCost: 2, powerDesc: '主公回 2 血，前排 +30 血', avatar: 'assets/characters/huatuo_128.webp' }
-];
+  { id: 'liubei',     name: '刘备',   title: '昭烈帝', camp: 'shu', hp: 30, powerName: '仁德', powerCost: 1, powerDesc: '随机友军 +20 血/+4 攻' },
+  { id: 'caocao',     name: '曹操',   title: '魏武帝', camp: 'wei', hp: 30, powerName: '奸雄', powerCost: 2, powerDesc: '招募 1 名当前阶随机将' },
+  { id: 'sunquan',    name: '孙权',   title: '吴大帝', camp: 'wu',  hp: 30, powerName: '制衡', powerCost: 0, powerDesc: '免费刷新 1 次酒馆' },
+  { id: 'yuanshao',   name: '袁绍',   title: '河北王', camp: 'qun', hp: 30, powerName: '乱击', powerCost: 1, powerDesc: '下战开场齐射敌阵 35 伤' },
+  { id: 'zhugeliang', name: '诸葛亮', title: '卧龙相', camp: 'shu', hp: 30, powerName: '观星', powerCost: 1, powerDesc: '刷新并下回合 +1 金币' },
+  { id: 'lvbu',       name: '吕布',   title: '飞将军', camp: 'qun', hp: 30, powerName: '无双', powerCost: 2, powerDesc: '最高攻友军 +6 攻并获圣盾' },
+  { id: 'sunce',      name: '孙策',   title: '小霸王', camp: 'wu',  hp: 30, powerName: '激昂', powerCost: 1, powerDesc: '下次购入武将 +30 血/+5 攻' },
+  { id: 'huatuo',     name: '华佗',   title: '神医',   camp: 'qun', hp: 30, powerName: '青囊', powerCost: 2, powerDesc: '主公回 2 血，前排 +30 血' }
+].map(l => ({
+  ...l,
+  avatar: SGS_BY_HERO_ID[l.id]?.pixelAvatar || `assets/characters/${l.id}.webp`
+}));
 
 // 战斗中可选手动施放的三国杀锦囊（每场随机发 2 张，不点亦可全自动）
 export const TAVERN_HAND_CARDS = [

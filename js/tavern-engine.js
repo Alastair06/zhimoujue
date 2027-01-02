@@ -1,0 +1,1482 @@
+// 《吞食三国传》三国酒馆战棋引擎 · 8 路诸侯吃鸡 + 8×3 全自动战斗 + 2 张可选锦囊
+import {
+  TAVERN_ROLES,
+  TAVERN_FACTIONS,
+  TAVERN_UNITS,
+  TAVERN_STARTER_FALLBACK_BY_TIER,
+  TAVERN_LORDS,
+  TAVERN_HAND_CARDS,
+  TAVERN_EQUIP_IDS,
+  getTavernUnitMeta,
+  getTavernRoleMeta,
+  getTavernFactionMeta
+} from './tavern-data.js';
+import { getEquipmentData } from './equipment.js';
+
+const BENCH_SIZE = 6;
+const BOARD_COLS = 4;
+const BOARD_ROWS = 3;
+const TIER_UPGRADE_BASE_COST = { 1: 5, 2: 7, 3: 8, 4: 10, 5: 0 };
+const SHOP_SIZE_BY_TIER = { 1: 3, 2: 4, 3: 4, 4: 5, 5: 5 };
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function pickRandom(arr) {
+  if (!Array.isArray(arr) || arr.length === 0) return null;
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function cloneEquipSummary(equipId) {
+  const data = getEquipmentData(equipId, 2);
+  if (!data) return null;
+  return {
+    id: data.id,
+    name: data.name,
+    icon: data.icon,
+    slot: data.slot,
+    stats: { ...data.stats }
+  };
+}
+
+let _uidSeq = 1;
+function nextUid() {
+  return `tu_${_uidSeq++}`;
+}
+
+export function createTavernUnitInstance(heroId, star = 1, extra = {}) {
+  const meta = getTavernUnitMeta(heroId) || TAVERN_UNITS.liubei;
+  const starMult = star === 1 ? 1 : (star === 2 ? 1.9 : 3.2);
+  const baseHp = Math.round(meta.hp * starMult);
+  const baseAtk = Math.round(meta.atk * starMult);
+  const bonusHp = Number(extra.bonusHp) || 0;
+  const bonusAtk = Number(extra.bonusAtk) || 0;
+  return {
+    uid: extra.uid || nextUid(),
+    heroId: meta.id,
+    name: meta.name,
+    camp: meta.camp,
+    faction: meta.faction,
+    role: meta.role,
+    tier: meta.tier,
+    avatar: meta.avatar,
+    star,
+    baseHp,
+    baseAtk,
+    bonusHp,
+    bonusAtk,
+    maxHp: baseHp + bonusHp,
+    atk: baseAtk + bonusAtk,
+    range: meta.range,
+    atkSpeed: meta.atkSpeed,
+    keyword: meta.keyword,
+    kwLabel: meta.kwLabel,
+    kwDesc: meta.kwDesc,
+    ultName: meta.ultName,
+    hasShield: Boolean(extra.hasShield ?? (meta.keyword === 'shield')),
+    battlecryUsed: Boolean(extra.battlecryUsed),
+    equips: Array.isArray(extra.equips) ? [...extra.equips] : []
+  };
+}
+
+export function recalcUnitStats(unit) {
+  if (!unit) return unit;
+  const meta = getTavernUnitMeta(unit.heroId);
+  const starMult = unit.star === 1 ? 1 : (unit.star === 2 ? 1.9 : 3.2);
+  unit.baseHp = Math.round((meta?.hp || 200) * starMult);
+  unit.baseAtk = Math.round((meta?.atk || 24) * starMult);
+  let eqHp = 0;
+  let eqAtk = 0;
+  for (const eqId of (unit.equips || [])) {
+    const eq = getEquipmentData(eqId, 2);
+    if (eq?.stats?.hp) eqHp += Math.round(eq.stats.hp * 0.45);
+    if (eq?.stats?.atk) eqAtk += Math.round(eq.stats.atk * 0.45);
+  }
+  unit.maxHp = unit.baseHp + (unit.bonusHp || 0) + eqHp;
+  unit.atk = unit.baseAtk + (unit.bonusAtk || 0) + eqAtk;
+  return unit;
+}
+
+export function computeActiveSynergies(units = []) {
+  const uniqueByHero = new Map();
+  for (const u of units) {
+    if (u && u.heroId && !uniqueByHero.has(u.heroId)) {
+      uniqueByHero.set(u.heroId, u);
+    }
+  }
+  const factionCounts = {};
+  const roleCounts = {};
+  for (const u of uniqueByHero.values()) {
+    factionCounts[u.camp] = (factionCounts[u.camp] || 0) + 1;
+    roleCounts[u.role] = (roleCounts[u.role] || 0) + 1;
+  }
+
+  const list = [];
+  const activeTierOf = (count, thresholds) => {
+    let tier = 0;
+    for (let i = 0; i < thresholds.length; i++) {
+      if (count >= thresholds[i]) tier = i + 1;
+    }
+    return tier;
+  };
+  const nextThresholdOf = (count, thresholds) => thresholds.find(t => count < t) || null;
+
+  Object.values(TAVERN_FACTIONS).forEach(f => {
+    const count = factionCounts[f.key] || 0;
+    if (count <= 0) return;
+    const activeTier = activeTierOf(count, f.thresholds);
+    list.push({
+      key: `faction_${f.key}`,
+      id: f.key,
+      type: 'faction',
+      name: f.name,
+      icon: f.icon,
+      count,
+      activeTier,
+      nextThreshold: nextThresholdOf(count, f.thresholds),
+      thresholds: f.thresholds,
+      desc: f.desc
+    });
+  });
+
+  Object.values(TAVERN_ROLES).forEach(r => {
+    const count = roleCounts[r.key] || 0;
+    if (count <= 0) return;
+    const activeTier = activeTierOf(count, r.thresholds);
+    list.push({
+      key: `role_${r.key}`,
+      id: r.key,
+      type: 'role',
+      name: r.name,
+      icon: r.icon,
+      count,
+      activeTier,
+      nextThreshold: nextThresholdOf(count, r.thresholds),
+      thresholds: r.thresholds,
+      desc: r.desc
+    });
+  });
+
+  list.sort((a, b) => (b.activeTier - a.activeTier) || (b.count - a.count));
+
+  const buffs = {
+    weiDR: 0,
+    shuAtkPct: 0,
+    wuSpeedPct: 0,
+    wuFireDmg: 0,
+    qunCritDmg: 0,
+    qunKillHeal: 0,
+    godAllPct: 0,
+    huweiShieldPct: 0,
+    xiaoqiCrit: 0,
+    shensheSpeedPct: 0,
+    shensheRange: 0,
+    moushiRage: 0,
+    moushiUltPct: 0,
+    fuzuoRegenPct: 0
+  };
+
+  for (const s of list) {
+    if (s.activeTier <= 0) continue;
+    const i = s.activeTier - 1;
+    if (s.id === 'wei') buffs.weiDR = [0.12, 0.24, 0.38][i] || 0.38;
+    if (s.id === 'shu') buffs.shuAtkPct = [0.15, 0.32, 0.55][i] || 0.55;
+    if (s.id === 'wu') { buffs.wuSpeedPct = [0.18, 0.38, 0.65][i] || 0.65; buffs.wuFireDmg = [8, 16, 26][i] || 26; }
+    if (s.id === 'qun') { buffs.qunCritDmg = [0.35, 0.75][i] || 0.75; buffs.qunKillHeal = [0.14, 0.22][i] || 0.22; }
+    if (s.id === 'god') buffs.godAllPct = [0.15, 0.35, 0.60][i] || 0.60;
+    if (s.id === 'huwei') buffs.huweiShieldPct = [0.20, 0.40, 0.65][i] || 0.65;
+    if (s.id === 'xiaoqi') buffs.xiaoqiCrit = [0.25, 0.50][i] || 0.50;
+    if (s.id === 'shenshe') { buffs.shensheSpeedPct = [0.25, 0.55][i] || 0.55; buffs.shensheRange = 0.8; }
+    if (s.id === 'moushi') { buffs.moushiRage = [35, 70][i] || 70; buffs.moushiUltPct = [0.25, 0.55][i] || 0.55; }
+    if (s.id === 'fuzuo') buffs.fuzuoRegenPct = [0.03, 0.06][i] || 0.06;
+  }
+
+  return { list, buffs };
+}
+
+export class TavernMatchState {
+  constructor({ unlockedHeroIds = [], checkinBuffs = null } = {}) {
+    this.phase = 'lord_pick'; // lord_pick | prep | combat | ended
+    this.round = 0;
+    this.gold = 3;
+    this.maxGold = 3;
+    this.bonusNextGold = 0;
+    this.tavernTier = 1;
+    this.upgradeCost = TIER_UPGRADE_BASE_COST[1];
+    this.freeRolls = 0;
+    this.shopFrozen = false;
+    this.shop = [];
+    this.board = []; // [{ col, row, unit }]
+    this.bench = new Array(BENCH_SIZE).fill(null);
+    this.itemBag = []; // [equipId, ...]
+    this.pendingDiscovers = []; // [{ id, choices }]
+    this.nextCombatVolley = 0;
+    this.nextBuyBuff = false;
+    this.powerUsed = false;
+    this.lastEventText = '';
+    this.lastCombatSummary = null;
+    this.finalRank = 0;
+    this.rewards = null;
+    this.deployedHeroHistory = new Set();
+
+    // 每日打卡正向加成
+    const cb = checkinBuffs || {};
+    this.checkinPerkActive = Boolean(cb.sport || cb.eng || cb.math || cb.study || (Array.isArray(cb.tags) && cb.tags.length > 0));
+    if (this.checkinPerkActive) {
+      this.freeRolls = 1;
+    }
+
+    // 严格绑定 Kimi 已解锁名将池；若某阶不足 3 将，自动用本阶基础将兜底
+    const validUnlocked = [...new Set((unlockedHeroIds || []).filter(id => Boolean(TAVERN_UNITS[id])))];
+    this.unlockedCount = validUnlocked.length;
+    this.poolByTier = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+    this.fallbackUsedTiers = [];
+    for (let t = 1; t <= 5; t++) {
+      const fromUnlocked = validUnlocked.filter(id => TAVERN_UNITS[id].tier === t);
+      const tierPool = [...fromUnlocked];
+      if (tierPool.length < 3) {
+        const fb = TAVERN_STARTER_FALLBACK_BY_TIER[t] || [];
+        let usedFb = false;
+        for (const id of fb) {
+          if (tierPool.length >= 3) break;
+          if (!tierPool.includes(id)) {
+            tierPool.push(id);
+            usedFb = true;
+          }
+        }
+        if (usedFb) this.fallbackUsedTiers.push(t);
+      }
+      this.poolByTier[t] = tierPool;
+    }
+
+    this.lordChoices = shuffle(TAVERN_LORDS).slice(0, 3);
+    this.players = [];
+    this.playerId = null;
+    this.currentOpponentId = null;
+    this.elimOrder = [];
+  }
+
+  getPlayer() {
+    return this.players.find(p => p.id === this.playerId) || null;
+  }
+
+  getOpponent() {
+    return this.players.find(p => p.id === this.currentOpponentId) || null;
+  }
+
+  getMaxBoardSize() {
+    return Math.min(7, 2 + Math.max(1, this.round));
+  }
+
+  getActiveSynergies() {
+    return computeActiveSynergies(this.board.map(e => e.unit));
+  }
+
+  getLeaderboard() {
+    const alive = this.players.filter(p => p.alive).sort((a, b) => b.hp - a.hp || b.tavernTier - a.tavernTier);
+    const dead = this.players.filter(p => !p.alive).sort((a, b) => (a.rank || 99) - (b.rank || 99));
+    return [...alive, ...dead];
+  }
+
+  pickLord(lordId) {
+    const chosen = TAVERN_LORDS.find(l => l.id === lordId) || this.lordChoices[0];
+    this.playerId = chosen.id;
+    const others = shuffle(TAVERN_LORDS.filter(l => l.id !== chosen.id)).slice(0, 7);
+    this.players = [
+      {
+        id: chosen.id,
+        name: chosen.name,
+        title: chosen.title,
+        camp: chosen.camp,
+        avatar: chosen.avatar,
+        hp: 30,
+        maxHp: 30,
+        tavernTier: 1,
+        alive: true,
+        isHuman: true,
+        powerName: chosen.powerName,
+        powerCost: chosen.powerCost,
+        powerDesc: chosen.powerDesc,
+        wins: 0,
+        board: [],
+        rank: 0
+      },
+      ...others.map(l => ({
+        id: l.id,
+        name: l.name,
+        title: l.title,
+        camp: l.camp,
+        avatar: l.avatar,
+        hp: 30,
+        maxHp: 30,
+        tavernTier: 1,
+        alive: true,
+        isHuman: false,
+        powerName: l.powerName,
+        powerCost: l.powerCost,
+        powerDesc: l.powerDesc,
+        wins: 0,
+        board: [],
+        rank: 0
+      }))
+    ];
+    this.phase = 'prep';
+    this.startPrepRound();
+    return chosen;
+  }
+
+  _buildCandidatePool(maxTier) {
+    const list = [];
+    for (let t = 1; t <= maxTier; t++) {
+      const weight = Math.max(1, 6 - (maxTier - t));
+      const ids = this.poolByTier[t] || [];
+      for (const id of ids) {
+        for (let k = 0; k < weight; k++) list.push(id);
+      }
+    }
+    return list.length > 0 ? list : this.poolByTier[1];
+  }
+
+  _generateShopOffers(tier) {
+    const size = SHOP_SIZE_BY_TIER[tier] || 4;
+    const pool = this._buildCandidatePool(tier);
+    const offers = [];
+    for (let i = 0; i < size; i++) {
+      const heroId = pickRandom(pool);
+      const meta = getTavernUnitMeta(heroId);
+      if (meta) {
+        offers.push({
+          offerId: nextUid(),
+          heroId: meta.id,
+          cost: 3,
+          sold: false
+        });
+      }
+    }
+    return offers;
+  }
+
+  _updateAiBoards() {
+    const targetCount = Math.min(7, Math.max(1, Math.min(this.round + 1, 2 + Math.floor(this.round * 0.75))));
+    for (const p of this.players) {
+      if (p.isHuman || !p.alive) continue;
+      p.tavernTier = Math.min(5, 1 + Math.floor(this.round / 2.2));
+      const pool = this._buildCandidatePool(p.tavernTier);
+      const placements = [];
+      const usedCells = new Set();
+      const frontCols = [0, 1];
+      const backCols = [2, 3];
+      for (let i = 0; i < targetCount; i++) {
+        const heroId = pickRandom(pool);
+        const meta = getTavernUnitMeta(heroId);
+        const star = this.round >= 8 && Math.random() < 0.25 ? 3 : (this.round >= 4 && Math.random() < 0.42 ? 2 : 1);
+        const unit = createTavernUnitInstance(heroId, star, {
+          bonusHp: this.round * 6,
+          bonusAtk: Math.floor(this.round * 1.4)
+        });
+        // 给高星 AI 单位偶尔配装
+        if (star >= 2 && Math.random() < 0.45) {
+          unit.equips.push(pickRandom(TAVERN_EQUIP_IDS));
+          recalcUnitStats(unit);
+        }
+        const isRanged = (meta?.range || 1.2) > 2;
+        const preferredCols = isRanged ? backCols : frontCols;
+        let placed = null;
+        for (const c of shuffle(preferredCols)) {
+          for (const r of shuffle([0, 1, 2])) {
+            const key = `${c}_${r}`;
+            if (!usedCells.has(key)) {
+              usedCells.add(key);
+              placed = { col: c, row: r, unit };
+              break;
+            }
+          }
+          if (placed) break;
+        }
+        if (!placed) {
+          for (let c = 0; c < BOARD_COLS; c++) {
+            for (let r = 0; r < BOARD_ROWS; r++) {
+              const key = `${c}_${r}`;
+              if (!usedCells.has(key)) {
+                usedCells.add(key);
+                placed = { col: c, row: r, unit };
+                break;
+              }
+            }
+            if (placed) break;
+          }
+        }
+        if (placed) placements.push(placed);
+      }
+      p.board = placements;
+    }
+  }
+
+  startPrepRound() {
+    this.round += 1;
+    this.phase = 'prep';
+    const baseMax = Math.min(10, 2 + this.round);
+    const checkinBonus = (this.round === 1 && this.checkinPerkActive) ? 1 : 0;
+    this.maxGold = Math.min(10, baseMax + checkinBonus);
+    this.gold = Math.min(12, this.maxGold + this.bonusNextGold);
+    this.bonusNextGold = 0;
+    this.powerUsed = false;
+
+    if (this.round > 1 && this.tavernTier < 5) {
+      this.upgradeCost = Math.max(0, this.upgradeCost - 1);
+    }
+
+    if (this.shopFrozen) {
+      this.shopFrozen = false;
+      // 保留冻结商品，仅补齐已售空位
+      if (this.shop.length === 0) this.shop = this._generateShopOffers(this.tavernTier);
+    } else {
+      this.shop = this._generateShopOffers(this.tavernTier);
+    }
+
+    // 触发每回合结束成长词条 (scaling)
+    if (this.round > 1) {
+      for (const e of this.board) {
+        const u = e.unit;
+        if (u.keyword === 'scaling') {
+          if (u.heroId === 'xiahoudun') u.bonusHp += 15;
+          else if (u.heroId === 'lvmeng') { u.bonusAtk += 2; u.bonusHp += 12; }
+          else if (u.heroId === 'weiyan') u.bonusAtk += 4;
+          else if (u.heroId === 'sunjian') {
+            this.board.forEach(x => { x.unit.bonusHp += 10; recalcUnitStats(x.unit); });
+          } else if (u.heroId === 'sunshangxiang') u.bonusAtk += 5;
+          else if (u.heroId === 'jiangwei') { u.bonusHp += 25; u.bonusAtk += 5; }
+          else if (u.heroId === 'luxun') u.bonusAtk += 6;
+          else if (u.heroId === 'shen_lvbu') { u.bonusAtk += 10; u.bonusHp += 40; }
+          else u.bonusHp += 10;
+          recalcUnitStats(u);
+        }
+      }
+    }
+
+    this._updateAiBoards();
+    const aliveAis = this.players.filter(p => !p.isHuman && p.alive);
+    if (aliveAis.length > 0) {
+      this.currentOpponentId = pickRandom(aliveAis).id;
+    }
+    this.syncHumanBoardRef();
+  }
+
+  syncHumanBoardRef() {
+    const human = this.getPlayer();
+    if (human) {
+      human.tavernTier = this.tavernTier;
+      human.board = this.board;
+    }
+  }
+
+  _firstEmptyBenchIdx() {
+    return this.bench.findIndex(slot => slot === null);
+  }
+
+  _allOwnedEntriesByHero(heroId, star) {
+    const res = [];
+    this.board.forEach((e, idx) => {
+      if (e.unit.heroId === heroId && e.unit.star === star) {
+        res.push({ loc: 'board', idx, col: e.col, row: e.row, unit: e.unit });
+      }
+    });
+    this.bench.forEach((u, idx) => {
+      if (u && u.heroId === heroId && u.star === star) {
+        res.push({ loc: 'bench', idx, unit: u });
+      }
+    });
+    return res;
+  }
+
+  buyShopCard(shopIdx) {
+    if (this.phase !== 'prep') return { ok: false, reason: '非备战阶段' };
+    const offer = this.shop[shopIdx];
+    if (!offer || offer.sold) return { ok: false, reason: '已售出' };
+    if (this.gold < offer.cost) return { ok: false, reason: '金币不足' };
+
+    // 允许在备战席满但能直接凑成三连时购买
+    const sameCopies = this._allOwnedEntriesByHero(offer.heroId, 1);
+    const emptyIdx = this._firstEmptyBenchIdx();
+    if (emptyIdx === -1 && sameCopies.length < 2) {
+      return { ok: false, reason: '备战席已满' };
+    }
+
+    this.gold -= offer.cost;
+    offer.sold = true;
+    const unit = createTavernUnitInstance(offer.heroId, 1, this.nextBuyBuff ? { bonusHp: 30, bonusAtk: 5 } : {});
+    this.nextBuyBuff = false;
+
+    if (emptyIdx !== -1) {
+      this.bench[emptyIdx] = unit;
+    } else {
+      // 暂存等待三连立即合走
+      this.bench.push(unit);
+    }
+
+    const merged = this.checkAndApplyTriples(offer.heroId);
+    if (this.bench.length > BENCH_SIZE) {
+      this.bench.length = BENCH_SIZE;
+    }
+    this.lastEventText = merged ? `三连金卡：${unit.name}！` : `招募 ${unit.name}`;
+    return { ok: true, unit, merged };
+  }
+
+  checkAndApplyTriples(heroId) {
+    let anyMerged = false;
+    for (const star of [1, 2]) {
+      const copies = this._allOwnedEntriesByHero(heroId, star);
+      if (copies.length >= 3) {
+        const picked = copies.slice(0, 3);
+        const anchorBoard = picked.find(p => p.loc === 'board');
+        let sumBonusHp = 0;
+        let sumBonusAtk = 0;
+        let shield = false;
+        const equips = [];
+        for (const c of picked) {
+          sumBonusHp += (c.unit.bonusHp || 0);
+          sumBonusAtk += (c.unit.bonusAtk || 0);
+          if (c.unit.hasShield) shield = true;
+          for (const eq of (c.unit.equips || [])) {
+            if (equips.length < 2 && !equips.includes(eq)) equips.push(eq);
+          }
+        }
+        // 移除旧的 3 张（按倒序移除数组索引）
+        const boardIdxs = picked.filter(p => p.loc === 'board').map(p => p.idx).sort((a, b) => b - a);
+        const benchIdxs = picked.filter(p => p.loc === 'bench').map(p => p.idx).sort((a, b) => b - a);
+        for (const bi of boardIdxs) this.board.splice(bi, 1);
+        for (const si of benchIdxs) {
+          if (si < BENCH_SIZE) this.bench[si] = null;
+          else this.bench.splice(si, 1);
+        }
+
+        const golden = createTavernUnitInstance(heroId, star + 1, {
+          bonusHp: sumBonusHp,
+          bonusAtk: sumBonusAtk,
+          hasShield: shield,
+          battlecryUsed: true,
+          equips
+        });
+        recalcUnitStats(golden);
+
+        if (anchorBoard) {
+          this.board.push({ col: anchorBoard.col, row: anchorBoard.row, unit: golden });
+        } else {
+          const emptySlot = this._firstEmptyBenchIdx();
+          if (emptySlot !== -1) this.bench[emptySlot] = golden;
+          else this.bench[0] = golden;
+        }
+
+        this._pushTripleDiscover(golden.tier);
+        anyMerged = true;
+        this.syncHumanBoardRef();
+      }
+    }
+    return anyMerged;
+  }
+
+  _pushTripleDiscover(mergedTier) {
+    const targetTier = Math.min(5, Math.max(this.tavernTier + 1, mergedTier + 1));
+    const heroCandidates = shuffle(this.poolByTier[targetTier] || this.poolByTier[Math.min(5, this.tavernTier)] || []);
+    const heroA = heroCandidates[0] || 'zhugeliang';
+    const heroB = heroCandidates[1] || heroCandidates[0] || 'zhouyu';
+    const eqId = pickRandom(TAVERN_EQUIP_IDS);
+    const eqInfo = cloneEquipSummary(eqId);
+
+    this.pendingDiscovers.push({
+      id: nextUid(),
+      choices: [
+        { type: 'hero', heroId: heroA, meta: getTavernUnitMeta(heroA) },
+        { type: 'hero', heroId: heroB, meta: getTavernUnitMeta(heroB) },
+        { type: 'equip', equipId: eqId, equip: eqInfo }
+      ]
+    });
+  }
+
+  pickDiscoverChoice(choiceIdx) {
+    const prompt = this.pendingDiscovers[0];
+    if (!prompt) return { ok: false, reason: '无待发现奖励' };
+    const choice = prompt.choices[choiceIdx];
+    if (!choice) return { ok: false, reason: '无效选项' };
+
+    if (choice.type === 'equip') {
+      this.itemBag.push(choice.equipId);
+      this.pendingDiscovers.shift();
+      this.lastEventText = `获得装备 ${choice.equip?.name || ''}`;
+      return { ok: true, choice };
+    }
+
+    const emptySlot = this._firstEmptyBenchIdx();
+    if (emptySlot === -1) {
+      return { ok: false, reason: '备战席已满，请先出售或上阵 1 名武将' };
+    }
+    const unit = createTavernUnitInstance(choice.heroId, 1);
+    this.bench[emptySlot] = unit;
+    this.pendingDiscovers.shift();
+    this.checkAndApplyTriples(choice.heroId);
+    this.lastEventText = `发现 ${unit.name}`;
+    return { ok: true, choice, unit };
+  }
+
+  sellUnit(source, ref) {
+    if (this.phase !== 'prep') return { ok: false, reason: '非备战阶段' };
+    let unit = null;
+    if (source === 'bench') {
+      unit = this.bench[ref];
+      if (!unit) return { ok: false, reason: '空槽位' };
+      this.bench[ref] = null;
+    } else if (source === 'board') {
+      const idx = this.board.findIndex(e => e.col === ref.col && e.row === ref.row);
+      if (idx === -1) return { ok: false, reason: '空棋格' };
+      unit = this.board[idx].unit;
+      this.board.splice(idx, 1);
+    }
+    if (!unit) return { ok: false, reason: '无效单位' };
+    // 卸下装备退回行囊
+    for (const eq of (unit.equips || [])) this.itemBag.push(eq);
+    const refund = Math.max(1, unit.star);
+    this.gold += refund;
+    this.syncHumanBoardRef();
+    this.lastEventText = `遣散 ${unit.name} +${refund}金`;
+    return { ok: true, refund, unit };
+  }
+
+  rollShop() {
+    if (this.phase !== 'prep') return { ok: false, reason: '非备战阶段' };
+    if (this.freeRolls > 0) {
+      this.freeRolls -= 1;
+    } else {
+      if (this.gold < 1) return { ok: false, reason: '金币不足' };
+      this.gold -= 1;
+    }
+    this.shopFrozen = false;
+    this.shop = this._generateShopOffers(this.tavernTier);
+    return { ok: true };
+  }
+
+  toggleFreeze() {
+    this.shopFrozen = !this.shopFrozen;
+    return this.shopFrozen;
+  }
+
+  upgradeTier() {
+    if (this.phase !== 'prep') return { ok: false, reason: '非备战阶段' };
+    if (this.tavernTier >= 5) return { ok: false, reason: '已满阶' };
+    if (this.gold < this.upgradeCost) return { ok: false, reason: '金币不足' };
+    this.gold -= this.upgradeCost;
+    this.tavernTier += 1;
+    this.upgradeCost = TIER_UPGRADE_BASE_COST[this.tavernTier] || 0;
+    this.syncHumanBoardRef();
+    this.lastEventText = `酒馆升至 ★${this.tavernTier}`;
+    return { ok: true, tier: this.tavernTier };
+  }
+
+  useHeroPower() {
+    if (this.phase !== 'prep') return { ok: false, reason: '非备战阶段' };
+    const human = this.getPlayer();
+    if (!human || this.powerUsed) return { ok: false, reason: '本回合已用' };
+    if (this.gold < human.powerCost) return { ok: false, reason: '金币不足' };
+
+    const allUnits = [...this.board.map(e => e.unit), ...this.bench.filter(Boolean)];
+    if (human.id === 'liubei') {
+      if (allUnits.length === 0) return { ok: false, reason: '暂无武将' };
+      const u = pickRandom(allUnits);
+      u.bonusHp += 20; u.bonusAtk += 4; recalcUnitStats(u);
+      this.lastEventText = `仁德：${u.name} +20血/+4攻`;
+    } else if (human.id === 'caocao') {
+      const slot = this._firstEmptyBenchIdx();
+      if (slot === -1) return { ok: false, reason: '备战席已满' };
+      const pool = this._buildCandidatePool(this.tavernTier);
+      const u = createTavernUnitInstance(pickRandom(pool), 1);
+      this.bench[slot] = u;
+      this.checkAndApplyTriples(u.heroId);
+      this.lastEventText = `奸雄：获 ${u.name}`;
+    } else if (human.id === 'sunquan') {
+      this.shopFrozen = false;
+      this.shop = this._generateShopOffers(this.tavernTier);
+      this.lastEventText = `制衡：刷新酒馆`;
+    } else if (human.id === 'yuanshao') {
+      this.nextCombatVolley += 35;
+      this.lastEventText = `乱击：开战齐射 35 伤`;
+    } else if (human.id === 'zhugeliang') {
+      this.shopFrozen = false;
+      this.shop = this._generateShopOffers(Math.min(5, this.tavernTier + 1));
+      this.bonusNextGold += 1;
+      this.lastEventText = `观星：高阶刷新，下回合+1金`;
+    } else if (human.id === 'lvbu') {
+      if (allUnits.length === 0) return { ok: false, reason: '暂无武将' };
+      allUnits.sort((a, b) => b.atk - a.atk);
+      allUnits[0].bonusAtk += 6;
+      allUnits[0].hasShield = true;
+      recalcUnitStats(allUnits[0]);
+      this.lastEventText = `无双：${allUnits[0].name} +6攻圣盾`;
+    } else if (human.id === 'sunce') {
+      this.nextBuyBuff = true;
+      this.lastEventText = `激昂：下次招募 +30血/+5攻`;
+    } else if (human.id === 'huatuo') {
+      human.hp = Math.min(human.maxHp, human.hp + 2);
+      if (this.board.length > 0) {
+        this.board[0].unit.bonusHp += 30;
+        recalcUnitStats(this.board[0].unit);
+      }
+      this.lastEventText = `青囊：主公回 2 血`;
+    }
+
+    this.gold -= human.powerCost;
+    this.powerUsed = true;
+    return { ok: true, text: this.lastEventText };
+  }
+
+  _triggerBattlecryIfNeeded(unit) {
+    if (!unit || unit.battlecryUsed || unit.keyword !== 'battlecry') return;
+    unit.battlecryUsed = true;
+    const allies = this.board.map(e => e.unit);
+    if (unit.heroId === 'huangyueying') {
+      this.gold += 1;
+      this.lastEventText = `集智：+1 金币`;
+    } else if (unit.heroId === 'sunquan') {
+      this.freeRolls += 1;
+      this.lastEventText = `制衡：+1 免费刷新`;
+    } else if (unit.heroId === 'caocao') {
+      allies.filter(a => a.camp === 'wei').forEach(a => { a.bonusHp += 30; a.bonusAtk += 4; recalcUnitStats(a); });
+      this.lastEventText = `奸雄：魏将强化`;
+    } else if (unit.heroId === 'zhurong') {
+      allies.filter(a => a.camp === 'shu').forEach(a => { a.bonusAtk += 6; recalcUnitStats(a); });
+      this.lastEventText = `烈刃：蜀将 +6攻`;
+    } else if (unit.heroId === 'zhouyu') {
+      allies.filter(a => a.camp === 'wu').forEach(a => { a.bonusAtk += 6; recalcUnitStats(a); });
+      this.lastEventText = `英姿：吴将 +6攻`;
+    } else if (unit.heroId === 'huatuo' || unit.heroId === 'xunyu' || unit.heroId === 'yuanshao' || unit.heroId === 'shen_guanyu' || unit.heroId === 'shen_zhugeliang') {
+      const hpAdd = unit.heroId === 'shen_guanyu' ? 40 : (unit.heroId === 'shen_zhugeliang' ? 30 : (unit.heroId === 'xunyu' ? 25 : (unit.heroId === 'huatuo' ? 12 : 0)));
+      const atkAdd = unit.heroId === 'shen_guanyu' ? 8 : (unit.heroId === 'yuanshao' ? 4 : 0);
+      allies.forEach(a => {
+        a.bonusHp += hpAdd;
+        a.bonusAtk += atkAdd;
+        if (unit.heroId === 'shen_zhugeliang' || unit.heroId === 'zhugeliang') a.hasShield = true;
+        recalcUnitStats(a);
+      });
+      this.lastEventText = `${unit.kwLabel}：全队增益`;
+    } else {
+      unit.bonusAtk += 4;
+      unit.bonusHp += 15;
+      recalcUnitStats(unit);
+      this.lastEventText = `${unit.kwLabel}：战吼触发`;
+    }
+  }
+
+  deployFromBench(benchIdx, col, row) {
+    if (this.phase !== 'prep') return { ok: false };
+    const unit = this.bench[benchIdx];
+    if (!unit) return { ok: false };
+    const occIdx = this.board.findIndex(e => e.col === col && e.row === row);
+    if (occIdx !== -1) {
+      const old = this.board[occIdx].unit;
+      this.board[occIdx].unit = unit;
+      this.bench[benchIdx] = old;
+      this._triggerBattlecryIfNeeded(unit);
+      this.deployedHeroHistory.add(unit.heroId);
+      this.syncHumanBoardRef();
+      return { ok: true, swapped: true };
+    }
+    if (this.board.length >= this.getMaxBoardSize()) {
+      return { ok: false, reason: `上阵上限 ${this.getMaxBoardSize()} 人` };
+    }
+    this.bench[benchIdx] = null;
+    this.board.push({ col, row, unit });
+    this._triggerBattlecryIfNeeded(unit);
+    this.deployedHeroHistory.add(unit.heroId);
+    this.syncHumanBoardRef();
+    return { ok: true };
+  }
+
+  moveBoardUnit(fromCol, fromRow, toCol, toRow) {
+    if (fromCol === toCol && fromRow === toRow) return { ok: true };
+    const aIdx = this.board.findIndex(e => e.col === fromCol && e.row === fromRow);
+    if (aIdx === -1) return { ok: false };
+    const bIdx = this.board.findIndex(e => e.col === toCol && e.row === toRow);
+    if (bIdx !== -1) {
+      const tmp = this.board[aIdx].unit;
+      this.board[aIdx].unit = this.board[bIdx].unit;
+      this.board[bIdx].unit = tmp;
+    } else {
+      this.board[aIdx].col = toCol;
+      this.board[aIdx].row = toRow;
+    }
+    this.syncHumanBoardRef();
+    return { ok: true };
+  }
+
+  returnToBench(col, row, targetBenchIdx = -1) {
+    const bIdx = this.board.findIndex(e => e.col === col && e.row === row);
+    if (bIdx === -1) return { ok: false };
+    const dest = targetBenchIdx >= 0 ? targetBenchIdx : this._firstEmptyBenchIdx();
+    if (dest < 0 || dest >= BENCH_SIZE) return { ok: false, reason: '备战席已满' };
+    const moving = this.board[bIdx].unit;
+    if (this.bench[dest]) {
+      this.board[bIdx].unit = this.bench[dest];
+      this.bench[dest] = moving;
+      this._triggerBattlecryIfNeeded(this.board[bIdx].unit);
+    } else {
+      this.bench[dest] = moving;
+      this.board.splice(bIdx, 1);
+    }
+    this.syncHumanBoardRef();
+    return { ok: true };
+  }
+
+  equipItemFromBag(bagIdx, targetType, ref) {
+    const equipId = this.itemBag[bagIdx];
+    if (!equipId) return { ok: false, reason: '无装备' };
+    let unit = null;
+    if (targetType === 'board') {
+      unit = this.board.find(e => e.col === ref.col && e.row === ref.row)?.unit;
+    } else {
+      unit = this.bench[ref];
+    }
+    if (!unit) return { ok: false, reason: '请选择武将' };
+    if (unit.equips.length >= 2) return { ok: false, reason: '每人最多 2 件' };
+    unit.equips.push(equipId);
+    recalcUnitStats(unit);
+    this.itemBag.splice(bagIdx, 1);
+    const eq = getEquipmentData(equipId, 2);
+    this.lastEventText = `${unit.name} 佩 ${eq?.name || equipId}`;
+    return { ok: true, unit, equip: eq };
+  }
+
+  autoFillBoard() {
+    while (this.board.length < this.getMaxBoardSize()) {
+      const nextBench = this.bench.findIndex(Boolean);
+      if (nextBench === -1) break;
+      const unit = this.bench[nextBench];
+      const isRanged = (unit.range || 1.2) > 2;
+      const cols = isRanged ? [0, 1, 2, 3] : [3, 2, 1, 0];
+      let placed = false;
+      for (const c of cols) {
+        for (const r of [1, 0, 2]) {
+          if (!this.board.some(e => e.col === c && e.row === r)) {
+            this.deployFromBench(nextBench, c, r);
+            placed = true;
+            break;
+          }
+        }
+        if (placed) break;
+      }
+      if (!placed) break;
+    }
+  }
+
+  beginCombat() {
+    this.autoFillBoard();
+    this.syncHumanBoardRef();
+    const human = this.getPlayer();
+    const opp = this.getOpponent();
+    if (!opp) return null;
+    this.phase = 'combat';
+    const sim = new TavernCombatSim({
+      blueBoard: this.board,
+      redBoard: opp.board,
+      blueSynergy: computeActiveSynergies(this.board.map(e => e.unit)),
+      redSynergy: computeActiveSynergies(opp.board.map(e => e.unit)),
+      openingVolley: this.nextCombatVolley
+    });
+    this.nextCombatVolley = 0;
+    return sim;
+  }
+
+  resolveCombatOutcome({ winner, survivingStars }) {
+    const human = this.getPlayer();
+    const opp = this.getOpponent();
+    const aliveBefore = this.players.filter(p => p.alive).length;
+    let dmg = 0;
+
+    if (winner === 'blue' && opp) {
+      dmg = this.tavernTier + Math.max(1, survivingStars);
+      opp.hp = Math.max(0, opp.hp - dmg);
+      human.wins += 1;
+    } else if (winner === 'red' && opp) {
+      dmg = opp.tavernTier + Math.max(1, survivingStars);
+      human.hp = Math.max(0, human.hp - dmg);
+      opp.wins += 1;
+    }
+
+    // 同时结算其他 AI 诸侯互打，推进淘汰节奏
+    const otherAis = shuffle(this.players.filter(p => !p.isHuman && p.alive && p.id !== opp?.id));
+    for (let i = 0; i + 1 < otherAis.length; i += 2) {
+      const a = otherAis[i];
+      const b = otherAis[i + 1];
+      const aPow = a.board.reduce((s, e) => s + e.unit.atk * 2 + e.unit.maxHp * 0.25, 0) * (0.85 + Math.random() * 0.3);
+      const bPow = b.board.reduce((s, e) => s + e.unit.atk * 2 + e.unit.maxHp * 0.25, 0) * (0.85 + Math.random() * 0.3);
+      const loser = aPow >= bPow ? b : a;
+      const winLord = aPow >= bPow ? a : b;
+      const aiDmg = winLord.tavernTier + Math.max(1, Math.min(6, Math.round(this.round * 0.7)));
+      loser.hp = Math.max(0, loser.hp - aiDmg);
+      winLord.wins += 1;
+    }
+
+    // 登记本回合淘汰名次
+    const newlyDead = this.players.filter(p => p.alive && p.hp <= 0);
+    if (newlyDead.length > 0) {
+      let nextRank = aliveBefore;
+      for (const deadP of newlyDead) {
+        deadP.alive = false;
+        deadP.rank = nextRank;
+        this.elimOrder.push(deadP.id);
+        nextRank -= 1;
+      }
+    }
+
+    this.lastCombatSummary = {
+      winner,
+      dmg,
+      oppName: opp?.name || '诸侯',
+      round: this.round
+    };
+
+    const aliveNow = this.players.filter(p => p.alive);
+    if (!human.alive || aliveNow.length <= 1) {
+      this.phase = 'ended';
+      this.finalRank = human.alive ? 1 : (human.rank || aliveNow.length + 1);
+      human.rank = this.finalRank;
+      const copper = 120 + this.round * 30 + (this.finalRank <= 4 ? 150 : 0) + (this.finalRank === 1 ? 300 : 0);
+      const silver = this.finalRank <= 4 ? (5 - this.finalRank) * 30 : 15;
+      this.rewards = {
+        copper,
+        silver,
+        heroExp: 40 + (this.finalRank === 1 ? 40 : 0),
+        heroes: [...this.deployedHeroHistory]
+      };
+      return { ended: true, rank: this.finalRank, rewards: this.rewards, summary: this.lastCombatSummary };
+    }
+
+    return { ended: false, summary: this.lastCombatSummary };
+  }
+}
+
+// ================= 8×3 全自动实时战斗模拟器 =================
+export class TavernCombatSim {
+  constructor({ blueBoard = [], redBoard = [], blueSynergy = null, redSynergy = null, openingVolley = 0 }) {
+    this.time = 0;
+    this.finished = false;
+    this.winner = null;
+    this.survivingStars = 0;
+    this.projectiles = [];
+    this.floatingTexts = [];
+    this.fxBurst = [];
+    this.units = [];
+
+    // 随机发放 2 张可选三国杀锦囊（不点也可 100% 自动打完）
+    this.handCards = shuffle(TAVERN_HAND_CARDS).slice(0, 2).map(c => ({ ...c, used: false }));
+
+    const bBuff = blueSynergy?.buffs || {};
+    const rBuff = redSynergy?.buffs || {};
+    this.blueRegenPct = bBuff.fuzuoRegenPct || 0;
+    this.redRegenPct = rBuff.fuzuoRegenPct || 0;
+
+    const spawn = (entry, team, synBuff) => {
+      const src = entry.unit;
+      const x = team === 'blue' ? (entry.col + 0.5) : (7.5 - entry.col);
+      const y = entry.row + 0.5;
+      const godMult = src.camp === 'god' ? (1 + (synBuff.godAllPct || 0)) : 1;
+      const maxHp = Math.round(src.maxHp * godMult);
+      let atk = Math.round(src.atk * godMult * (src.camp === 'shu' ? (1 + (synBuff.shuAtkPct || 0)) : 1));
+      let atkSpeed = src.atkSpeed * (src.camp === 'wu' ? (1 + (synBuff.wuSpeedPct || 0)) : 1) * (src.role === 'shenshe' ? (1 + (synBuff.shensheSpeedPct || 0)) : 1);
+      let range = src.range + (src.role === 'shenshe' ? (synBuff.shensheRange || 0) : 0);
+      let crit = src.role === 'xiaoqi' ? (synBuff.xiaoqiCrit || 0) : 0.06;
+      let critDmg = 1.65 + (src.camp === 'qun' ? (synBuff.qunCritDmg || 0) : 0);
+      let dr = src.camp === 'wei' ? (synBuff.weiDR || 0) : 0;
+      let dodge = 0;
+      let pierce = 0;
+      let burnDmg = src.camp === 'wu' ? (synBuff.wuFireDmg || 0) : 0;
+      let maxHitCap = 0;
+      let executeBonus = 0;
+      let cleave = false;
+      let chill = false;
+
+      for (const eqId of (src.equips || [])) {
+        if (eqId === 'zhuge_liannu') atkSpeed *= 1.35;
+        if (eqId === 'bagua_zhen') dodge += 0.22;
+        if (eqId === 'dilu_ma') dodge += 0.16;
+        if (eqId === 'tengjia') dr = Math.min(0.65, dr + 0.25);
+        if (eqId === 'baiyin_shizi') maxHitCap = 0.28;
+        if (eqId === 'qinggang_jian') pierce = 0.55;
+        if (eqId === 'guding_dao') executeBonus = 0.35;
+        if (eqId === 'zhuque_yushan') burnDmg += 18;
+        if (eqId === 'chitu_ma') { crit += 0.20; atkSpeed *= 1.15; }
+        if (eqId === 'dawan') range += 1.0;
+        if (eqId === 'hanbing_jian') chill = true;
+        if (eqId === 'fangtian_huaji' || eqId === 'guanshi_fu') cleave = true;
+      }
+
+      const shieldHp = src.role === 'huwei' ? Math.round(maxHp * (synBuff.huweiShieldPct || 0)) : 0;
+      return {
+        uid: `${team}_${src.uid}`,
+        team,
+        heroId: src.heroId,
+        name: src.name,
+        camp: src.camp,
+        role: src.role,
+        avatar: src.avatar,
+        star: src.star,
+        x, y,
+        hp: maxHp,
+        maxHp,
+        shieldHp,
+        hasDivineShield: Boolean(src.hasShield),
+        atk,
+        atkSpeed,
+        range,
+        crit: Math.min(0.85, crit),
+        critDmg,
+        dr,
+        dodge: Math.min(0.5, dodge),
+        pierce,
+        burnDmg,
+        maxHitCap,
+        executeBonus,
+        cleave,
+        chill,
+        killHealPct: src.camp === 'qun' ? (synBuff.qunKillHeal || 0) : 0,
+        ultPct: src.role === 'moushi' ? (synBuff.moushiUltPct || 0) : 0,
+        rage: src.role === 'moushi' ? (synBuff.moushiRage || 0) : 0,
+        atkCd: 0.2 + Math.random() * 0.25,
+        slowTimer: 0,
+        stunTimer: 0,
+        recoil: 0,
+        keyword: src.keyword,
+        ultName: src.ultName,
+        equips: src.equips || [],
+        alive: true
+      };
+    };
+
+    blueBoard.forEach(e => this.units.push(spawn(e, 'blue', bBuff)));
+    redBoard.forEach(e => this.units.push(spawn(e, 'red', rBuff)));
+
+    // 袁绍·乱击开场箭雨
+    if (openingVolley > 0) {
+      this.units.filter(u => u.team === 'red').forEach(u => {
+        this._dealDamage(null, u, openingVolley, { isSkill: true, label: '乱击' });
+      });
+    }
+  }
+
+  _addFloat(x, y, text, color = '#1c1917', size = 14) {
+    this.floatingTexts.push({ x, y, text, color, size, life: 0.85, maxLife: 0.85 });
+  }
+
+  castHandCard(slotIdx) {
+    if (this.finished) return { ok: false };
+    const card = this.handCards[slotIdx];
+    if (!card || card.used) return { ok: false };
+    card.used = true;
+
+    const allies = this.units.filter(u => u.team === 'blue' && u.alive);
+    const enemies = this.units.filter(u => u.team === 'red' && u.alive);
+
+    if (card.id === 'tao') {
+      allies.forEach(u => {
+        const heal = Math.round(u.maxHp * 0.28);
+        u.hp = Math.min(u.maxHp, u.hp + heal);
+        this._addFloat(u.x, u.y - 0.3, `+${heal}`, '#15803d', 15);
+      });
+    } else if (card.id === 'wuxie') {
+      allies.forEach(u => {
+        u.hasDivineShield = true;
+        u.shieldHp += Math.round(u.maxHp * 0.12);
+        this._addFloat(u.x, u.y - 0.3, '无懈盾', '#1d4ed8', 14);
+      });
+    } else if (card.id === 'tiesuo') {
+      enemies.forEach(u => {
+        u.slowTimer = Math.max(u.slowTimer, 4.0);
+        this._dealDamage(null, u, 28, { isSkill: true, label: '铁索' });
+      });
+    } else if (card.id === 'huogong') {
+      enemies.forEach(u => {
+        this._dealDamage(null, u, 52, { isSkill: true, label: '火攻' });
+      });
+    } else if (card.id === 'shandian' && enemies.length > 0) {
+      enemies.sort((a, b) => b.hp - a.hp);
+      this._dealDamage(null, enemies[0], 115, { isSkill: true, label: '⚡天雷' });
+      enemies[0].stunTimer = Math.max(enemies[0].stunTimer, 1.0);
+    }
+
+    this.fxBurst.push({ x: 4, y: 1.5, life: 0.45, maxLife: 0.45, color: card.id === 'tao' ? '#15803d' : '#d97706' });
+    this._checkFinish();
+    return { ok: true, card };
+  }
+
+  _dealDamage(attacker, target, rawAmount, opts = {}) {
+    if (!target || !target.alive) return 0;
+    if (!opts.isFatigue && !opts.isSkill && Math.random() < target.dodge) {
+      this._addFloat(target.x, target.y - 0.25, '闪', '#0284c7', 14);
+      return 0;
+    }
+    if (!opts.isFatigue && target.hasDivineShield) {
+      target.hasDivineShield = false;
+      this._addFloat(target.x, target.y - 0.25, '破盾', '#d97706', 14);
+      return 0;
+    }
+
+    let dmg = Math.max(1, rawAmount);
+    if (!opts.isFatigue) {
+      const effDR = target.dr * (1 - (attacker?.pierce || 0));
+      dmg *= (1 - Math.max(0, effDR));
+      if (attacker?.executeBonus && target.hp < target.maxHp * 0.5) {
+        dmg *= (1 + attacker.executeBonus);
+      }
+      if (target.maxHitCap > 0) {
+        dmg = Math.min(dmg, Math.max(12, Math.round(target.maxHp * target.maxHitCap)));
+      }
+    }
+    dmg = Math.max(1, Math.round(dmg));
+
+    if (target.shieldHp > 0 && !opts.isFatigue) {
+      const absorb = Math.min(target.shieldHp, dmg);
+      target.shieldHp -= absorb;
+      dmg -= absorb;
+    }
+    if (dmg > 0) {
+      target.hp -= dmg;
+      target.rage = Math.min(100, target.rage + 10);
+      const col = opts.isCrit ? '#b91c1c' : (opts.isSkill ? '#b45309' : '#1c1917');
+      this._addFloat(target.x + (Math.random() - 0.5) * 0.15, target.y - 0.28, opts.label ? `${opts.label}-${dmg}` : (opts.isCrit ? `暴${dmg}` : `-${dmg}`), col, opts.isCrit ? 16 : 13);
+    }
+
+    if (target.hp <= 0 && target.alive) {
+      target.alive = false;
+      target.hp = 0;
+      if (attacker && attacker.killHealPct > 0 && attacker.alive) {
+        const heal = Math.round(attacker.maxHp * attacker.killHealPct);
+        attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+        this._addFloat(attacker.x, attacker.y - 0.35, `+${heal}`, '#15803d', 13);
+      }
+      if (target.keyword === 'deathrattle') {
+        const oppTeam = target.team === 'blue' ? 'red' : 'blue';
+        const foes = this.units.filter(u => u.team === oppTeam && u.alive);
+        const allies = this.units.filter(u => u.team === target.team && u.alive);
+        if (target.heroId === 'zhoutai' || target.heroId === 'menghuo') {
+          allies.forEach(a => { a.hp = Math.min(a.maxHp, a.hp + 35); this._addFloat(a.x, a.y - 0.2, '+35', '#15803d', 13); });
+        } else if (target.heroId === 'guojia') {
+          allies.forEach(a => { a.rage = Math.min(100, a.rage + 40); });
+        } else if (foes.length > 0) {
+          foes.slice(0, 2).forEach(f => this._dealDamage(null, f, 45 * target.star, { isSkill: true, label: '亡语' }));
+        }
+      }
+    }
+    return dmg;
+  }
+
+  _castUltimate(u, target) {
+    u.rage = 0;
+    const mult = 1 + (u.ultPct || 0);
+    const foes = this.units.filter(e => e.team !== u.team && e.alive);
+    const allies = this.units.filter(a => a.team === u.team && a.alive);
+    this._addFloat(u.x, u.y - 0.45, u.ultName, '#92400e', 14);
+    if (u.role === 'fuzuo') {
+      allies.forEach(a => {
+        const h = Math.round(u.atk * 1.6 * mult);
+        a.hp = Math.min(a.maxHp, a.hp + h);
+        this._addFloat(a.x, a.y - 0.2, `+${h}`, '#15803d', 13);
+      });
+    } else if (u.role === 'moushi') {
+      foes.slice(0, 3).forEach(f => this._dealDamage(u, f, u.atk * 1.55 * mult, { isSkill: true }));
+    } else if (u.heroId === 'caoren') {
+      u.hasDivineShield = true;
+      u.shieldHp += Math.round(u.maxHp * 0.2);
+    } else {
+      this._dealDamage(u, target, u.atk * 2.1 * mult, { isSkill: true, isCrit: true });
+      if (foes.length > 1) {
+        foes.filter(f => f.uid !== target.uid).slice(0, 1).forEach(f => this._dealDamage(u, f, u.atk * 1.1 * mult, { isSkill: true }));
+      }
+    }
+  }
+
+  _checkFinish() {
+    const blues = this.units.filter(u => u.team === 'blue' && u.alive);
+    const reds = this.units.filter(u => u.team === 'red' && u.alive);
+    if (blues.length === 0 || reds.length === 0) {
+      this.finished = true;
+      if (blues.length > 0 && reds.length === 0) {
+        this.winner = 'blue';
+        this.survivingStars = blues.reduce((s, u) => s + u.star, 0);
+      } else if (reds.length > 0 && blues.length === 0) {
+        this.winner = 'red';
+        this.survivingStars = reds.reduce((s, u) => s + u.star, 0);
+      } else {
+        this.winner = 'draw';
+        this.survivingStars = 0;
+      }
+    }
+  }
+
+  update(dt) {
+    if (this.finished) return;
+    const step = Math.min(0.05, Math.max(0.001, dt));
+    this.time += step;
+
+    // 辅佐每秒回血
+    if (this.blueRegenPct > 0) {
+      this.units.filter(u => u.team === 'blue' && u.alive).forEach(u => {
+        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * this.blueRegenPct * step);
+      });
+    }
+    if (this.redRegenPct > 0) {
+      this.units.filter(u => u.team === 'red' && u.alive).forEach(u => {
+        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * this.redRegenPct * step);
+      });
+    }
+
+    // 26 秒后加速结算防止僵局
+    if (this.time > 26) {
+      const tickDmg = Math.round(18 + (this.time - 26) * 14) * step * 2.5;
+      this.units.filter(u => u.alive).forEach(u => {
+        u.hp -= tickDmg;
+        if (u.hp <= 0) { u.alive = false; u.hp = 0; }
+      });
+    }
+
+    for (const u of this.units) {
+      if (!u.alive) continue;
+      if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - step * 4);
+      if (u.slowTimer > 0) u.slowTimer = Math.max(0, u.slowTimer - step);
+      if (u.stunTimer > 0) { u.stunTimer = Math.max(0, u.stunTimer - step); continue; }
+
+      const foes = this.units.filter(e => e.team !== u.team && e.alive);
+      if (foes.length === 0) continue;
+
+      let target = foes[0];
+      let bestDist = Infinity;
+      for (const f of foes) {
+        const d = Math.hypot(f.x - u.x, f.y - u.y);
+        if (d < bestDist) { bestDist = d; target = f; }
+      }
+
+      const spdMult = u.slowTimer > 0 ? 0.55 : 1;
+      if (bestDist > u.range) {
+        const moveSpd = (u.role === 'xiaoqi' ? 1.85 : 1.35) * spdMult;
+        const dx = (target.x - u.x) / Math.max(0.01, bestDist);
+        const dy = (target.y - u.y) / Math.max(0.01, bestDist);
+        u.x = Math.max(0.4, Math.min(7.6, u.x + dx * moveSpd * step));
+        u.y = Math.max(0.4, Math.min(2.6, u.y + dy * moveSpd * step));
+      } else {
+        u.atkCd -= step * spdMult;
+        if (u.atkCd <= 0) {
+          u.atkCd = 1 / Math.max(0.4, u.atkSpeed);
+          u.recoil = 1;
+          if (u.rage >= 100) {
+            this._castUltimate(u, target);
+          } else {
+            u.rage = Math.min(100, u.rage + 22);
+            const isCrit = Math.random() < u.crit;
+            const dmg = u.atk * (isCrit ? u.critDmg : 1) + (u.burnDmg || 0);
+            if (u.range > 1.8) {
+              this.projectiles.push({
+                x: u.x, y: u.y, tx: target.x, ty: target.y,
+                target, attacker: u, dmg, isCrit,
+                color: u.team === 'blue' ? '#1d4ed8' : '#b91c1c',
+                life: 0.16, maxLife: 0.16
+              });
+            } else {
+              this._dealDamage(u, target, dmg, { isCrit });
+              if (u.chill) target.slowTimer = Math.max(target.slowTimer, 1.5);
+              if (u.cleave) {
+                foes.filter(f => f.uid !== target.uid && Math.hypot(f.x - target.x, f.y - target.y) < 1.3)
+                  .slice(0, 2)
+                  .forEach(f => this._dealDamage(u, f, dmg * 0.45, {}));
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 弹道更新
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life -= step;
+      if (p.life <= 0) {
+        if (p.target?.alive) {
+          this._dealDamage(p.attacker, p.target, p.dmg, { isCrit: p.isCrit });
+          if (p.attacker?.chill) p.target.slowTimer = Math.max(p.target.slowTimer, 1.5);
+        }
+        this.projectiles.splice(i, 1);
+      }
+    }
+
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.life -= step;
+      ft.y -= step * 0.45;
+      if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+    }
+
+    for (let i = this.fxBurst.length - 1; i >= 0; i--) {
+      this.fxBurst[i].life -= step;
+      if (this.fxBurst[i].life <= 0) this.fxBurst.splice(i, 1);
+    }
+
+    this._checkFinish();
+  }
+
+  render(ctx, width, height, imgCache = {}) {
+    if (!ctx || width <= 0 || height <= 0) return;
+    ctx.clearRect(0, 0, width, height);
+
+    const padX = 14;
+    const padY = 12;
+    const boardW = width - padX * 2;
+    const boardH = height - padY * 2;
+    const cellW = boardW / 8;
+    const cellH = boardH / 3;
+
+    // 宣纸古木棋盘背景
+    ctx.fillStyle = '#f7f3eb';
+    ctx.fillRect(padX, padY, boardW, boardH);
+
+    for (let c = 0; c < 8; c++) {
+      for (let r = 0; r < 3; r++) {
+        const isBlue = c < 4;
+        const alt = (c + r) % 2 === 0;
+        ctx.fillStyle = isBlue
+          ? (alt ? '#edf3fb' : '#e2ebf7')
+          : (alt ? '#fbefef' : '#f5e2e2');
+        ctx.fillRect(padX + c * cellW, padY + r * cellH, cellW, cellH);
+        ctx.strokeStyle = '#d6c8aa';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padX + c * cellW, padY + r * cellH, cellW, cellH);
+      }
+    }
+
+    // 中线分界
+    ctx.save();
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padX + boardW / 2, padY);
+    ctx.lineTo(padX + boardW / 2, padY + boardH);
+    ctx.stroke();
+    ctx.restore();
+
+    // 锦囊全屏光晕
+    for (const fx of this.fxBurst) {
+      const a = Math.max(0, fx.life / fx.maxLife) * 0.28;
+      ctx.fillStyle = fx.color;
+      ctx.globalAlpha = a;
+      ctx.fillRect(padX, padY, boardW, boardH);
+      ctx.globalAlpha = 1;
+    }
+
+    // 渲染存活武将
+    const radius = Math.max(16, Math.min(cellW, cellH) * 0.36);
+    const drawList = this.units.filter(u => u.alive).sort((a, b) => a.y - b.y);
+    for (const u of drawList) {
+      const px = padX + u.x * cellW + (u.team === 'blue' ? u.recoil * 5 : -u.recoil * 5);
+      const py = padY + u.y * cellH;
+
+      // 脚下阴影
+      ctx.fillStyle = 'rgba(28,25,23,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(px, py + radius * 0.72, radius * 0.85, radius * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 阵营底框
+      ctx.fillStyle = u.team === 'blue' ? '#1d4ed8' : '#b91c1c';
+      ctx.beginPath();
+      ctx.arc(px, py, radius + 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fdfbf7';
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      const img = imgCache[u.heroId];
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, radius - 1, 0, Math.PI * 2);
+        ctx.clip();
+        if (u.team === 'red') {
+          ctx.translate(px * 2, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, px - radius, py - radius, radius * 2, radius * 2);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#1c1917';
+        ctx.font = `900 ${Math.round(radius * 0.7)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(u.name.slice(0, 1), px, py);
+      }
+
+      // 圣盾光环
+      if (u.hasDivineShield) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px, py, radius + 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 星级
+      ctx.fillStyle = u.star >= 2 ? '#d97706' : '#57534e';
+      ctx.font = `900 11px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('★'.repeat(u.star), px, py + radius + 11);
+
+      // 血条与怒条
+      const barW = radius * 2.1;
+      const barX = px - barW / 2;
+      const barY = py - radius - 13;
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(barX, barY, barW, 6);
+      const hpRatio = Math.max(0, Math.min(1, u.hp / Math.max(1, u.maxHp)));
+      ctx.fillStyle = u.team === 'blue' ? '#16a34a' : '#dc2626';
+      ctx.fillRect(barX, barY, barW * hpRatio, 6);
+      if (u.shieldHp > 0) {
+        const sRatio = Math.min(1, u.shieldHp / Math.max(1, u.maxHp));
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(barX, barY, barW * sRatio, 3);
+      }
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(barX, barY + 6, barW, 3);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(barX, barY + 6, barW * Math.min(1, u.rage / 100), 3);
+    }
+
+    // 弹道
+    for (const p of this.projectiles) {
+      const t = 1 - p.life / p.maxLife;
+      const x = padX + (p.x + (p.tx - p.x) * t) * cellW;
+      const y = padY + (p.y + (p.ty - p.y) * t) * cellH;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 飘字
+    for (const ft of this.floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = `900 ${ft.size}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#fdfbf7';
+      ctx.lineWidth = 3;
+      const tx = padX + ft.x * cellW;
+      const ty = padY + ft.y * cellH;
+      ctx.strokeText(ft.text, tx, ty);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, tx, ty);
+    }
+    ctx.globalAlpha = 1;
+  }
+}

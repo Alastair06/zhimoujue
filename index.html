@@ -93,6 +93,10 @@
             </button>
             
             <div style="display:flex; gap:10px; width:100%;">
+              <button class="btn-main-action" id="btn-menu-tavern" style="flex:1; background:linear-gradient(135deg, #14532d, #15803d); border:2px solid #86efac; box-shadow:0 4px 0 #052e16; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
+                <span style="font-size:1.25rem;">♟️</span>
+                <span class="btn-text" style="color:#f0fdf4; font-weight:900; font-size:1rem;">三国酒馆</span>
+              </button>
               <button class="btn-main-action" id="btn-menu-pvp" style="flex:1; background:linear-gradient(135deg, #1e3a8a, #3b82f6); border:2px solid #93c5fd; box-shadow:0 4px 0 #1e293b; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
                 <span style="font-size:1.25rem;">⚔️</span>
                 <span class="btn-text" style="color:#eff6ff; font-weight:900; font-size:1rem;">双人对决</span>
@@ -1008,6 +1012,76 @@
         </div>
       </div>
     </section>
+
+    <!-- ================= 17. 三国酒馆战棋 · 8 路诸侯吃鸡 ================= -->
+    <section class="game-view hidden" id="view-tavern-screen">
+      <header class="view-header-bar tavern-header">
+        <button type="button" class="btn-back-nav" id="btn-tavern-quit">退出</button>
+        <div class="tavern-status-pills">
+          <span class="tavern-pill" id="tavern-round-pill">第 1 回合 · 备战</span>
+          <span class="tavern-pill is-gold" id="tavern-gold-pill">💰 3/3</span>
+          <span class="tavern-pill is-tier" id="tavern-tier-pill">酒馆 ★1</span>
+          <span class="tavern-pill is-board" id="tavern-board-count-pill">阵 0/3</span>
+          <span class="tavern-pill is-checkin hidden" id="tavern-checkin-pill">打卡+1金</span>
+        </div>
+        <div class="tavern-header-right">
+          <span class="tavern-event-pill hidden" id="tavern-event-pill"></span>
+          <button type="button" class="tavern-speed-btn" id="btn-tavern-speed">1x</button>
+        </div>
+      </header>
+
+      <div class="tavern-synergy-bar" id="tavern-synergy-bar"></div>
+
+      <div class="tavern-main-layout">
+        <aside class="tavern-leaderboard" id="tavern-leaderboard" aria-label="八路诸侯战榜"></aside>
+
+        <div class="tavern-arena-wrap">
+          <div class="tavern-prep-stage" id="tavern-prep-stage">
+            <div class="tavern-board-shell">
+              <div class="tavern-board-half is-blue">
+                <div class="tavern-half-label">我方阵地</div>
+                <div class="tavern-grid-4x3" id="tavern-grid-blue"></div>
+              </div>
+              <div class="tavern-river-divider"><span>楚河</span></div>
+              <div class="tavern-board-half is-red">
+                <div class="tavern-half-label" id="tavern-opp-label">敌阵预览</div>
+                <div class="tavern-grid-4x3" id="tavern-grid-red"></div>
+              </div>
+            </div>
+            <div class="tavern-item-bag" id="tavern-item-bag"></div>
+          </div>
+
+          <div class="tavern-combat-stage hidden" id="tavern-combat-stage">
+            <canvas id="tavern-board-canvas" width="880" height="330"></canvas>
+            <div class="tavern-hand-dock" id="tavern-hand-cards"></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="tavern-bottom-dock" id="tavern-bottom-dock">
+        <div class="tavern-dock-top">
+          <div class="tavern-lord-cluster">
+            <div class="tavern-lord-chip" id="tavern-lord-chip"></div>
+            <div class="tavern-action-btns">
+              <button type="button" class="tavern-act-btn is-power" id="btn-tavern-hero-power">主公技</button>
+              <button type="button" class="tavern-act-btn is-upgrade" id="btn-tavern-upgrade">升本 5金</button>
+              <button type="button" class="tavern-act-btn" id="btn-tavern-roll">刷新 1金</button>
+              <button type="button" class="tavern-act-btn" id="btn-tavern-freeze">冻结</button>
+            </div>
+          </div>
+          <div class="tavern-shop-row" id="tavern-shop-row"></div>
+          <div class="tavern-fight-col">
+            <button type="button" class="tavern-fight-btn" id="btn-tavern-fight">开战</button>
+          </div>
+        </div>
+
+        <div class="tavern-bench-bar">
+          <span class="tavern-bench-label">备战席</span>
+          <div class="tavern-bench-row" id="tavern-bench-row"></div>
+          <button type="button" class="tavern-sell-btn hidden" id="btn-tavern-sell">遣散 +1金</button>
+        </div>
+      </footer>
+    </section>
   </div>
 
   <!-- ================= 全局悬浮 Toast 容器 ================= -->
@@ -1384,6 +1458,45 @@
         <button type="button" id="btn-wordbook-close" aria-label="关闭" class="pvp-close-btn">✕</button>
       </div>
       <div class="wordbook-grid" id="wordbook-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================= 18. 三国酒馆 · 择主开局弹窗 ================= -->
+  <div id="modal-tavern-lord-pick" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tavern-lord-title">
+    <div class="tavern-modal-box">
+      <div class="tavern-modal-header">
+        <h2 id="tavern-lord-title" class="tavern-modal-title">择主开局</h2>
+        <span class="raid-daily-badge" id="tavern-pool-badge">卡池 0/50</span>
+      </div>
+      <div class="tavern-lord-cards" id="tavern-lord-cards"></div>
+      <div class="tavern-modal-footer">
+        <button type="button" class="btn-back-nav" id="btn-tavern-lord-cancel">返回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 19. 三国酒馆 · 三连发现弹窗 ================= -->
+  <div id="modal-tavern-discover" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tavern-discover-title">
+    <div class="tavern-modal-box">
+      <div class="tavern-modal-header">
+        <h2 id="tavern-discover-title" class="tavern-modal-title">三连发现</h2>
+        <span class="raid-daily-badge">三选一</span>
+      </div>
+      <div class="tavern-discover-cards" id="tavern-discover-cards"></div>
+    </div>
+  </div>
+
+  <!-- ================= 20. 三国酒馆 · 战局结算弹窗 ================= -->
+  <div id="modal-tavern-result" class="game-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tavern-result-title">
+    <div class="tavern-modal-box is-narrow">
+      <div class="tavern-result-rank" id="tavern-result-rank">第 1 名</div>
+      <h2 id="tavern-result-title" class="tavern-modal-title">天下归一</h2>
+      <div class="tavern-result-stats" id="tavern-result-stats"></div>
+      <div class="tavern-result-board" id="tavern-result-board"></div>
+      <div class="tavern-modal-footer" style="justify-content:center; gap:12px;">
+        <button type="button" class="btn-back-nav" id="btn-tavern-result-home" style="white-space:nowrap; flex-shrink:0;">返回</button>
+        <button type="button" class="tavern-fight-btn" id="btn-tavern-result-again" style="width:auto; min-width:140px; min-height:40px; padding:8px 24px;">再来一局</button>
+      </div>
     </div>
   </div>
 

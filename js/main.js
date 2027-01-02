@@ -37,8 +37,12 @@ import {
 } from './ui-meta.js';
 import {
   getTavernUnitMeta,
-  getTavernRoleMeta
+  getTavernRoleMeta,
+  getTavernFactionMeta
 } from './tavern-data.js';
+import {
+  TavernMatchState
+} from './tavern-engine.js';
 import { SaveManager } from './save-manager.js';
 import { sgsSync, getLocalDateStr } from './sgs-sync.js';
 import { SgsHandManager, SGS_CARDS, COUNTERABLE_PVP_CARDS } from './sgs-cards.js';
@@ -282,6 +286,7 @@ class PushWarGameApp {
     try { this.bindGlobalEvents(); } catch(e) { console.error(e); }
     try { this.bindWorkshopEvents(); } catch(e) { console.error(e); }
     try { this.bindArmoryEvents(); } catch(e) { console.error(e); }
+    try { this.bindTavernEvents(); } catch(e) { console.error(e); }
     try { this.bindStoryEvents(); } catch(e) { console.error(e); }
     try { this.bindGalleryEvents(); } catch(e) { console.error(e); }
     try { this.bindFactionTabs(); } catch(e) { console.error(e); }
@@ -820,7 +825,8 @@ class PushWarGameApp {
       battle: document.getElementById("view-battle-screen"),
       workshop: document.getElementById("view-workshop-screen"),
       armory: document.getElementById("view-armory-screen"),
-      gallery: document.getElementById("view-gallery-screen")
+      gallery: document.getElementById("view-gallery-screen"),
+      tavern: document.getElementById("view-tavern-screen")
     };
 
     Object.keys(views).forEach(k => {
@@ -829,6 +835,10 @@ class PushWarGameApp {
         else views[k].classList.add("hidden");
       }
     });
+
+    if (viewName !== "tavern") {
+      this.stopTavernCombatLoop?.();
+    }
 
     if (viewName !== "battle") {
       this.isPvPMode = false;
@@ -3155,6 +3165,10 @@ class PushWarGameApp {
     });
 
     // 讨伐魔将（斗地主）入口
+    document.getElementById("btn-menu-tavern")?.addEventListener("click", () => {
+      sound.playDrum();
+      this.openTavernMode();
+    });
     document.getElementById("btn-menu-boss-raid")?.addEventListener("click", () => {
       sound.playDrum();
       this.openBossRaidModal();
@@ -6330,6 +6344,673 @@ class PushWarGameApp {
       console.error("Critical handleGameOver error:", criticalErr);
       document.getElementById("battle-result-modal")?.classList.add("open");
     }
+  }
+
+  // ================= 🍺 三国酒馆战棋 · 8 路诸侯吃鸡 =================
+  bindTavernEvents() {
+    this.tavernMatch = null;
+    this.tavernCombat = null;
+    this.tavernRafId = null;
+    this.tavernSpeed = 1;
+    this.tavernSelection = null; // { type: 'bench'|'board'|'bag', idx?, col?, row? }
+    this.tavernImgCache = {};
+
+    document.getElementById("btn-tavern-quit")?.addEventListener("click", () => {
+      this.stopTavernCombatLoop();
+      this.tavernMatch = null;
+      this.tavernSelection = null;
+      this.switchView("title");
+    });
+
+    document.getElementById("btn-tavern-lord-cancel")?.addEventListener("click", () => {
+      document.getElementById("modal-tavern-lord-pick")?.classList.remove("open");
+    });
+
+    document.getElementById("btn-tavern-speed")?.addEventListener("click", () => {
+      this.tavernSpeed = this.tavernSpeed === 1 ? 2 : 1;
+      const btn = document.getElementById("btn-tavern-speed");
+      if (btn) btn.textContent = `${this.tavernSpeed}x`;
+    });
+
+    document.getElementById("btn-tavern-roll")?.addEventListener("click", () => {
+      if (!this.tavernMatch) return;
+      const res = this.tavernMatch.rollShop();
+      if (!res.ok) { showToast(res.reason || "金币不足", "error"); return; }
+      sound.playCoin();
+      this.tavernSelection = null;
+      this.renderTavernView();
+    });
+
+    document.getElementById("btn-tavern-freeze")?.addEventListener("click", () => {
+      if (!this.tavernMatch) return;
+      const frozen = this.tavernMatch.toggleFreeze();
+      showToast(frozen ? "已冻结商店" : "已取消冻结");
+      this.renderTavernView();
+    });
+
+    document.getElementById("btn-tavern-upgrade")?.addEventListener("click", () => {
+      if (!this.tavernMatch) return;
+      const res = this.tavernMatch.upgradeTier();
+      if (!res.ok) { showToast(res.reason || "无法升本", "error"); return; }
+      sound.playUpgrade();
+      showToast(`酒馆升至 ★${res.tier}`);
+      this.renderTavernView();
+    });
+
+    document.getElementById("btn-tavern-hero-power")?.addEventListener("click", () => {
+      if (!this.tavernMatch) return;
+      const res = this.tavernMatch.useHeroPower();
+      if (!res.ok) { showToast(res.reason || "无法施放", "error"); return; }
+      sound.playCoin();
+      if (res.text) showToast(res.text);
+      this.renderTavernView();
+      this.checkTavernDiscoverModal();
+    });
+
+    document.getElementById("btn-tavern-sell")?.addEventListener("click", () => {
+      if (!this.tavernMatch || !this.tavernSelection) return;
+      const sel = this.tavernSelection;
+      if (sel.type !== "bench" && sel.type !== "board") return;
+      const res = this.tavernMatch.sellUnit(sel.type, sel.type === "bench" ? sel.idx : { col: sel.col, row: sel.row });
+      if (!res.ok) return;
+      sound.playCoin();
+      this.tavernSelection = null;
+      this.renderTavernView();
+    });
+
+    document.getElementById("btn-tavern-fight")?.addEventListener("click", () => {
+      this.startTavernCombat();
+    });
+
+    document.getElementById("btn-tavern-result-home")?.addEventListener("click", () => {
+      document.getElementById("modal-tavern-result")?.classList.remove("open");
+      this.stopTavernCombatLoop();
+      this.tavernMatch = null;
+      this.switchView("title");
+    });
+
+    document.getElementById("btn-tavern-result-again")?.addEventListener("click", () => {
+      document.getElementById("modal-tavern-result")?.classList.remove("open");
+      this.openTavernMode();
+    });
+  }
+
+  _preloadTavernSprite(heroId, src) {
+    if (!heroId || !src || this.tavernImgCache[heroId]) return;
+    const img = new Image();
+    img.src = src;
+    this.tavernImgCache[heroId] = img;
+  }
+
+  openTavernMode() {
+    this.stopTavernCombatLoop();
+    this.saveData = SaveManager.load();
+    this.applySgsSyncToSaveData({ save: false });
+    const unlocked = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : ["liubei", "guanyu", "zhangfei"];
+    const dailyBuffs = sgsSync.getTodayBattleBuffs ? sgsSync.getTodayBattleBuffs() : null;
+    this.tavernMatch = new TavernMatchState({ unlockedHeroIds: unlocked, checkinBuffs: dailyBuffs });
+    this.tavernSelection = null;
+    this.renderTavernLordPicker();
+    document.getElementById("modal-tavern-lord-pick")?.classList.add("open");
+  }
+
+  renderTavernLordPicker() {
+    if (!this.tavernMatch) return;
+    const badge = document.getElementById("tavern-pool-badge");
+    if (badge) badge.textContent = `已解锁 ${this.tavernMatch.unlockedCount}/50`;
+
+    const grid = document.getElementById("tavern-lord-cards");
+    if (!grid) return;
+    grid.innerHTML = "";
+    this.tavernMatch.lordChoices.forEach(lord => {
+      const fMeta = getTavernFactionMeta(lord.camp);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "tavern-pick-card";
+      card.innerHTML = `
+        <img src="${lord.avatar}" alt="${lord.name}" />
+        <div class="tavern-pick-name">${fMeta.name} · ${lord.name}</div>
+        <div class="tavern-shop-meta">❤ ${lord.hp} · ${lord.powerName}（${lord.powerCost}金）</div>
+        <div class="tavern-pick-desc">${lord.powerDesc}</div>
+      `;
+      card.addEventListener("click", () => {
+        document.getElementById("modal-tavern-lord-pick")?.classList.remove("open");
+        this.tavernMatch.pickLord(lord.id);
+        this.switchView("tavern");
+        this.renderTavernView();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  stopTavernCombatLoop() {
+    if (this.tavernRafId) {
+      cancelAnimationFrame(this.tavernRafId);
+      this.tavernRafId = null;
+    }
+    this.tavernCombat = null;
+  }
+
+  checkTavernDiscoverModal() {
+    const modal = document.getElementById("modal-tavern-discover");
+    if (!modal || !this.tavernMatch) return;
+    const prompt = this.tavernMatch.pendingDiscovers[0];
+    if (!prompt) {
+      modal.classList.remove("open");
+      return;
+    }
+
+    const cardsEl = document.getElementById("tavern-discover-cards");
+    if (!cardsEl) return;
+    cardsEl.innerHTML = "";
+    prompt.choices.forEach((choice, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tavern-pick-card";
+      if (choice.type === "equip") {
+        btn.innerHTML = `
+          <div style="font-size:2.4rem; line-height:1;">${choice.equip?.icon || "⚔️"}</div>
+          <div class="tavern-pick-name">${choice.equip?.name || "神装"}</div>
+          <div class="tavern-shop-meta">三国杀装备</div>
+          <div class="tavern-pick-desc">${choice.equip?.stats?.desc || ""}</div>
+        `;
+      } else {
+        const m = choice.meta;
+        const r = getTavernRoleMeta(m.role);
+        btn.innerHTML = `
+          <img src="${m.avatar}" alt="${m.name}" />
+          <div class="tavern-pick-name">${m.name}</div>
+          <div class="tavern-shop-meta">${m.tier}费 · ${m.faction} · ${r.name}</div>
+          <div class="tavern-pick-desc">${m.kwLabel}：${m.kwDesc}</div>
+        `;
+      }
+      btn.addEventListener("click", () => {
+        const res = this.tavernMatch.pickDiscoverChoice(idx);
+        if (!res.ok) { showToast(res.reason || "无法领取", "error"); return; }
+        sound.playUpgrade();
+        this.renderTavernView();
+        this.checkTavernDiscoverModal();
+      });
+      cardsEl.appendChild(btn);
+    });
+    modal.classList.add("open");
+  }
+
+  renderTavernView() {
+    const m = this.tavernMatch;
+    if (!m) return;
+    const human = m.getPlayer();
+    const opp = m.getOpponent();
+    const isCombat = m.phase === "combat";
+
+    document.getElementById("tavern-prep-stage")?.classList.toggle("hidden", isCombat);
+    document.getElementById("tavern-combat-stage")?.classList.toggle("hidden", !isCombat);
+    document.getElementById("tavern-bottom-dock")?.classList.toggle("hidden", isCombat);
+
+    const roundPill = document.getElementById("tavern-round-pill");
+    if (roundPill) roundPill.textContent = `第 ${m.round} 回合 · ${isCombat ? "激战" : "备战"}`;
+    const goldPill = document.getElementById("tavern-gold-pill");
+    if (goldPill) goldPill.textContent = `💰 ${m.gold}/${m.maxGold}`;
+    const tierPill = document.getElementById("tavern-tier-pill");
+    if (tierPill) tierPill.textContent = `酒馆 ★${m.tavernTier}`;
+    const boardPill = document.getElementById("tavern-board-count-pill");
+    if (boardPill) boardPill.textContent = `阵 ${m.board.length}/${m.getMaxBoardSize()}`;
+    const checkinPill = document.getElementById("tavern-checkin-pill");
+    if (checkinPill) checkinPill.classList.toggle("hidden", !m.checkinPerkActive);
+
+    const evPill = document.getElementById("tavern-event-pill");
+    if (evPill) {
+      evPill.textContent = m.lastEventText || "";
+      evPill.classList.toggle("hidden", !m.lastEventText);
+    }
+
+    // 双羁绊条
+    const synBar = document.getElementById("tavern-synergy-bar");
+    if (synBar) {
+      const { list } = m.getActiveSynergies();
+      synBar.innerHTML = list.length === 0
+        ? `<span class="tavern-syn-chip is-empty">上阵同势力/职业激活羁绊</span>`
+        : list.map(s => `<span class="tavern-syn-chip ${s.activeTier > 0 ? "is-active" : ""}" title="${s.desc}">${s.icon} ${s.name} ${s.count}${s.nextThreshold ? `/${s.nextThreshold}` : ""}</span>`).join("");
+    }
+
+    // 8 路诸侯排行榜
+    const lbEl = document.getElementById("tavern-leaderboard");
+    if (lbEl) {
+      lbEl.innerHTML = "";
+      m.getLeaderboard().forEach(p => {
+        const row = document.createElement("div");
+        row.className = `tavern-lb-row ${p.isHuman ? "is-me" : ""} ${p.id === m.currentOpponentId && p.alive ? "is-opp" : ""} ${!p.alive ? "is-dead" : ""}`;
+        row.innerHTML = `
+          <img class="tavern-lb-avatar" src="${p.avatar}" alt="${p.name}" />
+          <div class="tavern-lb-info">
+            <span class="tavern-lb-name">${p.name}</span>
+            <span class="tavern-lb-hp">${p.alive ? `❤${p.hp}` : `#${p.rank}`}</span>
+          </div>
+        `;
+        lbEl.appendChild(row);
+      });
+    }
+
+    // 主公信息与操作按钮
+    if (human) {
+      const chip = document.getElementById("tavern-lord-chip");
+      if (chip) chip.innerHTML = `<img src="${human.avatar}" alt="${human.name}" /><span>${human.name} ❤${human.hp}</span>`;
+      const powerBtn = document.getElementById("btn-tavern-hero-power");
+      if (powerBtn) {
+        powerBtn.textContent = `${human.powerName} ${human.powerCost}金`;
+        powerBtn.title = human.powerDesc;
+        powerBtn.disabled = m.powerUsed || m.gold < human.powerCost;
+      }
+    }
+
+    const upBtn = document.getElementById("btn-tavern-upgrade");
+    if (upBtn) {
+      if (m.tavernTier >= 5) {
+        upBtn.textContent = "已满阶";
+        upBtn.disabled = true;
+      } else {
+        upBtn.textContent = `升本 ${m.upgradeCost}金`;
+        upBtn.disabled = m.gold < m.upgradeCost;
+      }
+    }
+
+    const rollBtn = document.getElementById("btn-tavern-roll");
+    if (rollBtn) {
+      rollBtn.textContent = m.freeRolls > 0 ? `免费刷(${m.freeRolls})` : "刷新 1金";
+      rollBtn.disabled = m.freeRolls <= 0 && m.gold < 1;
+    }
+
+    const freezeBtn = document.getElementById("btn-tavern-freeze");
+    if (freezeBtn) {
+      freezeBtn.textContent = m.shopFrozen ? "已冻结" : "冻结";
+      freezeBtn.classList.toggle("is-frozen", m.shopFrozen);
+    }
+
+    const fightBtn = document.getElementById("btn-tavern-fight");
+    if (fightBtn) {
+      const hasAny = m.board.length > 0 || m.bench.some(Boolean);
+      fightBtn.disabled = !hasAny;
+    }
+
+    const oppLbl = document.getElementById("tavern-opp-label");
+    if (oppLbl) oppLbl.textContent = opp ? `对手 · ${opp.name} (★${opp.tavernTier})` : "敌阵预览";
+
+    this.renderTavernBoard();
+    this.renderTavernItemBag();
+    this.renderTavernShop();
+    this.renderTavernBench();
+
+    const sellBtn = document.getElementById("btn-tavern-sell");
+    if (sellBtn) {
+      const sel = this.tavernSelection;
+      let selUnit = null;
+      if (sel?.type === "bench") selUnit = m.bench[sel.idx];
+      if (sel?.type === "board") selUnit = m.board.find(e => e.col === sel.col && e.row === sel.row)?.unit;
+      if (selUnit) {
+        sellBtn.textContent = `遣散 +${selUnit.star}金`;
+        sellBtn.classList.remove("hidden");
+      } else {
+        sellBtn.classList.add("hidden");
+      }
+    }
+  }
+
+  _buildTavernUnitHtml(unit) {
+    this._preloadTavernSprite(unit.heroId, unit.avatar);
+    const stars = unit.star >= 2 ? `<span class="tavern-unit-stars">${"★".repeat(unit.star)}</span>` : "";
+    const shield = unit.hasShield ? `<span class="tavern-unit-shield">🛡️</span>` : "";
+    const eqIcons = (unit.equips || []).map(id => getEquipmentData(id, 2)?.icon || "⚔️").join("");
+    return `
+      ${stars}${shield}
+      <div class="tavern-unit-mini">
+        <img src="${unit.avatar}" alt="${unit.name}" />
+        <div class="tavern-unit-text">
+          <div class="tavern-unit-name">${unit.name}</div>
+          <div class="tavern-unit-stats">攻${unit.atk} 血${unit.maxHp}</div>
+        </div>
+      </div>
+      ${eqIcons ? `<span class="tavern-unit-eqs">${eqIcons}</span>` : ""}
+    `;
+  }
+
+  renderTavernBoard() {
+    const m = this.tavernMatch;
+    if (!m) return;
+    const blueGrid = document.getElementById("tavern-grid-blue");
+    const redGrid = document.getElementById("tavern-grid-red");
+
+    if (blueGrid) {
+      blueGrid.innerHTML = "";
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 4; c++) {
+          const entry = m.board.find(e => e.col === c && e.row === r);
+          const isSel = this.tavernSelection?.type === "board" && this.tavernSelection.col === c && this.tavernSelection.row === r;
+          const cell = document.createElement("div");
+          cell.className = `tavern-cell ${entry ? "has-unit" : ""} ${entry?.unit?.star >= 2 ? "is-golden" : ""} ${isSel ? "is-selected" : ""}`;
+          cell.dataset.col = String(c);
+          cell.dataset.row = String(r);
+          if (entry) {
+            cell.innerHTML = this._buildTavernUnitHtml(entry.unit);
+            cell.draggable = true;
+            cell.addEventListener("dragstart", () => {
+              this.tavernSelection = { type: "board", col: c, row: r };
+            });
+          }
+          cell.addEventListener("dragover", (ev) => ev.preventDefault());
+          cell.addEventListener("drop", (ev) => {
+            ev.preventDefault();
+            this._handleTavernBoardCellAction(c, r);
+          });
+          cell.addEventListener("click", () => this._handleTavernBoardCellAction(c, r));
+          blueGrid.appendChild(cell);
+        }
+      }
+    }
+
+    if (redGrid) {
+      redGrid.innerHTML = "";
+      const oppBoard = m.getOpponent()?.board || [];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 4; c++) {
+          const mirroredCol = 3 - c;
+          const entry = oppBoard.find(e => e.col === mirroredCol && e.row === r);
+          const cell = document.createElement("div");
+          cell.className = `tavern-cell is-red ${entry ? "has-unit" : ""}`;
+          if (entry) cell.innerHTML = this._buildTavernUnitHtml(entry.unit);
+          redGrid.appendChild(cell);
+        }
+      }
+    }
+  }
+
+  _handleTavernBoardCellAction(col, row) {
+    const m = this.tavernMatch;
+    if (!m || m.phase !== "prep") return;
+    const sel = this.tavernSelection;
+    const existing = m.board.find(e => e.col === col && e.row === row);
+
+    if (sel?.type === "bag") {
+      if (!existing) { showToast("请选择已有武将", "error"); return; }
+      const res = m.equipItemFromBag(sel.idx, "board", { col, row });
+      if (!res.ok) { showToast(res.reason || "无法装配", "error"); return; }
+      sound.playUpgrade();
+      this.tavernSelection = null;
+      this.renderTavernView();
+      return;
+    }
+
+    if (sel?.type === "bench") {
+      const res = m.deployFromBench(sel.idx, col, row);
+      if (!res.ok) { showToast(res.reason || "已达上阵上限", "error"); return; }
+      sound.playCoin();
+      this.tavernSelection = null;
+      this.renderTavernView();
+      return;
+    }
+
+    if (sel?.type === "board") {
+      if (sel.col === col && sel.row === row) {
+        this.tavernSelection = null;
+      } else {
+        m.moveBoardUnit(sel.col, sel.row, col, row);
+        sound.playCoin();
+        this.tavernSelection = null;
+      }
+      this.renderTavernView();
+      return;
+    }
+
+    if (existing) {
+      this.tavernSelection = { type: "board", col, row };
+      this.renderTavernView();
+    }
+  }
+
+  renderTavernItemBag() {
+    const m = this.tavernMatch;
+    const bagEl = document.getElementById("tavern-item-bag");
+    if (!m || !bagEl) return;
+    if (m.itemBag.length === 0) {
+      bagEl.classList.add("is-empty");
+      bagEl.innerHTML = `<span class="tavern-bag-empty">装备行囊：三连发现获三国杀神装</span>`;
+      return;
+    }
+    bagEl.classList.remove("is-empty");
+    bagEl.innerHTML = "";
+    m.itemBag.forEach((eqId, idx) => {
+      const data = getEquipmentData(eqId, 2);
+      const isSel = this.tavernSelection?.type === "bag" && this.tavernSelection.idx === idx;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `tavern-bag-item ${isSel ? "is-selected" : ""}`;
+      btn.textContent = `${data?.icon || "⚔️"} ${data?.name || eqId}`;
+      btn.title = data?.stats?.desc || "";
+      btn.addEventListener("click", () => {
+        this.tavernSelection = isSel ? null : { type: "bag", idx };
+        this.renderTavernView();
+      });
+      bagEl.appendChild(btn);
+    });
+  }
+
+  renderTavernShop() {
+    const m = this.tavernMatch;
+    const shopEl = document.getElementById("tavern-shop-row");
+    if (!m || !shopEl) return;
+    shopEl.innerHTML = "";
+    m.shop.forEach((offer, idx) => {
+      const meta = getTavernUnitMeta(offer.heroId);
+      if (!meta) return;
+      this._preloadTavernSprite(meta.id, meta.avatar);
+      const rMeta = getTavernRoleMeta(meta.role);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `tavern-shop-card ${offer.sold ? "is-sold" : ""} ${m.shopFrozen ? "is-frozen" : ""}`;
+      card.innerHTML = `
+        <div class="tavern-shop-meta">${meta.tier}费·${meta.faction}·${rMeta.name}</div>
+        <img src="${meta.avatar}" alt="${meta.name}" />
+        <div class="tavern-unit-name">${meta.name}</div>
+        <div class="tavern-unit-stats">攻${meta.atk} 血${meta.hp}</div>
+        <div class="tavern-shop-meta">${meta.kwLabel} · ${offer.cost}金</div>
+      `;
+      card.addEventListener("click", () => {
+        const res = m.buyShopCard(idx);
+        if (!res.ok) { showToast(res.reason || "无法招募", "error"); return; }
+        sound.playCoin();
+        if (res.merged) showToast(`三连金卡：${res.unit.name}！`);
+        this.tavernSelection = null;
+        this.renderTavernView();
+        this.checkTavernDiscoverModal();
+      });
+      shopEl.appendChild(card);
+    });
+  }
+
+  renderTavernBench() {
+    const m = this.tavernMatch;
+    const benchEl = document.getElementById("tavern-bench-row");
+    if (!m || !benchEl) return;
+    benchEl.innerHTML = "";
+    m.bench.forEach((unit, idx) => {
+      const isSel = this.tavernSelection?.type === "bench" && this.tavernSelection.idx === idx;
+      const slot = document.createElement("div");
+      slot.className = `tavern-bench-slot ${unit ? "has-unit" : ""} ${unit?.star >= 2 ? "is-golden" : ""} ${isSel ? "is-selected" : ""}`;
+      if (unit) {
+        this._preloadTavernSprite(unit.heroId, unit.avatar);
+        slot.innerHTML = `<img src="${unit.avatar}" alt="${unit.name}" /><span>${"★".repeat(unit.star > 1 ? unit.star : 0)}${unit.name}</span>`;
+        slot.draggable = true;
+        slot.addEventListener("dragstart", () => {
+          this.tavernSelection = { type: "bench", idx };
+        });
+      }
+      slot.addEventListener("dragover", (ev) => ev.preventDefault());
+      slot.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        this._handleTavernBenchAction(idx);
+      });
+      slot.addEventListener("click", () => this._handleTavernBenchAction(idx));
+      benchEl.appendChild(slot);
+    });
+  }
+
+  _handleTavernBenchAction(idx) {
+    const m = this.tavernMatch;
+    if (!m || m.phase !== "prep") return;
+    const sel = this.tavernSelection;
+    const occupant = m.bench[idx];
+
+    if (sel?.type === "bag") {
+      if (!occupant) { showToast("请选择已有武将", "error"); return; }
+      const res = m.equipItemFromBag(sel.idx, "bench", idx);
+      if (!res.ok) { showToast(res.reason || "无法装配", "error"); return; }
+      sound.playUpgrade();
+      this.tavernSelection = null;
+      this.renderTavernView();
+      return;
+    }
+
+    if (sel?.type === "board") {
+      m.returnToBench(sel.col, sel.row, idx);
+      sound.playCoin();
+      this.tavernSelection = null;
+      this.renderTavernView();
+      return;
+    }
+
+    if (sel?.type === "bench") {
+      if (sel.idx === idx) {
+        this.tavernSelection = null;
+      } else {
+        const tmp = m.bench[sel.idx];
+        m.bench[sel.idx] = m.bench[idx];
+        m.bench[idx] = tmp;
+        this.tavernSelection = null;
+      }
+      this.renderTavernView();
+      return;
+    }
+
+    if (occupant) {
+      this.tavernSelection = { type: "bench", idx };
+      this.renderTavernView();
+    }
+  }
+
+  startTavernCombat() {
+    if (!this.tavernMatch || this.tavernMatch.phase !== "prep") return;
+    this.tavernSelection = null;
+    const sim = this.tavernMatch.beginCombat();
+    if (!sim) return;
+    this.tavernCombat = sim;
+    this.renderTavernView();
+    this.renderTavernHandCards();
+
+    const canvas = document.getElementById("tavern-board-canvas");
+    const ctx = canvas ? canvas.getContext("2d") : null;
+    let lastTs = performance.now();
+
+    const tick = (now) => {
+      if (!this.tavernCombat || this.currentView !== "tavern") return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000) * this.tavernSpeed;
+      lastTs = now;
+      this.tavernCombat.update(dt);
+      if (ctx && canvas) {
+        this.tavernCombat.render(ctx, canvas.width, canvas.height, this.tavernImgCache);
+      }
+      if (this.tavernCombat.finished) {
+        const doneSim = this.tavernCombat;
+        this.tavernCombat = null;
+        this.tavernRafId = null;
+        setTimeout(() => this.finishTavernCombat(doneSim), 380);
+        return;
+      }
+      this.tavernRafId = requestAnimationFrame(tick);
+    };
+    this.tavernRafId = requestAnimationFrame(tick);
+  }
+
+  renderTavernHandCards() {
+    const dock = document.getElementById("tavern-hand-cards");
+    if (!dock || !this.tavernCombat) return;
+    dock.innerHTML = "";
+    this.tavernCombat.handCards.forEach((card, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tavern-hand-card";
+      btn.disabled = Boolean(card.used);
+      btn.innerHTML = `<span>${card.icon} ${card.name}</span><span style="font-weight:700;">${card.desc}</span>`;
+      btn.addEventListener("click", () => {
+        if (!this.tavernCombat) return;
+        const res = this.tavernCombat.castHandCard(idx);
+        if (res.ok) {
+          sound.playDrum();
+          this.renderTavernHandCards();
+        }
+      });
+      dock.appendChild(btn);
+    });
+  }
+
+  finishTavernCombat(sim) {
+    if (!this.tavernMatch) return;
+    const outcome = this.tavernMatch.resolveCombatOutcome({
+      winner: sim.winner,
+      survivingStars: sim.survivingStars
+    });
+
+    if (outcome.ended) {
+      const r = outcome.rewards;
+      this.saveData.copper = (this.saveData.copper || 0) + (r?.copper || 0);
+      this.saveData.silver = (this.saveData.silver || 0) + (r?.silver || 0);
+      if (!this.saveData.tavernStats) {
+        this.saveData.tavernStats = { games: 0, wins: 0, top4: 0, bestRank: 0 };
+      }
+      this.saveData.tavernStats.games += 1;
+      if (outcome.rank === 1) this.saveData.tavernStats.wins += 1;
+      if (outcome.rank <= 4) this.saveData.tavernStats.top4 += 1;
+      if (!this.saveData.tavernStats.bestRank || outcome.rank < this.saveData.tavernStats.bestRank) {
+        this.saveData.tavernStats.bestRank = outcome.rank;
+      }
+      (r?.heroes || []).forEach(hId => {
+        grantHeroExp(this.saveData, hId, r.heroExp || 40, 0, 0);
+      });
+      SaveManager.save(this.saveData);
+      this.showTavernResultModal(outcome);
+      return;
+    }
+
+    const s = outcome.summary;
+    if (s) {
+      if (s.winner === "blue") showToast(`胜 ${s.oppName} · 造成 ${s.dmg} 伤`);
+      else if (s.winner === "red") showToast(`负于 ${s.oppName} · 扣 ${s.dmg} 血`, "error");
+      else showToast(`与 ${s.oppName} 战平`);
+    }
+    this.tavernMatch.startPrepRound();
+    this.renderTavernView();
+    this.checkTavernDiscoverModal();
+  }
+
+  showTavernResultModal(outcome) {
+    const rankEl = document.getElementById("tavern-result-rank");
+    const titleEl = document.getElementById("tavern-result-title");
+    const statsEl = document.getElementById("tavern-result-stats");
+    const boardEl = document.getElementById("tavern-result-board");
+
+    if (rankEl) rankEl.textContent = `第 ${outcome.rank} 名`;
+    if (titleEl) titleEl.textContent = outcome.rank === 1 ? "天下归一" : (outcome.rank <= 4 ? "群雄争锋" : "整军再战");
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <span class="tavern-pill">回合 ${this.tavernMatch?.round || 1}</span>
+        <span class="tavern-pill is-gold">铜 +${outcome.rewards?.copper || 0}</span>
+        <span class="tavern-pill is-tier">银 +${outcome.rewards?.silver || 0}</span>
+      `;
+    }
+    if (boardEl) {
+      boardEl.innerHTML = (this.tavernMatch?.board || []).map(e => {
+        return `<span class="tavern-syn-chip is-active">${e.unit.name} ${"★".repeat(e.unit.star)}</span>`;
+      }).join("");
+    }
+    document.getElementById("modal-tavern-result")?.classList.add("open");
   }
 }
 
