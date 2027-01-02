@@ -8803,3 +8803,69 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
     font-size: 0.8125rem;
   }
 }
+
+/* ================= v2.5.0 炉石酒馆节奏：兵种标签与酒馆锦囊牌 ================= */
+#view-tavern-screen .tavern-shop-card {
+  min-width: 96px;
+}
+
+.shop-hint-badge.is-troop {
+  background: rgba(120, 96, 62, 0.34);
+  color: #f3e2b8;
+  border: 1px solid rgba(212, 168, 83, 0.42);
+}
+
+#view-tavern-screen .tavern-shop-card.is-spell-card {
+  border-color: #e8b962;
+  background: linear-gradient(180deg, #341a1b 0%, #170c0f 100%);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.58), inset 0 0 18px rgba(232, 185, 98, 0.18);
+}
+
+#view-tavern-screen .tavern-shop-card.is-spell-card:hover {
+  border-color: #fde68a;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65), 0 0 14px rgba(232, 185, 98, 0.35);
+}
+
+.shop-faction-pill.is-spell-pill {
+  background: #9a3412;
+  color: #fef3c7;
+  border: 1px solid rgba(243, 211, 138, 0.65);
+}
+
+.shop-portrait-stage.is-spell-stage {
+  background: radial-gradient(circle at 50% 55%, rgba(232, 185, 98, 0.28), rgba(24, 10, 12, 0.42) 72%);
+}
+
+.shop-spell-icon {
+  font-size: 1.9rem;
+  line-height: 1;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+}
+
+.shop-spell-desc {
+  display: block;
+  width: 100%;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #f3e4be;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+#view-tavern-screen .tavern-shop-card.is-spell-card .shop-card-foot {
+  background: rgba(20, 10, 12, 0.92);
+  border-top-color: rgba(232, 185, 98, 0.28);
+}
+
+#view-tavern-screen .tavern-shop-card.is-spell-card .shop-name-row {
+  justify-content: center;
+}
+
+@media (max-height: 500px) {
+  #view-tavern-screen .tavern-shop-card { min-width: 0; }
+  .shop-hint-badge.is-troop { display: none; }
+  .shop-spell-icon { font-size: 1.35rem; }
+  .shop-spell-desc { display: none; }
+}

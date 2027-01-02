@@ -37,6 +37,7 @@ import {
 } from './ui-meta.js';
 import {
   getTavernUnitMeta,
+  getTavernSpellMeta,
   getTavernRoleMeta,
   getTavernFactionMeta
 } from './tavern-data.js';
@@ -6673,7 +6674,8 @@ class PushWarGameApp {
       if (sel?.type === "bench") selUnit = m.bench[sel.idx];
       if (sel?.type === "board") selUnit = m.board.find(e => e.col === sel.col && e.row === sel.row)?.unit;
       if (selUnit) {
-        sellBtn.textContent = `遣散 +${selUnit.star}金`;
+        const refund = Math.max(1, selUnit.star) + (Number(selUnit.sellBonus) || 0);
+        sellBtn.textContent = `遣散 +${refund}金`;
         sellBtn.classList.remove("hidden");
       } else {
         sellBtn.classList.add("hidden");
@@ -6839,6 +6841,45 @@ class PushWarGameApp {
     });
 
     m.shop.forEach((offer, idx) => {
+      if (offer.isSpell) {
+        const spell = getTavernSpellMeta(offer.spellId);
+        if (!spell) return;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `tavern-shop-card is-spell-card ${offer.sold ? "is-sold" : ""} ${m.shopFrozen ? "is-frozen" : ""}`;
+        card.innerHTML = `
+          <div class="shop-card-top">
+            <span class="shop-faction-pill is-spell-pill">锦囊</span>
+            <span class="shop-cost-coin">${offer.cost}</span>
+          </div>
+          <div class="shop-portrait-stage is-spell-stage">
+            <span class="shop-spell-icon" aria-hidden="true">${spell.icon}</span>
+          </div>
+          <div class="shop-card-foot">
+            <div class="shop-name-row">
+              <span class="tavern-unit-name">${spell.name}</span>
+            </div>
+            <div class="shop-meta-row">
+              <span class="shop-spell-desc">${spell.desc}</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          const sel = this.tavernSelection;
+          let targetUnit = null;
+          if (sel?.type === "board") targetUnit = m.board.find(e => e.col === sel.col && e.row === sel.row)?.unit || null;
+          else if (sel?.type === "bench") targetUnit = m.bench[sel.idx] || null;
+          const res = m.buyShopCard(idx, targetUnit);
+          if (!res.ok) { showToast(res.reason || "无法施放", "error"); return; }
+          sound.playUpgrade();
+          showToast(m.lastEventText || `使用 ${spell.name}`);
+          this.renderTavernView();
+          this.checkTavernDiscoverModal();
+        });
+        shopEl.appendChild(card);
+        return;
+      }
+
       const meta = getTavernUnitMeta(offer.heroId);
       if (!meta) return;
       this._preloadTavernSprite(meta.id, meta.avatar);
@@ -6846,7 +6887,7 @@ class PushWarGameApp {
       const owned = ownedCounts[offer.heroId] || 0;
       const hintBadge = owned >= 2
         ? `<span class="shop-hint-badge is-triple">可三连</span>`
-        : (owned === 1 ? `<span class="shop-hint-badge is-pair">凑对</span>` : "");
+        : (owned === 1 ? `<span class="shop-hint-badge is-pair">凑对</span>` : (meta.isTroop ? `<span class="shop-hint-badge is-troop">${meta.tier === 2 ? '精' : '兵'}</span>` : ""));
 
       const card = document.createElement("button");
       card.type = "button";

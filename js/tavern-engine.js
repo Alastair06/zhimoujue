@@ -3,11 +3,14 @@ import {
   TAVERN_ROLES,
   TAVERN_FACTIONS,
   TAVERN_UNITS,
+  TAVERN_TROOP_IDS_BY_TIER,
+  TAVERN_SPELLS,
   TAVERN_STARTER_FALLBACK_BY_TIER,
   TAVERN_LORDS,
   TAVERN_HAND_CARDS,
   TAVERN_EQUIP_IDS,
   getTavernUnitMeta,
+  getTavernSpellMeta,
   getTavernRoleMeta,
   getTavernFactionMeta
 } from './tavern-data.js';
@@ -16,7 +19,7 @@ import { getEquipmentData } from './equipment.js';
 const BENCH_SIZE = 6;
 const BOARD_COLS = 4;
 const BOARD_ROWS = 3;
-const TIER_UPGRADE_BASE_COST = { 1: 5, 2: 7, 3: 8, 4: 10, 5: 0 };
+const TIER_UPGRADE_BASE_COST = { 1: 4, 2: 6, 3: 7, 4: 9, 5: 0 };
 const SHOP_SIZE_BY_TIER = { 1: 3, 2: 4, 3: 4, 4: 5, 5: 5 };
 
 function shuffle(arr) {
@@ -57,15 +60,19 @@ export function createTavernUnitInstance(heroId, star = 1, extra = {}) {
   const baseAtk = Math.round(meta.atk * starMult);
   const bonusHp = Number(extra.bonusHp) || 0;
   const bonusAtk = Number(extra.bonusAtk) || 0;
+  const displayName = (star >= 2 && meta.upgradedName) ? meta.upgradedName : meta.name;
   return {
     uid: extra.uid || nextUid(),
     heroId: meta.id,
-    name: meta.name,
+    name: displayName,
     camp: meta.camp,
     faction: meta.faction,
     role: meta.role,
     tier: meta.tier,
     avatar: meta.avatar,
+    isTroop: Boolean(meta.isTroop),
+    sellBonus: Number(meta.sellBonus) || 0,
+    aura: meta.aura || null,
     star,
     baseHp,
     baseAtk,
@@ -232,12 +239,18 @@ export class TavernMatchState {
       this.freeRolls = 1;
     }
 
-    // 严格绑定 Kimi 已解锁名将池；若某阶不足 3 将，自动用本阶基础将兜底
-    const validUnlocked = [...new Set((unlockedHeroIds || []).filter(id => Boolean(TAVERN_UNITS[id])))];
+    // 炉石酒馆式卡池：★1/★2 全员开放三国小兵与精锐兵团；★3~★5 严格绑定 Kimi 已解锁 50 名将
+    const validUnlocked = [...new Set((unlockedHeroIds || []).filter(id => Boolean(TAVERN_UNITS[id] && !TAVERN_UNITS[id].isTroop)))];
     this.unlockedCount = validUnlocked.length;
-    this.poolByTier = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+    this.poolByTier = {
+      1: [...TAVERN_TROOP_IDS_BY_TIER[1]],
+      2: [...TAVERN_TROOP_IDS_BY_TIER[2]],
+      3: [],
+      4: [],
+      5: []
+    };
     this.fallbackUsedTiers = [];
-    for (let t = 1; t <= 5; t++) {
+    for (let t = 3; t <= 5; t++) {
       const fromUnlocked = validUnlocked.filter(id => TAVERN_UNITS[id].tier === t);
       const tierPool = [...fromUnlocked];
       if (tierPool.length < 3) {
@@ -350,7 +363,7 @@ export class TavernMatchState {
     for (let i = 0; i < size; i++) {
       const heroId = pickRandom(pool);
       const meta = getTavernUnitMeta(heroId);
-      if (meta) {
+      if (meta && !meta.isToken) {
         offers.push({
           offerId: nextUid(),
           heroId: meta.id,
@@ -359,6 +372,18 @@ export class TavernMatchState {
         });
       }
     }
+    // 固定附带 1 张炉石风格「酒馆锦囊」（1~2 金补残金、做节奏、养核心）
+    const spellPool = TAVERN_SPELLS.filter(s => s.minTier <= tier);
+    const pickedSpell = pickRandom(spellPool);
+    if (pickedSpell) {
+      offers.push({
+        offerId: nextUid(),
+        isSpell: true,
+        spellId: pickedSpell.id,
+        cost: pickedSpell.cost,
+        sold: false
+      });
+    }
     return offers;
   }
 
@@ -366,7 +391,7 @@ export class TavernMatchState {
     const targetCount = Math.min(7, Math.max(1, Math.min(this.round + 1, 2 + Math.floor(this.round * 0.75))));
     for (const p of this.players) {
       if (p.isHuman || !p.alive) continue;
-      p.tavernTier = Math.min(5, 1 + Math.floor(this.round / 2.2));
+      p.tavernTier = Math.min(5, this.round <= 1 ? 1 : (this.round <= 2 ? 2 : Math.min(5, 2 + Math.floor((this.round - 1) / 2))));
       const pool = this._buildCandidatePool(p.tavernTier);
       const placements = [];
       const usedCells = new Set();
@@ -440,22 +465,29 @@ export class TavernMatchState {
       this.shop = this._generateShopOffers(this.tavernTier);
     }
 
-    // 触发每回合结束成长词条 (scaling)
+    // 触发每回合结束成长词条 (scaling)，在场有「孙权/陆逊」时触发两次
     if (this.round > 1) {
-      for (const e of this.board) {
-        const u = e.unit;
-        if (u.keyword === 'scaling') {
-          if (u.heroId === 'xiahoudun') u.bonusHp += 15;
-          else if (u.heroId === 'lvmeng') { u.bonusAtk += 2; u.bonusHp += 12; }
-          else if (u.heroId === 'weiyan') u.bonusAtk += 4;
-          else if (u.heroId === 'sunjian') {
-            this.board.forEach(x => { x.unit.bonusHp += 10; recalcUnitStats(x.unit); });
-          } else if (u.heroId === 'sunshangxiang') u.bonusAtk += 5;
-          else if (u.heroId === 'jiangwei') { u.bonusHp += 25; u.bonusAtk += 5; }
-          else if (u.heroId === 'luxun') u.bonusAtk += 6;
-          else if (u.heroId === 'shen_lvbu') { u.bonusAtk += 10; u.bonusHp += 40; }
-          else u.bonusHp += 10;
-          recalcUnitStats(u);
+      const hasDoubleScaling = this.board.some(e => e.unit.aura === 'double_scaling');
+      const times = hasDoubleScaling ? 2 : 1;
+      for (let t = 0; t < times; t++) {
+        for (const e of this.board) {
+          const u = e.unit;
+          if (u.keyword === 'scaling') {
+            if (u.heroId === 'troop_daodun') u.bonusHp += 12;
+            else if (u.heroId === 'troop_huangjin') { u.bonusAtk += 2; u.bonusHp += 10; }
+            else if (u.heroId === 'corps_wudang') u.bonusAtk += 4;
+            else if (u.heroId === 'xiahoudun') u.bonusHp += 22;
+            else if (u.heroId === 'lvmeng') { u.bonusAtk += 4; u.bonusHp += 18; }
+            else if (u.heroId === 'weiyan') u.bonusAtk += 5;
+            else if (u.heroId === 'sunjian') {
+              this.board.forEach(x => { x.unit.bonusHp += 14; recalcUnitStats(x.unit); });
+            } else if (u.heroId === 'sunshangxiang') u.bonusAtk += 7;
+            else if (u.heroId === 'jiangwei') { u.bonusHp += 28; u.bonusAtk += 6; }
+            else if (u.heroId === 'luxun') u.bonusAtk += 6;
+            else if (u.heroId === 'shen_lvbu') { u.bonusAtk += 12; u.bonusHp += 45; }
+            else u.bonusHp += 12;
+            recalcUnitStats(u);
+          }
         }
       }
     }
@@ -495,11 +527,55 @@ export class TavernMatchState {
     return res;
   }
 
-  buyShopCard(shopIdx) {
+  buyShopCard(shopIdx, selectedTarget = null) {
     if (this.phase !== 'prep') return { ok: false, reason: '非备战阶段' };
     const offer = this.shop[shopIdx];
     if (!offer || offer.sold) return { ok: false, reason: '已售出' };
     if (this.gold < offer.cost) return { ok: false, reason: '金币不足' };
+
+    // 炉石风格「酒馆锦囊」购买逻辑
+    if (offer.isSpell) {
+      const spell = getTavernSpellMeta(offer.spellId);
+      if (!spell) return { ok: false, reason: '无效锦囊' };
+      const allUnits = [...this.board.map(e => e.unit), ...this.bench.filter(Boolean)];
+      const pickTarget = () => selectedTarget || this.board[0]?.unit || this.bench.find(Boolean) || null;
+
+      if (spell.id === 'spell_kaojun') {
+        const t = pickTarget();
+        if (!t) return { ok: false, reason: '请先招募友军' };
+        t.bonusAtk += 4; t.bonusHp += 25; recalcUnitStats(t);
+        this.lastEventText = `${spell.name}：${t.name} +4攻/+25血`;
+      } else if (spell.id === 'spell_tuntian') {
+        this.bonusNextGold += 1;
+        this.lastEventText = `${spell.name}：下回合 +1 金`;
+      } else if (spell.id === 'spell_shunshou') {
+        this.freeRolls += 1;
+        const t = pickRandom(allUnits);
+        if (t) { t.bonusHp += 18; recalcUnitStats(t); }
+        this.lastEventText = `${spell.name}：+1 免费刷新`;
+      } else if (spell.id === 'spell_wuzhong') {
+        const emptySlot = this._firstEmptyBenchIdx();
+        if (emptySlot === -1) return { ok: false, reason: '备战席已满' };
+        const pool = this.poolByTier[this.tavernTier] || this.poolByTier[1];
+        const u = createTavernUnitInstance(pickRandom(pool), 1);
+        this.bench[emptySlot] = u;
+        this.checkAndApplyTriples(u.heroId);
+        this.lastEventText = `${spell.name}：获 ${u.name}`;
+      } else if (spell.id === 'spell_huxinjing') {
+        const t = pickTarget();
+        if (!t) return { ok: false, reason: '请先招募友军' };
+        t.hasShield = true;
+        this.lastEventText = `${spell.name}：${t.name} 获圣盾`;
+      } else if (spell.id === 'spell_jiedao') {
+        if (this.board.length === 0) return { ok: false, reason: '请先上阵友军' };
+        this.board.forEach(e => { e.unit.bonusAtk += 5; e.unit.bonusHp += 25; recalcUnitStats(e.unit); });
+        this.lastEventText = `${spell.name}：全队 +5攻/+25血`;
+      }
+
+      this.gold -= offer.cost;
+      offer.sold = true;
+      return { ok: true, isSpell: true, spell };
+    }
 
     // 允许在备战席满但能直接凑成三连时购买
     const sameCopies = this._allOwnedEntriesByHero(offer.heroId, 1);
@@ -640,7 +716,10 @@ export class TavernMatchState {
     if (!unit) return { ok: false, reason: '无效单位' };
     // 卸下装备退回行囊
     for (const eq of (unit.equips || [])) this.itemBag.push(eq);
-    const refund = Math.max(1, unit.star);
+    const refund = Math.max(1, unit.star) + (Number(unit.sellBonus) || 0);
+    if (unit.heroId === 'corps_qingzhou') {
+      this.board.forEach(e => { e.unit.bonusHp += 15; recalcUnitStats(e.unit); });
+    }
     this.gold += refund;
     this.syncHumanBoardRef();
     this.lastEventText = `遣散 ${unit.name} +${refund}金`;
@@ -737,36 +816,68 @@ export class TavernMatchState {
     if (!unit || unit.battlecryUsed || unit.keyword !== 'battlecry') return;
     unit.battlecryUsed = true;
     const allies = this.board.map(e => e.unit);
-    if (unit.heroId === 'huangyueying') {
-      this.gold += 1;
-      this.lastEventText = `集智：+1 金币`;
-    } else if (unit.heroId === 'sunquan') {
-      this.freeRolls += 1;
-      this.lastEventText = `制衡：+1 免费刷新`;
-    } else if (unit.heroId === 'caocao') {
-      allies.filter(a => a.camp === 'wei').forEach(a => { a.bonusHp += 30; a.bonusAtk += 4; recalcUnitStats(a); });
-      this.lastEventText = `奸雄：魏将强化`;
-    } else if (unit.heroId === 'zhurong') {
-      allies.filter(a => a.camp === 'shu').forEach(a => { a.bonusAtk += 6; recalcUnitStats(a); });
-      this.lastEventText = `烈刃：蜀将 +6攻`;
-    } else if (unit.heroId === 'zhouyu') {
-      allies.filter(a => a.camp === 'wu').forEach(a => { a.bonusAtk += 6; recalcUnitStats(a); });
-      this.lastEventText = `英姿：吴将 +6攻`;
-    } else if (unit.heroId === 'huatuo' || unit.heroId === 'xunyu' || unit.heroId === 'yuanshao' || unit.heroId === 'shen_guanyu' || unit.heroId === 'shen_zhugeliang') {
-      const hpAdd = unit.heroId === 'shen_guanyu' ? 40 : (unit.heroId === 'shen_zhugeliang' ? 30 : (unit.heroId === 'xunyu' ? 25 : (unit.heroId === 'huatuo' ? 12 : 0)));
-      const atkAdd = unit.heroId === 'shen_guanyu' ? 8 : (unit.heroId === 'yuanshao' ? 4 : 0);
-      allies.forEach(a => {
-        a.bonusHp += hpAdd;
-        a.bonusAtk += atkAdd;
-        if (unit.heroId === 'shen_zhugeliang' || unit.heroId === 'zhugeliang') a.hasShield = true;
-        recalcUnitStats(a);
-      });
-      this.lastEventText = `${unit.kwLabel}：全队增益`;
-    } else {
-      unit.bonusAtk += 4;
-      unit.bonusHp += 15;
-      recalcUnitStats(unit);
-      this.lastEventText = `${unit.kwLabel}：战吼触发`;
+    // 诸葛亮「观星·双吼」：在场时我方战吼触发两次
+    const hasDoubleBc = this.board.some(e => e.unit.aura === 'double_battlecry');
+    const times = hasDoubleBc ? 2 : 1;
+
+    for (let t = 0; t < times; t++) {
+      if (unit.heroId === 'troop_shizhang') {
+        const emptySlot = this._firstEmptyBenchIdx();
+        if (emptySlot !== -1) {
+          this.bench[emptySlot] = createTavernUnitInstance('troop_minbing', 1);
+          this.lastEventText = `募兵：添 1 义勇民兵`;
+        }
+      } else if (unit.heroId === 'troop_gongshou') {
+        unit.bonusAtk += 3; recalcUnitStats(unit);
+        this.lastEventText = `齐射：+3 攻`;
+      } else if (unit.heroId === 'troop_qingqi') {
+        const target = pickRandom(allies.filter(a => a.uid !== unit.uid)) || unit;
+        target.bonusAtk += 3; recalcUnitStats(target);
+        this.lastEventText = `疾袭：${target.name} +3攻`;
+      } else if (unit.heroId === 'troop_yiguan') {
+        const target = pickRandom(allies.filter(a => a.uid !== unit.uid)) || unit;
+        target.bonusHp += 20; target.bonusAtk += 2; recalcUnitStats(target);
+        this.lastEventText = `敷药：${target.name} +20血`;
+      } else if (unit.heroId === 'corps_hubao') {
+        allies.filter(a => a.role === 'xiaoqi').forEach(a => { a.bonusAtk += 4; recalcUnitStats(a); });
+        this.lastEventText = `铁骑：骁骑 +4攻`;
+      } else if (unit.heroId === 'corps_baima') {
+        allies.filter(a => a.role === 'shenshe').forEach(a => { a.bonusAtk += 4; recalcUnitStats(a); });
+        this.lastEventText = `飞矢：神射 +4攻`;
+      } else if (unit.heroId === 'corps_muliao') {
+        this.freeRolls += 1;
+        this.lastEventText = `献策：+1 免费刷新`;
+      } else if (unit.heroId === 'huangyueying') {
+        this.gold += 1;
+        this.lastEventText = `集智：+1 金币`;
+      } else if (unit.heroId === 'sunquan') {
+        this.freeRolls += 1;
+        this.lastEventText = `制衡：+1 免费刷新`;
+      } else if (unit.heroId === 'caocao') {
+        allies.filter(a => a.camp === 'wei').forEach(a => { a.bonusHp += 35; a.bonusAtk += 5; recalcUnitStats(a); });
+        this.lastEventText = `奸雄：魏将强化`;
+      } else if (unit.heroId === 'zhurong') {
+        allies.filter(a => a.camp === 'shu').forEach(a => { a.bonusAtk += 7; recalcUnitStats(a); });
+        this.lastEventText = `烈刃：蜀将 +7攻`;
+      } else if (unit.heroId === 'zhouyu') {
+        allies.filter(a => a.camp === 'wu').forEach(a => { a.bonusAtk += 7; recalcUnitStats(a); });
+        this.lastEventText = `英姿：吴将 +7攻`;
+      } else if (unit.heroId === 'huatuo' || unit.heroId === 'xunyu' || unit.heroId === 'yuanshao' || unit.heroId === 'shen_guanyu' || unit.heroId === 'shen_zhugeliang') {
+        const hpAdd = unit.heroId === 'shen_guanyu' ? 45 : (unit.heroId === 'shen_zhugeliang' ? 35 : (unit.heroId === 'xunyu' ? 30 : (unit.heroId === 'huatuo' ? 24 : 0)));
+        const atkAdd = unit.heroId === 'shen_guanyu' ? 10 : (unit.heroId === 'yuanshao' ? 6 : 0);
+        allies.forEach(a => {
+          a.bonusHp += hpAdd;
+          a.bonusAtk += atkAdd;
+          if (unit.heroId === 'shen_zhugeliang' || unit.heroId === 'zhugeliang') a.hasShield = true;
+          recalcUnitStats(a);
+        });
+        this.lastEventText = `${unit.kwLabel}：全队增益`;
+      } else {
+        unit.bonusAtk += 6;
+        unit.bonusHp += 20;
+        recalcUnitStats(unit);
+        this.lastEventText = `${unit.kwLabel}：战吼触发${times > 1 ? '×2' : ''}`;
+      }
     }
   }
 
@@ -1049,6 +1160,7 @@ export class TavernCombatSim {
         stunTimer: 0,
         recoil: 0,
         keyword: src.keyword,
+        aura: src.aura || null,
         ultName: src.ultName,
         equips: src.equips || [],
         alive: true
@@ -1160,12 +1272,17 @@ export class TavernCombatSim {
         const oppTeam = target.team === 'blue' ? 'red' : 'blue';
         const foes = this.units.filter(u => u.team === oppTeam && u.alive);
         const allies = this.units.filter(u => u.team === target.team && u.alive);
-        if (target.heroId === 'zhoutai' || target.heroId === 'menghuo') {
-          allies.forEach(a => { a.hp = Math.min(a.maxHp, a.hp + 35); this._addFloat(a.x, a.y - 0.2, '+35', '#15803d', 13); });
+        // 司马懿/庞统「双亡」光环：在场时我方亡语效果翻倍
+        const hasDoubleDr = allies.some(a => a.aura === 'double_deathrattle');
+        const mult = hasDoubleDr ? 2 : 1;
+        if (target.heroId === 'zhoutai' || target.heroId === 'menghuo' || target.heroId === 'corps_tengjia') {
+          const heal = (target.heroId === 'corps_tengjia' ? 45 : 35) * mult;
+          allies.forEach(a => { a.hp = Math.min(a.maxHp, a.hp + heal); this._addFloat(a.x, a.y - 0.2, `+${heal}`, '#15803d', 13); });
         } else if (target.heroId === 'guojia') {
-          allies.forEach(a => { a.rage = Math.min(100, a.rage + 40); });
+          allies.forEach(a => { a.rage = Math.min(100, a.rage + 40 * mult); });
         } else if (foes.length > 0) {
-          foes.slice(0, 2).forEach(f => this._dealDamage(null, f, 45 * target.star, { isSkill: true, label: '亡语' }));
+          const base = target.heroId === 'troop_huoyou' ? 32 : 48;
+          foes.slice(0, 2).forEach(f => this._dealDamage(null, f, base * target.star * mult, { isSkill: true, label: mult > 1 ? '双亡' : '亡语' }));
         }
       }
     }
