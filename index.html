@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="assets/ui/pwa-icon-192.png">
   <link rel="icon" type="image/png" href="assets/ui/pwa-icon-192.png">
 
-  <link rel="stylesheet" href="css/style.css?v=20270102_220">
+  <link rel="stylesheet" href="css/style.css?v=20270102_230">
 </head>
 <body>
 
@@ -1058,12 +1058,14 @@
       </div>
     </section>
 
-    <!-- ================= 17. 三国酒馆战棋 · 8 路诸侯吃鸡 ================= -->
+    <!-- ================= 17. 三国酒馆战棋 · 8 路诸侯吃鸡 (2.5D 自走棋战台) ================= -->
     <section class="game-view hidden" id="view-tavern-screen">
+      <div class="tavern-arena-bg" aria-hidden="true"></div>
+
       <header class="view-header-bar tavern-header">
-        <button type="button" class="btn-back-nav" id="btn-tavern-quit">退出</button>
+        <button type="button" class="btn-back-nav tavern-quit-btn" id="btn-tavern-quit">退出</button>
         <div class="tavern-status-pills">
-          <span class="tavern-pill" id="tavern-round-pill">第 1 回合 · 备战</span>
+          <span class="tavern-pill is-round" id="tavern-round-pill">第 1 回合 · 备战</span>
           <span class="tavern-pill is-gold" id="tavern-gold-pill">💰 3/3</span>
           <span class="tavern-pill is-tier" id="tavern-tier-pill">酒馆 ★1</span>
           <span class="tavern-pill is-board" id="tavern-board-count-pill">阵 0/3</span>
@@ -1075,34 +1077,46 @@
         </div>
       </header>
 
-      <div class="tavern-synergy-bar" id="tavern-synergy-bar"></div>
-
       <div class="tavern-main-layout">
-        <aside class="tavern-leaderboard" id="tavern-leaderboard" aria-label="八路诸侯战榜"></aside>
+        <!-- 左侧：自走棋羁绊图腾柱 -->
+        <aside class="tavern-synergy-bar" id="tavern-synergy-bar" aria-label="势力职业羁绊"></aside>
 
+        <!-- 中央：2.5D 倾斜棋盘 + 战台石阶备战席 / 全屏实时战斗画布 -->
         <div class="tavern-arena-wrap">
           <div class="tavern-prep-stage" id="tavern-prep-stage">
-            <div class="tavern-board-shell">
-              <div class="tavern-board-half is-blue">
-                <div class="tavern-half-label">我方阵地</div>
-                <div class="tavern-grid-4x3" id="tavern-grid-blue"></div>
-              </div>
-              <div class="tavern-river-divider"><span>楚河</span></div>
-              <div class="tavern-board-half is-red">
-                <div class="tavern-half-label" id="tavern-opp-label">敌阵预览</div>
-                <div class="tavern-grid-4x3" id="tavern-grid-red"></div>
+            <div class="tavern-board-perspective">
+              <div class="tavern-board-shell">
+                <div class="tavern-board-half is-blue">
+                  <div class="tavern-half-label">我方阵地</div>
+                  <div class="tavern-grid-4x3" id="tavern-grid-blue"></div>
+                </div>
+                <div class="tavern-river-divider"><span>楚河</span></div>
+                <div class="tavern-board-half is-red">
+                  <div class="tavern-half-label" id="tavern-opp-label">敌阵预览</div>
+                  <div class="tavern-grid-4x3" id="tavern-grid-red"></div>
+                </div>
               </div>
             </div>
-            <div class="tavern-item-bag" id="tavern-item-bag"></div>
+
+            <div class="tavern-bench-bar">
+              <span class="tavern-bench-label">备战席</span>
+              <div class="tavern-bench-row" id="tavern-bench-row"></div>
+              <div class="tavern-item-bag" id="tavern-item-bag"></div>
+              <button type="button" class="tavern-sell-btn hidden" id="btn-tavern-sell">遣散 +1金</button>
+            </div>
           </div>
 
           <div class="tavern-combat-stage hidden" id="tavern-combat-stage">
-            <canvas id="tavern-board-canvas" width="880" height="330"></canvas>
+            <canvas id="tavern-board-canvas" width="960" height="420"></canvas>
             <div class="tavern-hand-dock" id="tavern-hand-cards"></div>
           </div>
         </div>
+
+        <!-- 右侧：8 路诸侯血量战榜 -->
+        <aside class="tavern-leaderboard" id="tavern-leaderboard" aria-label="八路诸侯战榜"></aside>
       </div>
 
+      <!-- 底部黑漆鎏金商店抽屉 -->
       <footer class="tavern-bottom-dock" id="tavern-bottom-dock">
         <div class="tavern-dock-top">
           <div class="tavern-lord-cluster">
@@ -1118,12 +1132,6 @@
           <div class="tavern-fight-col">
             <button type="button" class="tavern-fight-btn" id="btn-tavern-fight">开战</button>
           </div>
-        </div>
-
-        <div class="tavern-bench-bar">
-          <span class="tavern-bench-label">备战席</span>
-          <div class="tavern-bench-row" id="tavern-bench-row"></div>
-          <button type="button" class="tavern-sell-btn hidden" id="btn-tavern-sell">遣散 +1金</button>
         </div>
       </footer>
     </section>
@@ -1545,7 +1553,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20270102_220"></script>
+  <script type="module" src="js/main.js?v=20270102_230"></script>
   <script>
     if ('serviceWorker' in navigator) {
       let swRefreshing = false;

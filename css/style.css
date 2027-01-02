@@ -7585,3 +7585,973 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
   .title-secondary-modes { gap: 8px; }
   .title-currency-bar { gap: 7px; }
 }
+
+/* ================= v2.3.0 DOTA 自走棋 × 三国杀黑漆鎏金 2.5D 战台 ================= */
+#view-tavern-screen {
+  position: relative;
+  background: #090c12;
+  color: #f7f1e1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 0;
+}
+
+.tavern-arena-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #090c12;
+  background-image:
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(15, 22, 34, 0.25) 0%, rgba(8, 10, 15, 0.84) 100%),
+    url('../assets/ui/tavern_arena_sgs.webp');
+  background-size: cover;
+  background-position: center;
+}
+
+#view-tavern-screen > *:not(.tavern-arena-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+/* 顶部极简黑漆金边状态栏 */
+#view-tavern-screen .tavern-header {
+  padding: 6px 14px;
+  gap: 8px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, rgba(10, 13, 20, 0.94), rgba(14, 18, 28, 0.82));
+  border-bottom: 1px solid rgba(212, 168, 83, 0.34);
+  backdrop-filter: blur(8px);
+}
+
+#view-tavern-screen .tavern-quit-btn {
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 168, 83, 0.45);
+  background: rgba(20, 24, 34, 0.86);
+  color: #f3d38a;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  box-shadow: none;
+}
+
+#view-tavern-screen .tavern-pill {
+  padding: 3px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 168, 83, 0.32);
+  background: rgba(16, 21, 32, 0.84);
+  color: #f7f1e1;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+#view-tavern-screen .tavern-pill.is-gold {
+  border-color: rgba(245, 158, 11, 0.72);
+  background: linear-gradient(180deg, rgba(92, 56, 12, 0.9), rgba(56, 32, 6, 0.92));
+  color: #fde68a;
+}
+
+#view-tavern-screen .tavern-pill.is-tier {
+  border-color: rgba(96, 165, 250, 0.65);
+  background: rgba(18, 38, 72, 0.88);
+  color: #bfdbfe;
+}
+
+#view-tavern-screen .tavern-pill.is-board {
+  border-color: rgba(52, 211, 153, 0.62);
+  background: rgba(10, 48, 38, 0.88);
+  color: #a7f3d0;
+}
+
+#view-tavern-screen .tavern-pill.is-checkin {
+  border-color: rgba(251, 146, 60, 0.7);
+  background: rgba(90, 34, 12, 0.9);
+  color: #fed7aa;
+}
+
+#view-tavern-screen .tavern-event-pill {
+  background: rgba(92, 56, 12, 0.88);
+  border-color: rgba(243, 211, 138, 0.65);
+  color: #fef3c7;
+}
+
+#view-tavern-screen .tavern-speed-btn {
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 168, 83, 0.55);
+  background: rgba(24, 30, 42, 0.9);
+  color: #f3d38a;
+  font-size: 0.8125rem;
+  font-weight: 900;
+}
+
+/* 经典三栏 DOTA 自走棋布局：左羁绊图腾 / 中 2.5D 棋盘+备战席 / 右 8 路诸侯血条榜 */
+#view-tavern-screen .tavern-main-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr) 168px;
+  gap: 10px;
+  padding: 8px 12px 6px;
+  align-items: stretch;
+}
+
+/* 左侧：羁绊图腾柱 */
+#view-tavern-screen .tavern-synergy-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 6px;
+  background: rgba(9, 12, 18, 0.72);
+  border: 1px solid rgba(212, 168, 83, 0.28);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+}
+
+.tavern-syn-empty {
+  font-size: 0.8125rem;
+  color: rgba(243, 211, 138, 0.65);
+  text-align: center;
+  padding: 10px 4px;
+  line-height: 1.4;
+}
+
+.tavern-syn-totem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 7px;
+  border-radius: 7px;
+  background: rgba(20, 25, 36, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: rgba(241, 245, 249, 0.78);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tavern-syn-totem.is-active {
+  border-color: rgba(212, 168, 83, 0.78);
+  background: linear-gradient(135deg, rgba(66, 42, 12, 0.92), rgba(32, 24, 14, 0.92));
+  color: #fef3c7;
+}
+
+.tavern-syn-totem.is-gold {
+  border-color: #fde047;
+  background: linear-gradient(135deg, rgba(146, 64, 14, 0.95), rgba(88, 38, 8, 0.95));
+  color: #fff6d6;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}
+
+.syn-totem-hex {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 15, 0.65);
+  border: 1px solid rgba(212, 168, 83, 0.35);
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.syn-totem-info {
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.syn-totem-name {
+  font-size: 0.8125rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.syn-totem-count {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #f3d38a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 中央：2.5D 透视棋盘 + 石阶备战席 */
+#view-tavern-screen .tavern-prep-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.tavern-board-perspective {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  padding: 4px 6px 2px;
+}
+
+#view-tavern-screen .tavern-board-shell {
+  width: 100%;
+  height: 100%;
+  max-height: 410px;
+  display: grid;
+  grid-template-columns: 1fr 18px 1fr;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  border: 2px solid rgba(212, 168, 83, 0.62);
+  background: linear-gradient(180deg, rgba(16, 22, 34, 0.84) 0%, rgba(10, 14, 22, 0.90) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 240, 198, 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.68),
+    0 0 36px rgba(212, 168, 83, 0.08);
+  transform: rotateX(9deg);
+  transform-origin: center 55%;
+}
+
+#view-tavern-screen .tavern-half-label {
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+  margin-bottom: 5px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+#view-tavern-screen .tavern-board-half.is-blue .tavern-half-label { color: #7dd3fc; }
+#view-tavern-screen .tavern-board-half.is-red .tavern-half-label { color: #fca5a5; }
+
+#view-tavern-screen .tavern-river-divider {
+  border-left: 1px solid rgba(212, 168, 83, 0.55);
+  border-right: 1px solid rgba(212, 168, 83, 0.55);
+  background: linear-gradient(180deg, rgba(180, 120, 32, 0.15), rgba(212, 168, 83, 0.34), rgba(180, 120, 32, 0.15));
+  border-radius: 4px;
+  color: #fde68a;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  letter-spacing: 6px;
+  box-shadow: 0 0 12px rgba(212, 168, 83, 0.25);
+}
+
+#view-tavern-screen .tavern-grid-4x3 {
+  gap: 6px;
+}
+
+#view-tavern-screen .tavern-cell {
+  border-radius: 8px;
+  border: 1px solid rgba(125, 180, 255, 0.24);
+  background: linear-gradient(180deg, rgba(24, 46, 78, 0.48), rgba(14, 28, 52, 0.62));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+  overflow: visible;
+  padding: 2px;
+}
+
+#view-tavern-screen .tavern-cell.is-alt {
+  background: linear-gradient(180deg, rgba(32, 58, 96, 0.52), rgba(18, 36, 66, 0.66));
+}
+
+#view-tavern-screen .tavern-cell.is-red {
+  border-color: rgba(248, 130, 130, 0.24);
+  background: linear-gradient(180deg, rgba(78, 22, 30, 0.45), rgba(44, 14, 18, 0.62));
+}
+
+#view-tavern-screen .tavern-cell.is-red.is-alt {
+  background: linear-gradient(180deg, rgba(96, 28, 36, 0.48), rgba(54, 16, 22, 0.64));
+}
+
+#view-tavern-screen .tavern-grid-4x3.has-selection .tavern-cell:not(.has-unit):hover {
+  border-color: #fde047;
+  box-shadow: inset 0 0 14px rgba(253, 224, 71, 0.34);
+}
+
+#view-tavern-screen .tavern-cell.has-unit {
+  border-color: rgba(125, 211, 252, 0.55);
+  background: radial-gradient(circle at 50% 62%, rgba(56, 189, 248, 0.18), rgba(14, 28, 52, 0.72));
+}
+
+#view-tavern-screen .tavern-cell.is-red.has-unit {
+  border-color: rgba(252, 165, 165, 0.52);
+  background: radial-gradient(circle at 50% 62%, rgba(248, 113, 113, 0.18), rgba(44, 14, 18, 0.72));
+}
+
+#view-tavern-screen .tavern-cell.has-unit.is-golden {
+  border-color: #fbbf24;
+  background: radial-gradient(circle at 50% 62%, rgba(245, 158, 11, 0.28), rgba(48, 28, 8, 0.78));
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.36);
+}
+
+#view-tavern-screen .tavern-cell.is-selected {
+  border: 2px solid #fde047;
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.55);
+  transform: translateY(-3px);
+}
+
+/* 2.5D 自走棋发光底座棋子 */
+.tavern-piece {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.piece-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  z-index: 3;
+}
+
+.piece-stars {
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: #cbd5e1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.piece-stars.is-gold {
+  color: #fde047;
+  text-shadow: 0 0 6px rgba(245, 158, 11, 0.9), 0 1px 3px #000;
+}
+
+.piece-hpbar {
+  width: 48px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(9, 12, 18, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.piece-hpbar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+.tavern-piece.is-enemy .piece-hpbar span {
+  background: linear-gradient(90deg, #b91c1c, #f87171);
+}
+
+.piece-stage {
+  position: relative;
+  width: 56px;
+  height: 46px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.piece-pedestal {
+  position: absolute;
+  bottom: 0;
+  width: 46px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(14, 34, 62, 0.92);
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+}
+
+.tavern-piece.is-enemy .piece-pedestal {
+  background: rgba(68, 18, 24, 0.92);
+  border-color: #f87171;
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.52);
+}
+
+.tavern-piece.star-2 .piece-pedestal,
+.tavern-piece.star-3 .piece-pedestal {
+  border-color: #fbbf24;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.78);
+}
+
+.piece-shield-ring {
+  position: absolute;
+  inset: -2px 2px 4px;
+  border-radius: 50%;
+  border: 2px solid rgba(253, 224, 71, 0.85);
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.5);
+}
+
+.piece-stage img {
+  position: relative;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.78));
+  transform: translateY(-3px);
+}
+
+.tavern-piece.is-enemy .piece-stage img {
+  transform: translateY(-3px) scaleX(-1);
+}
+
+.piece-eq-row {
+  position: absolute;
+  right: -6px;
+  bottom: 2px;
+  display: flex;
+  gap: 1px;
+  z-index: 4;
+}
+
+.piece-eq-pip {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(11, 14, 20, 0.92);
+  border: 1px solid #d4a853;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8125rem;
+}
+
+.piece-nameplate {
+  position: relative;
+  z-index: 4;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(9, 12, 18, 0.84);
+  border: 1px solid rgba(212, 168, 83, 0.35);
+  color: #f7f1e1;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.25;
+}
+
+.piece-nameplate em {
+  font-style: normal;
+  color: #fbbf24;
+  font-weight: 900;
+}
+
+/* 备战席（嵌入棋盘下方石阶） */
+#view-tavern-screen .tavern-bench-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 168, 83, 0.36);
+  background: rgba(10, 14, 22, 0.84);
+  backdrop-filter: blur(8px);
+  flex-shrink: 0;
+}
+
+#view-tavern-screen .tavern-bench-label {
+  color: #f3d38a;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+#view-tavern-screen .tavern-bench-row {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#view-tavern-screen .tavern-bench-slot {
+  height: 44px;
+  border-radius: 7px;
+  border: 1px dashed rgba(212, 168, 83, 0.32);
+  background: rgba(20, 26, 38, 0.72);
+  color: #f7f1e1;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+#view-tavern-screen .tavern-bench-slot.has-unit {
+  border-style: solid;
+  border-color: rgba(125, 211, 252, 0.45);
+  background: linear-gradient(180deg, rgba(28, 42, 66, 0.9), rgba(14, 22, 38, 0.94));
+}
+
+#view-tavern-screen .tavern-bench-slot.is-golden {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, rgba(92, 56, 12, 0.9), rgba(44, 26, 6, 0.94));
+}
+
+#view-tavern-screen .tavern-bench-slot.is-selected {
+  border: 2px solid #fde047;
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.45);
+}
+
+#view-tavern-screen .tavern-item-bag {
+  background: rgba(18, 22, 32, 0.82);
+  border: 1px solid rgba(212, 168, 83, 0.3);
+  border-radius: 7px;
+  padding: 2px 8px;
+  min-height: 36px;
+  max-width: 210px;
+  flex-shrink: 0;
+}
+
+#view-tavern-screen .tavern-item-bag.is-empty {
+  display: none;
+}
+
+#view-tavern-screen .tavern-bag-item {
+  border-color: #d4a853;
+  background: rgba(92, 56, 12, 0.88);
+  color: #fef3c7;
+  font-size: 0.8125rem;
+}
+
+#view-tavern-screen .tavern-sell-btn {
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1.5px solid #ef4444;
+  background: rgba(127, 29, 29, 0.92);
+  color: #fef2f2;
+  font-size: 0.8125rem;
+  font-weight: 900;
+}
+
+/* 右侧：8 路诸侯血条战榜 */
+#view-tavern-screen .tavern-leaderboard {
+  background: rgba(9, 12, 18, 0.78);
+  border: 1px solid rgba(212, 168, 83, 0.3);
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+#view-tavern-screen .tavern-lb-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(20, 26, 38, 0.85);
+}
+
+#view-tavern-screen .tavern-lb-row.is-me {
+  border-color: #34d399;
+  background: rgba(12, 52, 42, 0.88);
+}
+
+#view-tavern-screen .tavern-lb-row.is-opp {
+  border-color: #f87171;
+  background: rgba(78, 22, 28, 0.9);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.28);
+}
+
+#view-tavern-screen .tavern-lb-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 168, 83, 0.55);
+  background: #0b0e14;
+}
+
+.tavern-lb-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tavern-lb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+#view-tavern-screen .tavern-lb-name {
+  color: #f7f1e1;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.tavern-vs-tag {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #b91c1c;
+  color: #fef3c7;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+#view-tavern-screen .tavern-lb-hp {
+  color: #fde68a;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.tavern-lb-hpbar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(9, 12, 18, 0.9);
+  overflow: hidden;
+}
+
+.tavern-lb-hpbar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b91c1c, #f59e0b);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#view-tavern-screen .tavern-lb-row.is-me .tavern-lb-hpbar span {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+/* 战斗舞台：无黑边全铺战台画布 */
+#view-tavern-screen .tavern-combat-stage {
+  border: 2px solid rgba(212, 168, 83, 0.58);
+  background: #090c12;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
+  padding: 0;
+}
+
+#view-tavern-screen #tavern-board-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#view-tavern-screen .tavern-hand-card {
+  border: 1.5px solid #d4a853;
+  background: linear-gradient(180deg, rgba(64, 24, 20, 0.94), rgba(30, 14, 14, 0.96));
+  color: #fef3c7;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* 底部黑漆鎏金商店抽屉 */
+#view-tavern-screen .tavern-bottom-dock {
+  background: linear-gradient(180deg, rgba(12, 16, 24, 0.92), rgba(7, 9, 14, 0.98));
+  border-top: 1.5px solid rgba(212, 168, 83, 0.45);
+  padding: 8px 12px 10px;
+  backdrop-filter: blur(12px);
+}
+
+#view-tavern-screen .tavern-dock-top {
+  grid-template-columns: 224px minmax(0, 1fr) 98px;
+  gap: 10px;
+}
+
+#view-tavern-screen .tavern-lord-chip {
+  background: linear-gradient(135deg, rgba(32, 38, 52, 0.92), rgba(14, 18, 28, 0.95));
+  border: 1px solid rgba(212, 168, 83, 0.5);
+  color: #f7f1e1;
+  padding: 5px 8px;
+}
+
+#view-tavern-screen .tavern-act-btn {
+  border: 1px solid rgba(212, 168, 83, 0.42);
+  background: rgba(24, 30, 44, 0.9);
+  color: #f7f1e1;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+#view-tavern-screen .tavern-act-btn.is-power {
+  border-color: #d97706;
+  background: linear-gradient(180deg, rgba(120, 53, 15, 0.92), rgba(69, 26, 3, 0.94));
+  color: #fde68a;
+}
+
+#view-tavern-screen .tavern-act-btn.is-upgrade {
+  border-color: #60a5fa;
+  background: linear-gradient(180deg, rgba(30, 58, 138, 0.92), rgba(23, 37, 84, 0.94));
+  color: #dbeafe;
+}
+
+#view-tavern-screen .tavern-act-btn.is-frozen {
+  border-color: #38bdf8;
+  background: rgba(12, 74, 110, 0.92);
+  color: #e0f2fe;
+}
+
+/* 三国杀稀有度商店牌框（1白 2绿 3蓝 4紫 5金） */
+#view-tavern-screen .tavern-shop-card {
+  position: relative;
+  min-width: 120px;
+  padding: 0;
+  border-radius: 9px;
+  border: 2px solid #94a3b8;
+  background: linear-gradient(180deg, #1b2230 0%, #0f141e 100%);
+  color: #f7f1e1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+#view-tavern-screen .tavern-shop-card.tier-1 { border-color: #94a3b8; }
+#view-tavern-screen .tavern-shop-card.tier-2 { border-color: #22c55e; }
+#view-tavern-screen .tavern-shop-card.tier-3 { border-color: #38bdf8; }
+#view-tavern-screen .tavern-shop-card.tier-4 { border-color: #a855f7; }
+#view-tavern-screen .tavern-shop-card.tier-5 { border-color: #f59e0b; box-shadow: 0 0 16px rgba(245, 158, 11, 0.35); }
+
+#view-tavern-screen .tavern-shop-card.is-triple-ready {
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.65);
+}
+
+#view-tavern-screen .tavern-shop-card.is-frozen {
+  box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.45);
+}
+
+#view-tavern-screen .tavern-shop-card:hover {
+  transform: translateY(-4px);
+}
+
+.shop-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px;
+  background: rgba(9, 12, 18, 0.85);
+}
+
+.shop-faction-pill {
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  color: #fff;
+  background: #57534e;
+  line-height: 1.25;
+}
+.shop-faction-pill.camp-wei { background: #1d4ed8; }
+.shop-faction-pill.camp-shu { background: #15803d; }
+.shop-faction-pill.camp-wu { background: #b91c1c; }
+.shop-faction-pill.camp-qun { background: #57534e; }
+.shop-faction-pill.camp-god { background: #b45309; }
+
+.shop-hint-badge {
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.shop-hint-badge.is-pair { background: rgba(56, 189, 248, 0.25); color: #7dd3fc; border: 1px solid #38bdf8; }
+.shop-hint-badge.is-triple { background: #d97706; color: #fff6d6; }
+
+.shop-cost-coin {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #b45309);
+  color: #3b1c04;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shop-portrait-stage {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 60%, rgba(212, 168, 83, 0.2), rgba(9, 12, 18, 0.35));
+}
+
+.shop-portrait-stage img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.8));
+}
+
+.shop-card-foot {
+  padding: 4px 6px 5px;
+  background: rgba(8, 10, 16, 0.92);
+  border-top: 1px solid rgba(212, 168, 83, 0.2);
+}
+
+.shop-name-row,
+.shop-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+#view-tavern-screen .tavern-shop-card .tavern-unit-name {
+  color: #f7f1e1;
+  font-size: 0.875rem;
+  font-weight: 900;
+}
+
+.shop-role-tag {
+  font-size: 0.8125rem;
+  color: rgba(243, 211, 138, 0.82);
+  font-weight: 700;
+}
+
+.shop-kw-tag {
+  font-size: 0.8125rem;
+  color: #7dd3fc;
+  font-weight: 800;
+}
+
+#view-tavern-screen .tavern-shop-card .tavern-unit-stats {
+  color: #fde68a;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+#view-tavern-screen .tavern-fight-btn {
+  border-radius: 10px;
+  border: 2px solid #f3d38a;
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  color: #fff6d6;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  box-shadow: 0 4px 0 #450a0a, 0 0 18px rgba(185, 28, 28, 0.45);
+}
+
+/* 黑漆鎏金酒馆弹窗（择主 / 三连发现 / 结算） */
+.tavern-modal-box {
+  background: linear-gradient(180deg, #171c28 0%, #0d111a 100%);
+  border: 2px solid #d4a853;
+  color: #f7f1e1;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82), inset 0 0 0 1px rgba(255, 240, 198, 0.16);
+}
+
+.tavern-modal-title {
+  color: #f3d38a;
+  font-family: "Songti SC", "STSong", serif;
+  letter-spacing: 0.12em;
+}
+
+.tavern-pick-card {
+  border: 1.5px solid rgba(212, 168, 83, 0.45);
+  background: linear-gradient(180deg, rgba(28, 34, 48, 0.92), rgba(14, 18, 28, 0.96));
+  color: #f7f1e1;
+}
+
+.tavern-pick-card:hover {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(58, 40, 18, 0.94), rgba(24, 18, 12, 0.96));
+}
+
+.tavern-pick-card img {
+  background: rgba(9, 12, 18, 0.8);
+  border-color: rgba(212, 168, 83, 0.55);
+}
+
+.tavern-pick-name { color: #fff6d6; }
+.tavern-pick-desc { color: rgba(247, 241, 225, 0.82); }
+.tavern-shop-meta { color: #f3d38a; }
+
+.tavern-result-rank {
+  color: #fde047;
+  text-shadow: 0 0 18px rgba(245, 158, 11, 0.5);
+}
+
+#modal-tavern-result .tavern-pill {
+  background: rgba(24, 30, 44, 0.9);
+  border-color: rgba(212, 168, 83, 0.45);
+  color: #f7f1e1;
+}
+
+#modal-tavern-result .tavern-syn-chip.is-active {
+  background: rgba(92, 56, 12, 0.88);
+  border-color: #d4a853;
+  color: #fde68a;
+}
+
+#modal-tavern-lord-pick .btn-back-nav,
+#modal-tavern-result .btn-back-nav {
+  background: rgba(24, 30, 44, 0.92);
+  border: 1px solid rgba(212, 168, 83, 0.52);
+  color: #f3d38a;
+  box-shadow: none;
+}
+
+/* 横屏手机 844×390 紧凑适配 */
+@media (max-height: 500px) {
+  #view-tavern-screen .tavern-header { padding: 3px 8px; }
+  #view-tavern-screen .tavern-main-layout {
+    grid-template-columns: 84px minmax(0, 1fr) 120px;
+    gap: 5px;
+    padding: 4px 6px 3px;
+  }
+  #view-tavern-screen .tavern-synergy-bar { padding: 3px; gap: 3px; }
+  .tavern-syn-totem { padding: 3px 4px; gap: 4px; }
+  .syn-totem-hex { width: 20px; height: 20px; font-size: 0.8125rem; }
+  .syn-totem-name { display: none; }
+  #view-tavern-screen .tavern-board-shell {
+    transform: none;
+    padding: 4px 6px;
+    gap: 3px;
+    grid-template-columns: 1fr 14px 1fr;
+  }
+  #view-tavern-screen .tavern-half-label { display: none; }
+  .piece-hud { display: none; }
+  .piece-stage { width: 32px; height: 28px; }
+  .piece-stage img { width: 28px; height: 28px; transform: translateY(-1px); }
+  .piece-pedestal { width: 28px; height: 9px; }
+  .piece-nameplate { font-size: 0.8125rem; padding: 0 4px; }
+  .piece-nameplate em { display: none; }
+  #view-tavern-screen .tavern-bench-bar { padding: 3px 6px; gap: 4px; }
+  #view-tavern-screen .tavern-bench-slot { height: 28px; }
+  #view-tavern-screen .tavern-bench-slot img { width: 22px; height: 22px; }
+  #view-tavern-screen .tavern-leaderboard { padding: 2px 3px; gap: 2px; }
+  #view-tavern-screen .tavern-lb-row { padding: 1px 4px; gap: 4px; }
+  #view-tavern-screen .tavern-lb-avatar { width: 18px; height: 18px; }
+  .tavern-lb-hpbar { display: none; }
+  .tavern-vs-tag { display: none; }
+  #view-tavern-screen .tavern-bottom-dock { padding: 4px 8px 4px; }
+  #view-tavern-screen .tavern-dock-top { grid-template-columns: 178px minmax(0, 1fr) 68px; gap: 6px; }
+  #view-tavern-screen .tavern-shop-card { min-width: 0; }
+  .shop-portrait-stage { height: 32px; }
+  .shop-portrait-stage img { width: 28px; height: 28px; }
+  .shop-card-top { padding: 2px 4px; }
+  .shop-role-tag, .shop-meta-row { display: none; }
+  .shop-card-foot { padding: 2px 4px; text-align: center; }
+  .shop-name-row { justify-content: center; }
+  #view-tavern-screen .tavern-fight-btn { font-size: 1rem; padding-left: 0; letter-spacing: 0.06em; }
+}

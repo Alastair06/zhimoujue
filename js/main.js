@@ -6354,6 +6354,8 @@ class PushWarGameApp {
     this.tavernSpeed = 1;
     this.tavernSelection = null; // { type: 'bench'|'board'|'bag', idx?, col?, row? }
     this.tavernImgCache = {};
+    this.tavernArenaImg = new Image();
+    this.tavernArenaImg.src = "assets/ui/tavern_arena_sgs.webp";
 
     document.getElementById("btn-tavern-quit")?.addEventListener("click", () => {
       this.stopTavernCombatLoop();
@@ -6574,27 +6576,41 @@ class PushWarGameApp {
       evPill.classList.toggle("hidden", !m.lastEventText);
     }
 
-    // 双羁绊条
+    // 左侧：自走棋羁绊图腾柱
     const synBar = document.getElementById("tavern-synergy-bar");
     if (synBar) {
       const { list } = m.getActiveSynergies();
       synBar.innerHTML = list.length === 0
-        ? `<span class="tavern-syn-chip is-empty">上阵同势力/职业激活羁绊</span>`
-        : list.map(s => `<span class="tavern-syn-chip ${s.activeTier > 0 ? "is-active" : ""}" title="${s.desc}">${s.icon} ${s.name} ${s.count}${s.nextThreshold ? `/${s.nextThreshold}` : ""}</span>`).join("");
+        ? `<div class="tavern-syn-empty">上阵激活<br>羁绊</div>`
+        : list.map(s => `
+          <div class="tavern-syn-totem ${s.activeTier >= 2 ? "is-gold" : (s.activeTier === 1 ? "is-active" : "")}" title="${s.desc}">
+            <span class="syn-totem-hex">${s.icon}</span>
+            <div class="syn-totem-info">
+              <div class="syn-totem-name">${s.name}</div>
+              <div class="syn-totem-count">${s.count}${s.nextThreshold ? `/${s.nextThreshold}` : " MAX"}</div>
+            </div>
+          </div>
+        `).join("");
     }
 
-    // 8 路诸侯排行榜
+    // 右侧：8 路诸侯血量战榜（带血条与 VS 标识）
     const lbEl = document.getElementById("tavern-leaderboard");
     if (lbEl) {
       lbEl.innerHTML = "";
       m.getLeaderboard().forEach(p => {
+        const isOpp = p.id === m.currentOpponentId && p.alive;
+        const hpPct = Math.max(0, Math.min(100, Math.round((p.hp / Math.max(1, p.maxHp || 30)) * 100)));
         const row = document.createElement("div");
-        row.className = `tavern-lb-row ${p.isHuman ? "is-me" : ""} ${p.id === m.currentOpponentId && p.alive ? "is-opp" : ""} ${!p.alive ? "is-dead" : ""}`;
+        row.className = `tavern-lb-row ${p.isHuman ? "is-me" : ""} ${isOpp ? "is-opp" : ""} ${!p.alive ? "is-dead" : ""}`;
         row.innerHTML = `
           <img class="tavern-lb-avatar" src="${p.avatar}" alt="${p.name}" />
-          <div class="tavern-lb-info">
-            <span class="tavern-lb-name">${p.name}</span>
-            <span class="tavern-lb-hp">${p.alive ? `❤${p.hp}` : `#${p.rank}`}</span>
+          <div class="tavern-lb-body">
+            <div class="tavern-lb-top">
+              <span class="tavern-lb-name">${p.name}</span>
+              ${isOpp ? `<span class="tavern-vs-tag">VS</span>` : ""}
+              <span class="tavern-lb-hp">${p.alive ? p.hp : `#${p.rank}`}</span>
+            </div>
+            <div class="tavern-lb-hpbar"><span style="width:${p.alive ? hpPct : 0}%"></span></div>
           </div>
         `;
         lbEl.appendChild(row);
@@ -6665,21 +6681,25 @@ class PushWarGameApp {
     }
   }
 
-  _buildTavernUnitHtml(unit) {
+  _buildTavernUnitHtml(unit, isRed = false) {
     this._preloadTavernSprite(unit.heroId, unit.avatar);
-    const stars = unit.star >= 2 ? `<span class="tavern-unit-stars">${"★".repeat(unit.star)}</span>` : "";
-    const shield = unit.hasShield ? `<span class="tavern-unit-shield">🛡️</span>` : "";
-    const eqIcons = (unit.equips || []).map(id => getEquipmentData(id, 2)?.icon || "⚔️").join("");
+    const stars = `<span class="piece-stars ${unit.star >= 2 ? "is-gold" : ""}">${"★".repeat(unit.star)}</span>`;
+    const shield = unit.hasShield ? `<span class="piece-shield-ring" aria-hidden="true"></span>` : "";
+    const eqIcons = (unit.equips || []).map(id => `<span class="piece-eq-pip">${getEquipmentData(id, 2)?.icon || "⚔️"}</span>`).join("");
     return `
-      ${stars}${shield}
-      <div class="tavern-unit-mini">
-        <img src="${unit.avatar}" alt="${unit.name}" />
-        <div class="tavern-unit-text">
-          <div class="tavern-unit-name">${unit.name}</div>
-          <div class="tavern-unit-stats">攻${unit.atk} 血${unit.maxHp}</div>
+      <div class="tavern-piece star-${unit.star} ${isRed ? "is-enemy" : "is-ally"}">
+        <div class="piece-hud">
+          ${stars}
+          <div class="piece-hpbar"><span></span></div>
         </div>
+        <div class="piece-stage">
+          <div class="piece-pedestal"></div>
+          ${shield}
+          <img src="${unit.avatar}" alt="${unit.name}" />
+          ${eqIcons ? `<div class="piece-eq-row">${eqIcons}</div>` : ""}
+        </div>
+        <div class="piece-nameplate">${unit.name}<em>${unit.atk}</em></div>
       </div>
-      ${eqIcons ? `<span class="tavern-unit-eqs">${eqIcons}</span>` : ""}
     `;
   }
 
@@ -6690,17 +6710,18 @@ class PushWarGameApp {
     const redGrid = document.getElementById("tavern-grid-red");
 
     if (blueGrid) {
+      blueGrid.classList.toggle("has-selection", Boolean(this.tavernSelection));
       blueGrid.innerHTML = "";
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 4; c++) {
           const entry = m.board.find(e => e.col === c && e.row === r);
           const isSel = this.tavernSelection?.type === "board" && this.tavernSelection.col === c && this.tavernSelection.row === r;
           const cell = document.createElement("div");
-          cell.className = `tavern-cell ${entry ? "has-unit" : ""} ${entry?.unit?.star >= 2 ? "is-golden" : ""} ${isSel ? "is-selected" : ""}`;
+          cell.className = `tavern-cell ${(c + r) % 2 === 0 ? "is-alt" : ""} ${entry ? "has-unit" : ""} ${entry?.unit?.star >= 2 ? "is-golden" : ""} ${isSel ? "is-selected" : ""}`;
           cell.dataset.col = String(c);
           cell.dataset.row = String(r);
           if (entry) {
-            cell.innerHTML = this._buildTavernUnitHtml(entry.unit);
+            cell.innerHTML = this._buildTavernUnitHtml(entry.unit, false);
             cell.draggable = true;
             cell.addEventListener("dragstart", () => {
               this.tavernSelection = { type: "board", col: c, row: r };
@@ -6725,8 +6746,8 @@ class PushWarGameApp {
           const mirroredCol = 3 - c;
           const entry = oppBoard.find(e => e.col === mirroredCol && e.row === r);
           const cell = document.createElement("div");
-          cell.className = `tavern-cell is-red ${entry ? "has-unit" : ""}`;
-          if (entry) cell.innerHTML = this._buildTavernUnitHtml(entry.unit);
+          cell.className = `tavern-cell is-red ${(c + r) % 2 === 0 ? "is-alt" : ""} ${entry ? "has-unit" : ""}`;
+          if (entry) cell.innerHTML = this._buildTavernUnitHtml(entry.unit, true);
           redGrid.appendChild(cell);
         }
       }
@@ -6808,20 +6829,47 @@ class PushWarGameApp {
     const shopEl = document.getElementById("tavern-shop-row");
     if (!m || !shopEl) return;
     shopEl.innerHTML = "";
+
+    const ownedCounts = {};
+    m.board.forEach(e => {
+      if (e.unit.star === 1) ownedCounts[e.unit.heroId] = (ownedCounts[e.unit.heroId] || 0) + 1;
+    });
+    m.bench.forEach(u => {
+      if (u && u.star === 1) ownedCounts[u.heroId] = (ownedCounts[u.heroId] || 0) + 1;
+    });
+
     m.shop.forEach((offer, idx) => {
       const meta = getTavernUnitMeta(offer.heroId);
       if (!meta) return;
       this._preloadTavernSprite(meta.id, meta.avatar);
       const rMeta = getTavernRoleMeta(meta.role);
+      const owned = ownedCounts[offer.heroId] || 0;
+      const hintBadge = owned >= 2
+        ? `<span class="shop-hint-badge is-triple">可三连</span>`
+        : (owned === 1 ? `<span class="shop-hint-badge is-pair">凑对</span>` : "");
+
       const card = document.createElement("button");
       card.type = "button";
-      card.className = `tavern-shop-card ${offer.sold ? "is-sold" : ""} ${m.shopFrozen ? "is-frozen" : ""}`;
+      card.className = `tavern-shop-card tier-${meta.tier} camp-${meta.camp} ${offer.sold ? "is-sold" : ""} ${m.shopFrozen ? "is-frozen" : ""} ${owned >= 2 ? "is-triple-ready" : ""}`;
       card.innerHTML = `
-        <div class="tavern-shop-meta">${meta.tier}费·${meta.faction}·${rMeta.name}</div>
-        <img src="${meta.avatar}" alt="${meta.name}" />
-        <div class="tavern-unit-name">${meta.name}</div>
-        <div class="tavern-unit-stats">攻${meta.atk} 血${meta.hp}</div>
-        <div class="tavern-shop-meta">${meta.kwLabel} · ${offer.cost}金</div>
+        <div class="shop-card-top">
+          <span class="shop-faction-pill camp-${meta.camp}">${meta.faction}</span>
+          ${hintBadge}
+          <span class="shop-cost-coin">${offer.cost}</span>
+        </div>
+        <div class="shop-portrait-stage">
+          <img src="${meta.avatar}" alt="${meta.name}" />
+        </div>
+        <div class="shop-card-foot">
+          <div class="shop-name-row">
+            <span class="tavern-unit-name">${meta.name}</span>
+            <span class="shop-role-tag">${rMeta.name}</span>
+          </div>
+          <div class="shop-meta-row">
+            <span class="shop-kw-tag">${meta.kwLabel}</span>
+            <span class="tavern-unit-stats">${meta.atk}/${meta.hp}</span>
+          </div>
+        </div>
       `;
       card.addEventListener("click", () => {
         const res = m.buyShopCard(idx);
@@ -6916,6 +6964,14 @@ class PushWarGameApp {
     this.renderTavernHandCards();
 
     const canvas = document.getElementById("tavern-board-canvas");
+    if (canvas) {
+      const box = canvas.parentElement?.getBoundingClientRect();
+      if (box && box.width > 120 && box.height > 80) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(box.width * dpr);
+        canvas.height = Math.round(box.height * dpr);
+      }
+    }
     const ctx = canvas ? canvas.getContext("2d") : null;
     let lastTs = performance.now();
 
@@ -6925,7 +6981,7 @@ class PushWarGameApp {
       lastTs = now;
       this.tavernCombat.update(dt);
       if (ctx && canvas) {
-        this.tavernCombat.render(ctx, canvas.width, canvas.height, this.tavernImgCache);
+        this.tavernCombat.render(ctx, canvas.width, canvas.height, this.tavernImgCache, this.tavernArenaImg);
       }
       if (this.tavernCombat.finished) {
         const doneSim = this.tavernCombat;

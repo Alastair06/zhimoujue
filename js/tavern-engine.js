@@ -1324,157 +1324,206 @@ export class TavernCombatSim {
     this._checkFinish();
   }
 
-  render(ctx, width, height, imgCache = {}) {
+  render(ctx, width, height, imgCache = {}, arenaBgImg = null) {
     if (!ctx || width <= 0 || height <= 0) return;
     ctx.clearRect(0, 0, width, height);
 
-    const padX = 14;
-    const padY = 12;
+    // 暗黑石台战台底图（DOTA 自走棋质感）
+    if (arenaBgImg && arenaBgImg.complete && arenaBgImg.naturalWidth > 0) {
+      const iw = arenaBgImg.naturalWidth;
+      const ih = arenaBgImg.naturalHeight;
+      const scale = Math.max(width / iw, height / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(arenaBgImg, (width - dw) / 2, (height - dh) / 2, dw, dh);
+      ctx.fillStyle = 'rgba(8, 11, 18, 0.42)';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      const grad = ctx.createRadialGradient(width / 2, height * 0.45, 40, width / 2, height / 2, width * 0.65);
+      grad.addColorStop(0, '#1b2434');
+      grad.addColorStop(1, '#090d14');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    const padX = Math.round(width * 0.045);
+    const padY = Math.round(height * 0.09);
     const boardW = width - padX * 2;
     const boardH = height - padY * 2;
     const cellW = boardW / 8;
     const cellH = boardH / 3;
 
-    // 宣纸古木棋盘背景
-    ctx.fillStyle = '#f7f3eb';
-    ctx.fillRect(padX, padY, boardW, boardH);
+    // 棋盘石框外投影与铜边
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(10, 14, 22, 0.72)';
+    ctx.fillRect(padX - 6, padY - 6, boardW + 12, boardH + 12);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(212, 168, 83, 0.58)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(padX - 4, padY - 4, boardW + 8, boardH + 8);
 
+    // 8×3 黑石微光战格
     for (let c = 0; c < 8; c++) {
       for (let r = 0; r < 3; r++) {
         const isBlue = c < 4;
         const alt = (c + r) % 2 === 0;
+        const tx = padX + c * cellW;
+        const ty = padY + r * cellH;
         ctx.fillStyle = isBlue
-          ? (alt ? '#edf3fb' : '#e2ebf7')
-          : (alt ? '#fbefef' : '#f5e2e2');
-        ctx.fillRect(padX + c * cellW, padY + r * cellH, cellW, cellH);
-        ctx.strokeStyle = '#d6c8aa';
+          ? (alt ? 'rgba(26, 48, 82, 0.44)' : 'rgba(18, 34, 60, 0.46)')
+          : (alt ? 'rgba(78, 24, 30, 0.42)' : 'rgba(54, 17, 22, 0.44)');
+        ctx.fillRect(tx + 2, ty + 2, cellW - 4, cellH - 4);
+        ctx.strokeStyle = isBlue ? 'rgba(125, 180, 255, 0.24)' : 'rgba(248, 130, 130, 0.24)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(padX + c * cellW, padY + r * cellH, cellW, cellH);
+        ctx.strokeRect(tx + 2, ty + 2, cellW - 4, cellH - 4);
       }
     }
 
-    // 中线分界
+    // 中央熔金分界线
     ctx.save();
-    ctx.strokeStyle = '#b45309';
+    ctx.strokeStyle = '#d4a853';
     ctx.lineWidth = 2.5;
-    ctx.setLineDash([6, 4]);
+    ctx.shadowColor = 'rgba(243, 211, 138, 0.7)';
+    ctx.shadowBlur = 10;
+    ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.moveTo(padX + boardW / 2, padY);
-    ctx.lineTo(padX + boardW / 2, padY + boardH);
+    ctx.moveTo(padX + boardW / 2, padY - 2);
+    ctx.lineTo(padX + boardW / 2, padY + boardH + 2);
     ctx.stroke();
     ctx.restore();
 
     // 锦囊全屏光晕
     for (const fx of this.fxBurst) {
-      const a = Math.max(0, fx.life / fx.maxLife) * 0.28;
+      const a = Math.max(0, fx.life / fx.maxLife) * 0.34;
       ctx.fillStyle = fx.color;
       ctx.globalAlpha = a;
       ctx.fillRect(padX, padY, boardW, boardH);
       ctx.globalAlpha = 1;
     }
 
-    // 渲染存活武将
-    const radius = Math.max(16, Math.min(cellW, cellH) * 0.36);
+    // 渲染 2.5D 自走棋棋子（发光底座 + 立绘 + 悬浮血蓝条与星级）
+    const radius = Math.max(20, Math.min(cellW, cellH) * 0.37);
     const drawList = this.units.filter(u => u.alive).sort((a, b) => a.y - b.y);
     for (const u of drawList) {
-      const px = padX + u.x * cellW + (u.team === 'blue' ? u.recoil * 5 : -u.recoil * 5);
+      const px = padX + u.x * cellW + (u.team === 'blue' ? u.recoil * 6 : -u.recoil * 6);
       const py = padY + u.y * cellH;
+      const baseY = py + radius * 0.62;
 
-      // 脚下阴影
-      ctx.fillStyle = 'rgba(28,25,23,0.18)';
+      // 地面深影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
       ctx.beginPath();
-      ctx.ellipse(px, py + radius * 0.72, radius * 0.85, radius * 0.28, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, baseY + 4, radius * 0.96, radius * 0.34, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 阵营底框
-      ctx.fillStyle = u.team === 'blue' ? '#1d4ed8' : '#b91c1c';
+      // 发光棋子底座圆盘（金星外环）
+      ctx.save();
+      const ringColor = u.star >= 2 ? '#f59e0b' : (u.team === 'blue' ? '#38bdf8' : '#f87171');
+      ctx.fillStyle = u.team === 'blue' ? 'rgba(18, 42, 74, 0.9)' : 'rgba(72, 18, 26, 0.9)';
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = u.star >= 2 ? 3 : 2.2;
+      ctx.shadowColor = ringColor;
+      ctx.shadowBlur = u.star >= 2 ? 14 : 8;
       ctx.beginPath();
-      ctx.arc(px, py, radius + 3, 0, Math.PI * 2);
+      ctx.ellipse(px, baseY, radius * 0.86, radius * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      ctx.restore();
 
-      ctx.fillStyle = '#fdfbf7';
-      ctx.beginPath();
-      ctx.arc(px, py, radius, 0, Math.PI * 2);
-      ctx.fill();
+      // 圣盾金罩
+      if (u.hasDivineShield) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(px, py - 2, radius * 0.98, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
+      // 英雄立绘（放大立于底座上）
       const img = imgCache[u.heroId];
+      const spriteSize = radius * 2.18;
       if (img && img.complete && img.naturalWidth > 0) {
         ctx.save();
-        ctx.beginPath();
-        ctx.arc(px, py, radius - 1, 0, Math.PI * 2);
-        ctx.clip();
         if (u.team === 'red') {
           ctx.translate(px * 2, 0);
           ctx.scale(-1, 1);
         }
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(img, px - radius, py - radius, radius * 2, radius * 2);
+        ctx.drawImage(img, px - spriteSize / 2, baseY - spriteSize + 8, spriteSize, spriteSize);
         ctx.restore();
       } else {
-        ctx.fillStyle = '#1c1917';
-        ctx.font = `900 ${Math.round(radius * 0.7)}px sans-serif`;
+        ctx.fillStyle = '#f3d38a';
+        ctx.font = `900 ${Math.round(radius * 0.78)}px serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(u.name.slice(0, 1), px, py);
       }
 
-      // 圣盾光环
-      if (u.hasDivineShield) {
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(px, py, radius + 6, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // 星级
-      ctx.fillStyle = u.star >= 2 ? '#d97706' : '#57534e';
-      ctx.font = `900 11px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText('★'.repeat(u.star), px, py + radius + 11);
-
-      // 血条与怒条
-      const barW = radius * 2.1;
+      // 顶部星级与血蓝条（DOTA 自走棋风格）
+      const barW = Math.max(52, radius * 2.25);
       const barX = px - barW / 2;
-      const barY = py - radius - 13;
-      ctx.fillStyle = '#292524';
-      ctx.fillRect(barX, barY, barW, 6);
+      const barY = baseY - spriteSize - 8;
+
+      ctx.fillStyle = u.star >= 3 ? '#fef08a' : (u.star === 2 ? '#fbbf24' : '#e2e8f0');
+      ctx.font = `900 12px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#090c12';
+      ctx.lineWidth = 3;
+      const starsStr = '★'.repeat(u.star);
+      ctx.strokeText(starsStr, px, barY - 4);
+      ctx.fillText(starsStr, px, barY - 4);
+
+      ctx.fillStyle = 'rgba(9, 12, 18, 0.9)';
+      ctx.fillRect(barX - 1, barY - 1, barW + 2, 12);
       const hpRatio = Math.max(0, Math.min(1, u.hp / Math.max(1, u.maxHp)));
-      ctx.fillStyle = u.team === 'blue' ? '#16a34a' : '#dc2626';
+      ctx.fillStyle = u.team === 'blue' ? '#22c55e' : '#ef4444';
       ctx.fillRect(barX, barY, barW * hpRatio, 6);
       if (u.shieldHp > 0) {
         const sRatio = Math.min(1, u.shieldHp / Math.max(1, u.maxHp));
-        ctx.fillStyle = '#facc15';
+        ctx.fillStyle = '#fde047';
         ctx.fillRect(barX, barY, barW * sRatio, 3);
       }
-      ctx.fillStyle = '#e7e5e4';
-      ctx.fillRect(barX, barY + 6, barW, 3);
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(barX, barY + 6, barW * Math.min(1, u.rage / 100), 3);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(barX, barY + 7, barW, 3);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(barX, barY + 7, barW * Math.min(1, u.rage / 100), 3);
     }
 
-    // 弹道
+    // 发光能量弹道
     for (const p of this.projectiles) {
       const t = 1 - p.life / p.maxLife;
       const x = padX + (p.x + (p.tx - p.x) * t) * cellW;
       const y = padY + (p.y + (p.ty - p.y) * t) * cellH;
-      ctx.fillStyle = p.color;
+      ctx.save();
+      ctx.fillStyle = p.team === 'blue' ? '#7dd3fc' : '#fca5a5';
+      ctx.shadowColor = p.team === 'blue' ? '#38bdf8' : '#ef4444';
+      ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
-    // 飘字
+    // 飘字（深黑描边高亮金/红/绿）
     for (const ft of this.floatingTexts) {
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-      ctx.font = `900 ${ft.size}px sans-serif`;
+      ctx.font = `900 ${ft.size + 1}px sans-serif`;
       ctx.textAlign = 'center';
-      ctx.strokeStyle = '#fdfbf7';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#090c12';
+      ctx.lineWidth = 4;
       const tx = padX + ft.x * cellW;
       const ty = padY + ft.y * cellH;
+      const brightColor = ft.color === '#1c1917' ? '#f7f1e1'
+        : ft.color === '#b91c1c' ? '#fb7185'
+        : ft.color === '#15803d' ? '#4ade80'
+        : '#fde68a';
       ctx.strokeText(ft.text, tx, ty);
-      ctx.fillStyle = ft.color;
+      ctx.fillStyle = brightColor;
       ctx.fillText(ft.text, tx, ty);
     }
     ctx.globalAlpha = 1;

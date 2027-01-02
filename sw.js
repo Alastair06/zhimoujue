@@ -1,5 +1,5 @@
 // 《吞食三国传》100% 离线 PWA 缓存引擎 (Service Worker)
-const CACHE_NAME = 'tunshi-sanguo-v2.2.0';
+const CACHE_NAME = 'tunshi-sanguo-v2.3.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -32,7 +32,8 @@ const PRECACHE_ASSETS = [
   './js/character-renderer.js',
   './assets/ui/pwa-icon-192.png',
   './assets/ui/pwa-icon-512.png',
-  './assets/ui/title_bg_sgs.webp'
+  './assets/ui/title_bg_sgs.webp',
+  './assets/ui/tavern_arena_sgs.webp'
 ];
 
 self.addEventListener('install', (event) => {
