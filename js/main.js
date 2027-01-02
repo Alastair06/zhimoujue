@@ -2161,9 +2161,47 @@ class PushWarGameApp {
 
   resumeBattle(meta = null) {
     this.gameState = "battling";
+    if (this.battle) {
+      this.battle.storyChoiceBuff = { atkBonus: 0, defBonus: 0 };
+    }
     if (meta && meta.quizBonus) {
       this.gold = Math.round((this.gold || 0) + 60);
       this.battle.addFloatingText("📖 双语助阵 · 开局军饷 +60", this.canvas.width * 0.5, this.battle.groundY - 110, "#15803d", 1.8);
+    }
+    if (meta && meta.storyChoice && meta.storyChoice.effect) {
+      const chChoice = meta.storyChoice;
+      const ef = chChoice.effect;
+      if (ef.gold) {
+        this.gold = Math.round((this.gold || 0) + ef.gold);
+      }
+      if (this.battle) {
+        if (ef.atkBonus) this.battle.storyChoiceBuff.atkBonus += ef.atkBonus;
+        if (ef.defBonus) this.battle.storyChoiceBuff.defBonus += ef.defBonus;
+        if (ef.castleHp && this.battle.blueCastle) {
+          this.battle.blueCastle.maxHp += ef.castleHp;
+          this.battle.blueCastle.hp += ef.castleHp;
+        }
+        if (ef.enemyCastleDmg && this.battle.redCastle) {
+          this.battle.redCastle.hp = Math.max(100, this.battle.redCastle.hp - ef.enemyCastleDmg);
+          this.battle.addFloatingText(`🔥 -${ef.enemyCastleDmg}`, this.battle.redCastle.x, this.battle.groundY - 108, "#f97316", 2.0);
+        }
+        if (Array.isArray(ef.spawnUnits)) {
+          ef.spawnUnits.forEach((su) => {
+            const count = Math.max(1, Number(su.count) || 1);
+            for (let i = 0; i < count; i++) {
+              const u = this.battle.spawnUnit(su.type, 'blue');
+              if (u) {
+                u.x += i * 26;
+                if (su.shield) {
+                  u.shield = (u.shield || 0) + su.shield;
+                  u.shieldTimer = Math.max(u.shieldTimer || 0, 600);
+                }
+              }
+            }
+          });
+        }
+        this.battle.addFloatingText(`📜 ${chChoice.title} · ${chChoice.effectLabel}`, this.canvas.width * 0.5, this.battle.groundY - 210, "#facc15", 1.75);
+      }
     }
     this._hudVals = {};
     this.syncHUD();
@@ -2303,6 +2341,15 @@ class PushWarGameApp {
       this.story.skipDialog();
     };
 
+    document.getElementById("btn-story-en-toggle")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sound.playCoin();
+      this.story.toggleEnglishVisible();
+    });
+    document.getElementById("story-title-card")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.story.dismissTitleCard();
+    });
     document.getElementById("btn-story-speak")?.addEventListener("click", (e) => {
       e.stopPropagation();
       this.story.speakCurrentLine();
@@ -2342,17 +2389,18 @@ class PushWarGameApp {
     if (cardBox) {
       cardBox.addEventListener("click", (e) => {
         if (e.target && e.target.closest('button, .story-word-chip, .story-en-tools, .story-quiz-box, .story-word-popover, .is-cn-masked')) return;
-        if (this.story && this.story.isAwaitingQuiz()) return;
+        if (this.story && (this.story.isAwaitingQuiz() || this.story.inChoicePhase)) return;
         handleNext(e);
       });
     }
 
-    // 点击遮罩区域推进（未完成补词题时不误跳）
+    // 点击遮罩区域推进（未完成补词题或二选一抉择时不误跳）
     const storyModal = document.getElementById("story-dialog-modal");
     if (storyModal) {
       storyModal.addEventListener("click", (e) => {
-        if (e.target === storyModal) {
-          if (this.story && this.story.isAwaitingQuiz()) return;
+        if (e.target && e.target.closest('#story-choice-panel, #story-theater-topbar, #story-title-card')) return;
+        if (this.story && (this.story.isAwaitingQuiz() || this.story.inChoicePhase || this.story.titleCardActive)) return;
+        if (e.target === storyModal || e.target.id === 'story-actors-stage') {
           handleNext(e);
         }
       });

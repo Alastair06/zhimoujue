@@ -2,6 +2,8 @@
 import { FACTION_INFOS, WEI_CHAPTERS, WU_CHAPTERS, QUN_CHAPTERS } from './campaigns-data.js?v=20261002_1';
 import { SGS_GENERALS_50 } from './sgs-generals-data.js';
 import { getChapterEnglishData, speakEnglishText } from './story-english-data.js';
+import { getTheaterSceneMeta } from './story-theater-data.js';
+import { StoryTheaterStage } from './story-theater-stage.js';
 
 export const STORY_CHAPTERS = [
   // ================= 📜 卷一~卷三：桃园 · 群星 · 草莽 (公元184年 ~ 199年) =================
@@ -2586,16 +2588,85 @@ export class StoryManager {
     this.currentFaction = 'shu';
     this.isIntroContext = true;
     this.englishMode = 'bilingual';
+    this.englishVisible = false;
     this.quizSolvedThisIntro = false;
     this.currentQuizState = null;
     this.cnRevealedForStep = false;
     this.onWordMastered = null;
     this.onQuizSolved = null;
     this.onEnglishModeChange = null;
+    this.theaterStage = new StoryTheaterStage(null);
+    this.currentTheaterMeta = null;
+    this.titleCardActive = false;
+    this._titleCardTimer = null;
+    this._titleCardFadeTimer = null;
+    this.inChoicePhase = false;
+    this.selectedChoice = null;
+    this.leftActor = null;
+    this.rightActor = null;
+    this._speakerAvatarMap = null;
+  }
+
+  _getSpeakerAvatarMap() {
+    if (this._speakerAvatarMap) return this._speakerAvatarMap;
+    const map = {
+      "程远志": "assets/generals/chenyuanzhi_128.webp",
+      "管亥": "assets/generals/zhangjiao_128.webp",
+      "纪灵": "assets/generals/jiling_128.webp",
+      "颜良": "assets/generals/yanliang_128.webp",
+      "文丑": "assets/generals/wenchou_128.webp",
+      "张任": "assets/generals/zhangren_128.webp",
+      "夏侯渊": "assets/generals/xiahouyuan_128.webp",
+      "庞德": "assets/generals/pangde_128.webp",
+      "曹纯": "assets/generals/cavalry_128.webp",
+      "曹真": "assets/generals/caoren_128.webp",
+      "曹仁": "assets/generals/caoren_128.webp",
+      "太史慈": "assets/generals/taishici_128.webp",
+      "陆逊": "assets/generals/luxun_128.webp",
+      "周瑜": "assets/generals/zhouyu_128.webp",
+      "孟获": "assets/generals/menghuo_128.webp",
+      "姜维": "assets/generals/jiangwei_128.webp"
+    };
+    if (Array.isArray(SGS_GENERALS_50)) {
+      SGS_GENERALS_50.forEach(g => {
+        if (g && g.name && g.pixelAvatar && !map[g.name]) {
+          map[g.name] = g.pixelAvatar;
+        }
+      });
+    }
+    this._speakerAvatarMap = map;
+    return map;
+  }
+
+  _resolveAvatarSrc(item) {
+    if (!item) return null;
+    const map = this._getSpeakerAvatarMap();
+    if (item.image) return item.image;
+    if (map[item.speaker]) return map[item.speaker];
+    if (item.avatar && (item.avatar.endsWith('.png') || item.avatar.endsWith('.webp') || item.avatar.includes('/'))) {
+      return item.avatar;
+    }
+    return null;
   }
 
   cacheDom() {
     this.modalEl = document.getElementById("story-dialog-modal");
+    this.canvasEl = document.getElementById("story-theater-canvas");
+    this.titleCardEl = document.getElementById("story-title-card");
+    this.tcVolumeEl = document.getElementById("story-tc-volume");
+    this.tcTimePlaceEl = document.getElementById("story-tc-timeplace");
+    this.tcEpigraphEl = document.getElementById("story-tc-epigraph");
+    this.tpTimeEl = document.getElementById("story-tp-time");
+    this.tpLocEl = document.getElementById("story-tp-loc");
+    this.btnEnToggleEl = document.getElementById("btn-story-en-toggle");
+    this.actorLeftEl = document.getElementById("story-actor-left");
+    this.actorLeftSpriteEl = document.getElementById("story-actor-left-sprite");
+    this.actorLeftNameEl = document.getElementById("story-actor-left-name");
+    this.actorRightEl = document.getElementById("story-actor-right");
+    this.actorRightSpriteEl = document.getElementById("story-actor-right-sprite");
+    this.actorRightNameEl = document.getElementById("story-actor-right-name");
+    this.choicePanelEl = document.getElementById("story-choice-panel");
+    this.choiceGridEl = document.getElementById("story-choice-grid");
     this.speakerEl = document.getElementById("story-speaker-name");
     this.roleEl = document.getElementById("story-speaker-role");
     this.avatarEl = document.getElementById("story-speaker-avatar");
@@ -2613,11 +2684,105 @@ export class StoryManager {
     this.quizBoxEl = document.getElementById("story-quiz-box");
     this.quizOptionsEl = document.getElementById("story-quiz-options");
     this.quizFeedbackEl = document.getElementById("story-quiz-feedback");
+    if (this.canvasEl) this.theaterStage.setCanvas(this.canvasEl);
   }
 
   getCurrentChapter(faction = 'shu') {
     const list = FACTION_CAMPAIGNS[faction] || FACTION_CAMPAIGNS.shu;
     return list[this.currentChapterIndex] || list[0];
+  }
+
+  _clearTitleCardTimers() {
+    if (this._titleCardTimer) {
+      clearTimeout(this._titleCardTimer);
+      this._titleCardTimer = null;
+    }
+    if (this._titleCardFadeTimer) {
+      clearTimeout(this._titleCardFadeTimer);
+      this._titleCardFadeTimer = null;
+    }
+  }
+
+  _seedActors() {
+    this.leftActor = this.currentDialogList.find(d => d.side !== 'right') || null;
+    this.rightActor = this.currentDialogList.find(d => d.side === 'right') || null;
+  }
+
+  _renderActors(activeItem) {
+    const fillSide = (el, spriteEl, nameEl, actor, isActive) => {
+      if (!el || !spriteEl || !nameEl) return;
+      if (!actor) {
+        el.classList.remove('is-present', 'is-speaking');
+        spriteEl.innerHTML = '';
+        nameEl.textContent = '';
+        return;
+      }
+      el.classList.add('is-present');
+      el.classList.toggle('is-speaking', Boolean(isActive));
+      const src = this._resolveAvatarSrc(actor);
+      if (src) {
+        const curImg = spriteEl.querySelector('img');
+        if (!curImg || curImg.getAttribute('src') !== src) {
+          spriteEl.innerHTML = `<img src="${src}" alt="${this._escapeHtml(actor.speaker)}" class="story-actor-sprite-img" />`;
+        }
+      } else {
+        spriteEl.innerHTML = `<span class="story-actor-emoji">${this._escapeHtml(actor.avatar || '⚔️')}</span>`;
+      }
+      nameEl.textContent = actor.speaker || '';
+    };
+
+    if (activeItem) {
+      if (activeItem.side === 'right') this.rightActor = activeItem;
+      else this.leftActor = activeItem;
+    }
+    const leftActive = Boolean(activeItem && activeItem.side !== 'right');
+    const rightActive = Boolean(activeItem && activeItem.side === 'right');
+    fillSide(this.actorLeftEl, this.actorLeftSpriteEl, this.actorLeftNameEl, this.leftActor, leftActive);
+    fillSide(this.actorRightEl, this.actorRightSpriteEl, this.actorRightNameEl, this.rightActor, rightActive);
+  }
+
+  _showTitleCard() {
+    if (!this.titleCardEl) return;
+    const ch = this.currentChapter;
+    const meta = this.currentTheaterMeta || {};
+    if (this.tcVolumeEl) this.tcVolumeEl.textContent = ch?.volumeTag || ch?.name || '三国演义';
+    if (this.tcTimePlaceEl) this.tcTimePlaceEl.textContent = `${meta.time || ''} · ${meta.location || ''}`.replace(/^\s*·\s*|\s*·\s*$/g, '');
+    if (this.tcEpigraphEl) this.tcEpigraphEl.textContent = ch?.epigraph || ch?.subtitle || '';
+    this.titleCardEl.classList.remove('hidden', 'is-fading');
+    this.titleCardActive = true;
+    this._clearTitleCardTimers();
+    this._titleCardTimer = setTimeout(() => {
+      this.dismissTitleCard();
+    }, 1150);
+  }
+
+  dismissTitleCard() {
+    if (!this.titleCardActive) return;
+    this._clearTitleCardTimers();
+    this.titleCardActive = false;
+    if (!this.titleCardEl) return;
+    this.titleCardEl.classList.add('is-fading');
+    this._titleCardFadeTimer = setTimeout(() => {
+      if (this.titleCardEl) {
+        this.titleCardEl.classList.add('hidden');
+        this.titleCardEl.classList.remove('is-fading');
+      }
+    }, 320);
+  }
+
+  _hideTitleCardImmediate() {
+    this._clearTitleCardTimers();
+    this.titleCardActive = false;
+    if (this.titleCardEl) {
+      this.titleCardEl.classList.add('hidden');
+      this.titleCardEl.classList.remove('is-fading');
+    }
+  }
+
+  _applyTheaterHeader() {
+    const meta = this.currentTheaterMeta || {};
+    if (this.tpTimeEl) this.tpTimeEl.textContent = meta.time || '汉末乱世';
+    if (this.tpLocEl) this.tpLocEl.textContent = meta.location || (this.currentChapter?.name || '烽火前线');
   }
 
   playChapterIntro(chapterId, onFinish, faction = 'shu') {
@@ -2628,17 +2793,21 @@ export class StoryManager {
     this.currentChapter = chapter;
     this.currentChapterIndex = list.indexOf(chapter);
     this.currentDialogList = chapter.introDialogs || [];
+    this.currentTheaterMeta = getTheaterSceneMeta(chapter, faction);
     this.isIntroContext = true;
     this.quizSolvedThisIntro = false;
     this.currentQuizState = null;
     this.cnRevealedForStep = false;
+    this.inChoicePhase = false;
+    this.selectedChoice = null;
     this.dialogStep = 0;
     this.onFinishCallback = onFinish;
+    this._seedActors();
 
     if (this.currentDialogList.length > 0) {
-      this.showDialog();
-    } else {
-      if (onFinish) onFinish({ quizBonus: false });
+      this.showDialog({ showTitleCard: true });
+    } else if (onFinish) {
+      onFinish({ quizBonus: false, storyChoice: null });
     }
   }
 
@@ -2650,22 +2819,67 @@ export class StoryManager {
     this.currentChapter = chapter;
     this.currentChapterIndex = list.indexOf(chapter);
     this.currentDialogList = chapter.victoryDialogs || [];
+    this.currentTheaterMeta = getTheaterSceneMeta(chapter, faction);
     this.isIntroContext = false;
     this.quizSolvedThisIntro = false;
     this.currentQuizState = null;
     this.cnRevealedForStep = false;
+    this.inChoicePhase = false;
+    this.selectedChoice = null;
     this.dialogStep = 0;
     this.onFinishCallback = onFinish;
+    this._seedActors();
 
     if (this.currentDialogList.length > 0) {
-      this.showDialog();
-    } else {
-      if (onFinish) onFinish({ quizBonus: false });
+      this.showDialog({ showTitleCard: false });
+    } else if (onFinish) {
+      onFinish({ quizBonus: false, storyChoice: null });
     }
   }
 
   isAwaitingQuiz() {
-    return Boolean(this.currentQuizState && !this.currentQuizState.solved);
+    return Boolean(this.englishVisible && this.currentQuizState && !this.currentQuizState.solved);
+  }
+
+  toggleEnglishVisible() {
+    this.englishVisible = !this.englishVisible;
+    this.renderCurrentStep();
+  }
+
+  enterChoicePhase() {
+    const choices = this.currentTheaterMeta?.choices;
+    if (!Array.isArray(choices) || choices.length !== 2) {
+      this.closeDialog();
+      return;
+    }
+    this.inChoicePhase = true;
+    this.cacheDom();
+    if (this.dialogCardEl) this.dialogCardEl.classList.add('hidden');
+    if (this.choicePanelEl && this.choiceGridEl) {
+      this.choicePanelEl.classList.remove('hidden');
+      this.choiceGridEl.innerHTML = '';
+      choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'story-choice-card';
+        btn.innerHTML = `
+          <div class="story-choice-head"><span>${this._escapeHtml(ch.icon || '⚔️')}</span><span>${this._escapeHtml(ch.title)}</span></div>
+          <div class="story-choice-effect">${this._escapeHtml(ch.effectLabel || '')}</div>
+        `;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.selectChoice(ch);
+        });
+        this.choiceGridEl.appendChild(btn);
+      });
+    }
+  }
+
+  selectChoice(choice) {
+    if (!this.isShowing) return;
+    this.selectedChoice = choice || null;
+    this.inChoicePhase = false;
+    this.closeDialog();
   }
 
   getCurrentEnSentence() {
@@ -2695,7 +2909,7 @@ export class StoryManager {
   _syncCnVisibility() {
     if (!this.textEl) return;
     const enData = getChapterEnglishData(this.currentChapter?.id, this.currentFaction);
-    const shouldMask = Boolean(enData && this.englishMode === 'en_first' && !this.cnRevealedForStep);
+    const shouldMask = Boolean(this.englishVisible && enData && this.englishMode === 'en_first' && !this.cnRevealedForStep);
     this.textEl.classList.toggle('is-cn-masked', shouldMask);
     if (shouldMask) {
       this.textEl.title = '点击展开中文';
@@ -2807,14 +3021,26 @@ export class StoryManager {
     });
   }
 
-  showDialog() {
+  showDialog(opts = {}) {
     this.isShowing = true;
     this.cacheDom();
+    if (this.dialogCardEl) this.dialogCardEl.classList.remove('hidden');
+    if (this.choicePanelEl) this.choicePanelEl.classList.add('hidden');
+    this._applyTheaterHeader();
     if (this.modalEl) {
       this.modalEl.classList.add("open");
       this.modalEl.style.display = "flex";
       this.modalEl.style.opacity = "1";
       this.modalEl.style.pointerEvents = "auto";
+    }
+    if (this.canvasEl) {
+      this.theaterStage.setCanvas(this.canvasEl);
+      this.theaterStage.start(this.currentTheaterMeta?.sceneTheme || 'xuzhou_wall');
+    }
+    if (opts.showTitleCard) {
+      this._showTitleCard();
+    } else {
+      this._hideTitleCardImmediate();
     }
     this.renderCurrentStep();
   }
@@ -2823,42 +3049,18 @@ export class StoryManager {
     try {
       this.cacheDom();
       if (this.dialogStep >= this.currentDialogList.length) {
-        this.closeDialog();
+        if (this.isIntroContext && Array.isArray(this.currentTheaterMeta?.choices) && this.currentTheaterMeta.choices.length === 2) {
+          this.enterChoicePhase();
+        } else {
+          this.closeDialog();
+        }
         return;
       }
 
       const item = this.currentDialogList[this.dialogStep];
+      this._renderActors(item);
       if (this.speakerEl) this.speakerEl.textContent = item.speaker;
       if (this.roleEl) this.roleEl.textContent = `【${item.role}】`;
-
-      const SPEAKER_AVATAR_MAP = (() => {
-        const map = {
-          "程远志": "assets/generals/chenyuanzhi_128.webp",
-          "管亥": "assets/generals/zhangjiao_128.webp",
-          "纪灵": "assets/generals/jiling_128.webp",
-          "颜良": "assets/generals/yanliang_128.webp",
-          "文丑": "assets/generals/wenchou_128.webp",
-          "张任": "assets/generals/zhangren_128.webp",
-          "夏侯渊": "assets/generals/xiahouyuan_128.webp",
-          "庞德": "assets/generals/pangde_128.webp",
-          "曹纯": "assets/generals/cavalry_128.webp",
-          "曹真": "assets/generals/caoren_128.webp",
-          "曹仁": "assets/generals/caoren_128.webp",
-          "太史慈": "assets/generals/taishici_128.webp",
-          "陆逊": "assets/generals/luxun_128.webp",
-          "周瑜": "assets/generals/zhouyu_128.webp",
-          "孟获": "assets/generals/menghuo_128.webp",
-          "姜维": "assets/generals/jiangwei_128.webp"
-        };
-        if (Array.isArray(SGS_GENERALS_50)) {
-          SGS_GENERALS_50.forEach(g => {
-            if (g && g.name && g.pixelAvatar && !map[g.name]) {
-              map[g.name] = g.pixelAvatar;
-            }
-          });
-        }
-        return map;
-      })();
 
       if (this.volumeBarEl) {
         const ch = this.currentChapter;
@@ -2872,11 +3074,9 @@ export class StoryManager {
       }
 
       if (this.avatarEl) {
-        const avatarSrc = item.image || SPEAKER_AVATAR_MAP[item.speaker];
+        const avatarSrc = this._resolveAvatarSrc(item);
         if (avatarSrc) {
-          this.avatarEl.innerHTML = `<img src="${avatarSrc}" alt="${item.speaker}" class="dialogue-pixel-avatar" />`;
-        } else if (item.avatar && (item.avatar.endsWith('.png') || item.avatar.endsWith('.webp') || item.avatar.includes('/'))) {
-          this.avatarEl.innerHTML = `<img src="${item.avatar}" alt="${item.speaker}" class="dialogue-pixel-avatar" />`;
+          this.avatarEl.innerHTML = `<img src="${avatarSrc}" alt="${this._escapeHtml(item.speaker)}" class="dialogue-pixel-avatar" />`;
         } else {
           this.avatarEl.textContent = item.avatar || '⚔️';
         }
@@ -2888,7 +3088,17 @@ export class StoryManager {
 
       const enData = getChapterEnglishData(this.currentChapter?.id, this.currentFaction);
       const enSentence = enData ? ((this.isIntroContext ? enData.introEn : enData.victoryEn)?.[this.dialogStep] || '') : '';
-      if (enData && enSentence) {
+      const hasEnglish = Boolean(enData && enSentence);
+
+      if (this.btnEnToggleEl) {
+        this.btnEnToggleEl.classList.toggle('hidden', !hasEnglish);
+        this.btnEnToggleEl.classList.toggle('is-active', Boolean(hasEnglish && this.englishVisible));
+      }
+      if (this.btnSpeakEl) {
+        this.btnSpeakEl.classList.toggle('hidden', !(hasEnglish && this.englishVisible));
+      }
+
+      if (hasEnglish && this.englishVisible) {
         if (this.enToolsEl) this.enToolsEl.classList.remove('hidden');
         if (this.btnModeEl) this.btnModeEl.textContent = this.englishMode === 'en_first' ? '先英' : '双语';
         if (this.enLineEl) this.enLineEl.classList.remove('hidden');
@@ -2932,10 +3142,19 @@ export class StoryManager {
     this.lastStepTime = now;
 
     if (!this.isShowing) return;
+    if (this.titleCardActive) {
+      this.dismissTitleCard();
+      return;
+    }
+    if (this.inChoicePhase) return;
     this.cnRevealedForStep = false;
     this.dialogStep++;
     if (this.dialogStep >= this.currentDialogList.length) {
-      this.closeDialog();
+      if (this.isIntroContext && Array.isArray(this.currentTheaterMeta?.choices) && this.currentTheaterMeta.choices.length === 2) {
+        this.enterChoicePhase();
+      } else {
+        this.closeDialog();
+      }
     } else {
       this.renderCurrentStep();
     }
@@ -2952,11 +3171,16 @@ export class StoryManager {
 
   closeDialog() {
     this.isShowing = false;
+    this.inChoicePhase = false;
     this.currentQuizState = null;
+    this._hideTitleCardImmediate();
+    this.theaterStage.stop();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
     }
     this.cacheDom();
+    if (this.choicePanelEl) this.choicePanelEl.classList.add('hidden');
+    if (this.dialogCardEl) this.dialogCardEl.classList.remove('hidden');
     if (this.modalEl) {
       this.modalEl.classList.remove("open");
       this.modalEl.style.display = "none";
@@ -2965,9 +3189,13 @@ export class StoryManager {
     }
     if (this.onFinishCallback) {
       const cb = this.onFinishCallback;
-      const meta = { quizBonus: Boolean(this.quizSolvedThisIntro) };
+      const meta = {
+        quizBonus: Boolean(this.quizSolvedThisIntro),
+        storyChoice: this.selectedChoice || null
+      };
       this.onFinishCallback = null;
       this.quizSolvedThisIntro = false;
+      this.selectedChoice = null;
       try {
         cb(meta);
       } catch (e) {

@@ -2254,6 +2254,7 @@ export class BattleWorld {
     this.battleDurationFrames = 0;
     this.heroUltimateCastCount = 0;
     this.rankBuff = { atkBonus: 0, defBonus: 0 };
+    this.storyChoiceBuff = { atkBonus: 0, defBonus: 0 };
 
     // 战场多元天时地形与特殊兵略系统 (plains, naval, mountain, night_fire, desert, snow, volcano)
     this.battlefieldTheme = 'plains';
@@ -2870,6 +2871,16 @@ export class BattleWorld {
       }
       if (this.rankBuff.defBonus) {
         config.defense = (config.defense || 0) + this.rankBuff.defBonus;
+      }
+    }
+
+    // 叠加演义剧场战前抉择增益 (PvP 跳过)
+    if (!fairPvP && team === 'blue' && this.storyChoiceBuff) {
+      if (this.storyChoiceBuff.atkBonus) {
+        config.atk = Math.round(config.atk * (1 + this.storyChoiceBuff.atkBonus));
+      }
+      if (this.storyChoiceBuff.defBonus) {
+        config.defense = (config.defense || 0) + this.storyChoiceBuff.defBonus;
       }
     }
 

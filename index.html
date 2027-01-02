@@ -571,8 +571,48 @@
       </footer>
     </section>
 
-    <!-- ================= 5. 剧情对话与视觉小说弹窗 ================= -->
-    <div class="story-dialog-modal" id="story-dialog-modal">
+    <!-- ================= 5. 全屏演义剧场 (曹操传式 · 时间地点人物场景 + 演义二选一) ================= -->
+    <div class="story-dialog-modal story-theater-modal" id="story-dialog-modal">
+      <canvas class="story-theater-canvas" id="story-theater-canvas"></canvas>
+
+      <!-- 第一幕：水墨卷轴标题幕 -->
+      <div class="story-title-card hidden" id="story-title-card">
+        <div class="story-tc-inner">
+          <div class="story-tc-volume" id="story-tc-volume">卷一 · 桃园</div>
+          <div class="story-tc-timeplace" id="story-tc-timeplace">公元184年 春 · 涿郡 · 桃园</div>
+          <div class="story-tc-rule"></div>
+          <div class="story-tc-epigraph" id="story-tc-epigraph">桃林风起，一双草鞋问天下。</div>
+          <div class="story-tc-hint">轻触继续</div>
+        </div>
+      </div>
+
+      <!-- 顶部铭牌与极简工具栏 -->
+      <div class="story-theater-topbar" id="story-theater-topbar">
+        <div class="story-timeplace-badge" id="story-timeplace-badge">
+          <span class="story-tp-time" id="story-tp-time">公元184年 春</span>
+          <span class="story-tp-dot">·</span>
+          <span class="story-tp-loc" id="story-tp-loc">涿郡 · 桃园</span>
+        </div>
+        <div class="story-topbar-actions">
+          <button type="button" class="story-top-btn hidden" id="btn-story-en-toggle" title="切换双语英文">英</button>
+          <button type="button" class="story-top-btn hidden" id="btn-story-speak" title="朗读英文台词">朗读</button>
+          <button type="button" class="story-top-btn btn-story-skip" id="btn-story-skip" onclick="window.storySkip(event)">跳过</button>
+        </div>
+      </div>
+
+      <!-- 中景：左右 2D 像素人物演出舞台 -->
+      <div class="story-actors-stage" id="story-actors-stage">
+        <div class="story-actor story-actor-left" id="story-actor-left">
+          <div class="story-actor-sprite-wrap" id="story-actor-left-sprite"></div>
+          <div class="story-actor-nameplate" id="story-actor-left-name"></div>
+        </div>
+        <div class="story-actor story-actor-right" id="story-actor-right">
+          <div class="story-actor-sprite-wrap" id="story-actor-right-sprite"></div>
+          <div class="story-actor-nameplate" id="story-actor-right-name"></div>
+        </div>
+      </div>
+
+      <!-- 底部暗漆金框台词坞 -->
       <div class="story-card-box" id="story-card-box">
         <div class="story-avatar-box" id="story-speaker-avatar">👑</div>
 
@@ -581,7 +621,6 @@
             <span class="story-volume-tag" id="story-volume-tag">卷一 · 桃园</span>
             <span class="story-epigraph-text" id="story-epigraph-text"></span>
             <div class="story-en-tools hidden" id="story-en-tools">
-              <button type="button" class="story-tool-btn" id="btn-story-speak">🔊 朗读</button>
               <button type="button" class="story-tool-btn" id="btn-story-en-mode">双语</button>
             </div>
           </div>
@@ -600,9 +639,14 @@
         </div>
 
         <div class="story-actions">
-          <button class="btn-story-skip" id="btn-story-skip" onclick="window.storySkip(event)">跳过</button>
           <button class="btn-story-next" id="btn-story-next" onclick="window.storyNext(event)">继续</button>
         </div>
+      </div>
+
+      <!-- 第三幕：演义二选一战前抉择 -->
+      <div class="story-choice-panel hidden" id="story-choice-panel">
+        <div class="story-choice-prompt" id="story-choice-prompt">战前抉择 · 择一入阵</div>
+        <div class="story-choice-grid" id="story-choice-grid"></div>
       </div>
     </div>
 
