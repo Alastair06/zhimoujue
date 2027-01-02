@@ -6655,8 +6655,7 @@ class PushWarGameApp {
 
     const fightBtn = document.getElementById("btn-tavern-fight");
     if (fightBtn) {
-      const hasAny = m.board.length > 0 || m.bench.some(Boolean);
-      fightBtn.disabled = !hasAny;
+      fightBtn.disabled = m.phase !== "prep";
     }
 
     const oppLbl = document.getElementById("tavern-opp-label");
@@ -6998,6 +6997,9 @@ class PushWarGameApp {
   startTavernCombat() {
     if (!this.tavernMatch || this.tavernMatch.phase !== "prep") return;
     this.tavernSelection = null;
+    if (this.tavernMatch.board.length === 0 && !this.tavernMatch.bench.some(Boolean)) {
+      showToast("空阵迎战，本回合直接结算伤害");
+    }
     const sim = this.tavernMatch.beginCombat();
     if (!sim) return;
     this.tavernCombat = sim;
