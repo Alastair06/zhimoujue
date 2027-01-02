@@ -1,5 +1,5 @@
 // 《三国英雄传》100% 离线 PWA 缓存引擎 (Service Worker)
-const CACHE_NAME = 'sanguo-yingxiongzhuan-v3.2.2';
+const CACHE_NAME = 'sanguo-yingxiongzhuan-v3.3.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -16,17 +16,6 @@ const PRECACHE_ASSETS = [
   './js/endless-relics.js',
   './js/tavern-data.js',
   './js/tavern-engine.js',
-  './js/tavern-3d-models.js',
-  './js/tavern-3d-stage.js',
-  './js/vendor/three.module.min.js',
-  './js/vendor/GLTFLoader.js',
-  './js/vendor/BufferGeometryUtils.js',
-  './js/vendor/SkeletonUtils.js',
-  './assets/models/kaykit/Knight.glb',
-  './assets/models/kaykit/Barbarian.glb',
-  './assets/models/kaykit/Mage.glb',
-  './assets/models/kaykit/Rogue.glb',
-  './assets/models/kaykit/Rogue_Hooded.glb',
   './js/ui-meta.js',
   './js/save-manager.js',
   './js/game-engine.js',

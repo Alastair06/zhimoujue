@@ -45,8 +45,6 @@ import {
 import {
   TavernMatchState
 } from './tavern-engine.js';
-import { Tavern3DStage } from './tavern-3d-stage.js';
-import { preloadKayKitPack } from './tavern-3d-models.js';
 import { SaveManager } from './save-manager.js';
 import { sgsSync, getLocalDateStr } from './sgs-sync.js';
 import { SgsHandManager, SGS_CARDS, COUNTERABLE_PVP_CARDS } from './sgs-cards.js';
@@ -6360,7 +6358,6 @@ class PushWarGameApp {
     this.tavernImgCache = {};
     this.tavernArenaImg = new Image();
     this.tavernArenaImg.src = "assets/ui/tavern_arena_sgs.webp";
-    this.tavern3D = null;
     this.tavernDifficulty = "standard";
 
     document.querySelectorAll("#tavern-diff-tabs .tavern-diff-btn").forEach(btn => {
@@ -6376,17 +6373,9 @@ class PushWarGameApp {
 
     document.getElementById("btn-tavern-quit")?.addEventListener("click", () => {
       this.stopTavernCombatLoop();
-      this.tavern3D?.pause();
       this.tavernMatch = null;
       this.tavernSelection = null;
       this.switchView("title");
-    });
-
-    document.getElementById("btn-tavern-cam")?.addEventListener("click", () => {
-      if (!this.tavern3D?.enabled) return;
-      const mode = this.tavern3D.toggleCameraMode();
-      const btn = document.getElementById("btn-tavern-cam");
-      if (btn) btn.textContent = mode === "low" ? "3D沉浸" : "3D俯视";
     });
 
     document.getElementById("btn-tavern-lord-cancel")?.addEventListener("click", () => {
@@ -6452,7 +6441,6 @@ class PushWarGameApp {
     document.getElementById("btn-tavern-result-home")?.addEventListener("click", () => {
       document.getElementById("modal-tavern-result")?.classList.remove("open");
       this.stopTavernCombatLoop();
-      this.tavern3D?.pause();
       this.tavernMatch = null;
       this.switchView("title");
     });
@@ -6479,7 +6467,6 @@ class PushWarGameApp {
       const dailyBuffs = sgsSync.getTodayBattleBuffs ? sgsSync.getTodayBattleBuffs() : null;
       this.tavernMatch = new TavernMatchState({ unlockedHeroIds: unlocked, checkinBuffs: dailyBuffs, difficulty: this.tavernDifficulty || "standard" });
       this.tavernSelection = null;
-      preloadKayKitPack();
       this.renderTavernLordPicker();
       const modal = document.getElementById("modal-tavern-lord-pick");
       if (!modal) {
@@ -6516,34 +6503,10 @@ class PushWarGameApp {
         document.getElementById("modal-tavern-lord-pick")?.classList.remove("open");
         this.tavernMatch.pickLord(lord.id);
         this.switchView("tavern");
-        this._ensureTavern3D();
         this.renderTavernView();
       });
       grid.appendChild(card);
     });
-  }
-
-  _ensureTavern3D() {
-    const viewEl = document.getElementById("view-tavern-screen");
-    const viewportEl = document.getElementById("tavern-3d-viewport");
-    const canvasEl = document.getElementById("tavern-3d-canvas");
-    const hudEl = document.getElementById("tavern-3d-hud-layer");
-    if (!viewEl || !viewportEl || !canvasEl) return false;
-    if (!this.tavern3D) {
-      this.tavern3D = new Tavern3DStage();
-      canvasEl.addEventListener("dragover", (ev) => ev.preventDefault());
-      canvasEl.addEventListener("drop", (ev) => {
-        ev.preventDefault();
-        const hit = this.tavern3D?.pickCellAtClientPoint(ev.clientX, ev.clientY);
-        if (hit) this._handleTavernBoardCellAction(hit.col, hit.row);
-      });
-    }
-    const ok = this.tavern3D.init(viewportEl, canvasEl, hudEl, {
-      onTileClick: (col, row) => this._handleTavernBoardCellAction(col, row)
-    });
-    viewEl.classList.toggle("is-3d-active", Boolean(ok));
-    if (ok) this.tavern3D.resume();
-    return Boolean(ok);
   }
 
   stopTavernCombatLoop() {
@@ -6611,7 +6574,6 @@ class PushWarGameApp {
     document.getElementById("tavern-enemy-lord-bar")?.classList.toggle("hidden", !isCombat);
     document.getElementById("tavern-bench-row")?.classList.toggle("hidden", isCombat);
     document.getElementById("tavern-hand-cards")?.classList.toggle("hidden", !isCombat);
-    document.getElementById("tavern-3d-opp-tag")?.classList.toggle("hidden", !isCombat);
     document.getElementById("tavern-prep-stage")?.classList.toggle("hidden", isCombat);
     document.getElementById("tavern-combat-stage")?.classList.toggle("hidden", !isCombat);
 
@@ -6743,17 +6705,11 @@ class PushWarGameApp {
 
     const oppLbl = document.getElementById("tavern-opp-label");
     if (oppLbl) oppLbl.textContent = opp ? `对手 · ${opp.name} (★${opp.tavernTier})` : "敌阵预览";
-    const oppTag3D = document.getElementById("tavern-3d-opp-tag");
-    if (oppTag3D) oppTag3D.textContent = opp ? `对手 · ${opp.name} ★${opp.tavernTier}` : "敌阵预览";
 
     this.renderTavernBoard();
     this.renderTavernItemBag();
     this.renderTavernShop();
     this.renderTavernBench();
-
-    if (this.tavern3D?.enabled && !isCombat) {
-      this.tavern3D.syncPrep(m, this.tavernSelection);
-    }
 
     const sellBtn = document.getElementById("btn-tavern-sell");
     if (sellBtn) {
@@ -7113,9 +7069,7 @@ class PushWarGameApp {
       const dt = Math.min(0.05, (now - lastTs) / 1000) * this.tavernSpeed;
       lastTs = now;
       this.tavernCombat.update(dt);
-      if (this.tavern3D?.enabled) {
-        this.tavern3D.syncCombat(this.tavernCombat);
-      } else if (ctx && canvas) {
+      if (ctx && canvas) {
         this.tavernCombat.render(ctx, canvas.width, canvas.height, this.tavernImgCache, this.tavernArenaImg);
       }
       if (this.tavernCombat.finished) {

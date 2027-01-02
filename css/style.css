@@ -9514,3 +9514,300 @@ button:active:not(:disabled), .spawn-card-btn:active:not(:disabled) {
   .hud3d-bar { display: none; }
   .hud3d-name { font-size: 0.8125rem; padding: 0 4px; }
 }
+
+/* ================= v3.3.0 回归正统 2D 三国杀人物 · 炉石酒馆上下零重叠精修 ================= */
+#view-tavern-screen .tavern-arena-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1.5px solid rgba(212, 168, 83, 0.5);
+  background:
+    linear-gradient(180deg, rgba(10, 14, 22, 0.56), rgba(8, 10, 16, 0.72)),
+    url('../assets/ui/tavern_arena_sgs.webp') center / cover no-repeat;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(255, 240, 198, 0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#view-tavern-screen .tavern-prep-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: transparent;
+}
+
+#view-tavern-screen .tavern-prep-stage.hidden {
+  display: none;
+}
+
+/* 上半区：酒馆在售随从（正常文档流，绝不遮挡下方我方武将） */
+#view-tavern-screen .tavern-shop-overlay {
+  position: static;
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  padding: 0;
+}
+
+#view-tavern-screen .tavern-shop-overlay .tavern-shop-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px;
+}
+
+#view-tavern-screen .tavern-shop-overlay .tavern-shop-card {
+  flex: 0 1 146px;
+  min-width: 104px;
+}
+
+/* 防止牌名与职业竖排换行 */
+#view-tavern-screen .shop-name-row {
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+#view-tavern-screen .tavern-shop-card .tavern-unit-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+#view-tavern-screen .shop-role-tag {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 中央熔金水平楚河汉界 */
+#view-tavern-screen .tavern-river-divider.is-horizontal {
+  flex: 0 0 auto;
+  height: 18px;
+  line-height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(212, 168, 83, 0.08), rgba(212, 168, 83, 0.42), rgba(212, 168, 83, 0.08));
+  color: #fde68a;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  letter-spacing: 0.45em;
+  text-align: center;
+}
+
+/* 下半区：我方 1×7 2D 三国杀武将战阵 */
+.tavern-player-zone {
+  flex: 1.05 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#view-tavern-screen .tavern-player-zone .tavern-grid-1x7 {
+  width: 100%;
+  height: 100%;
+  max-height: 162px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#view-tavern-screen .tavern-player-zone .tavern-cell {
+  border-radius: 10px;
+  border: 1.5px solid rgba(125, 180, 255, 0.28);
+  background: linear-gradient(180deg, rgba(20, 38, 66, 0.62), rgba(10, 18, 34, 0.78));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 4px 2px;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#view-tavern-screen .tavern-player-zone .tavern-cell:hover {
+  border-color: rgba(125, 211, 252, 0.72);
+  background: linear-gradient(180deg, rgba(30, 58, 98, 0.76), rgba(14, 28, 52, 0.88));
+}
+
+#view-tavern-screen .tavern-player-zone .tavern-cell.is-golden {
+  border-color: rgba(251, 191, 36, 0.78);
+  box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.22);
+}
+
+#view-tavern-screen .tavern-player-zone .tavern-cell.is-selected {
+  border-color: #fde047;
+  box-shadow: 0 0 16px rgba(253, 224, 71, 0.55);
+  transform: translateY(-3px);
+}
+
+#view-tavern-screen .tavern-player-zone .piece-stage {
+  width: 68px;
+  height: 68px;
+}
+
+#view-tavern-screen .tavern-player-zone .piece-stage img {
+  width: 64px;
+  height: 64px;
+  transform: translateY(-2px);
+}
+
+#view-tavern-screen .tavern-player-zone .piece-pedestal {
+  width: 56px;
+  height: 15px;
+}
+
+/* 战斗阶段：全铺 2D 三国战台画布 */
+#view-tavern-screen .tavern-combat-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: #090c12;
+  padding: 0;
+}
+
+#view-tavern-screen .tavern-combat-stage.hidden {
+  display: none;
+}
+
+#view-tavern-screen #tavern-board-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 底部坞防溢出与紧凑排版 */
+#view-tavern-screen .tavern-hs-bottom-dock {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+#view-tavern-screen .hs-dock-left {
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+#view-tavern-screen .tavern-item-bag {
+  max-width: 132px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+#view-tavern-screen .hs-dock-hand {
+  min-width: 0;
+  overflow: hidden;
+}
+
+#view-tavern-screen .tavern-bench-slot {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#view-tavern-screen .tavern-bench-slot span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 横屏手机 844×390 2D 零重叠紧凑精修 */
+@media (max-height: 500px) {
+  #view-tavern-screen .tavern-prep-stage {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  #view-tavern-screen .tavern-shop-overlay .tavern-shop-row {
+    gap: 5px;
+    padding: 0;
+  }
+  #view-tavern-screen .tavern-shop-overlay .tavern-shop-card {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #view-tavern-screen .shop-role-tag {
+    display: none;
+  }
+  #view-tavern-screen .shop-portrait-stage {
+    height: 30px;
+  }
+  #view-tavern-screen .shop-portrait-stage img {
+    width: 28px;
+    height: 28px;
+  }
+  #view-tavern-screen .tavern-river-divider.is-horizontal {
+    height: 12px;
+    line-height: 12px;
+    font-size: 0.8125rem;
+    letter-spacing: 0.25em;
+  }
+  #view-tavern-screen .tavern-player-zone .tavern-grid-1x7 {
+    max-height: 92px;
+    gap: 5px;
+  }
+  #view-tavern-screen .tavern-player-zone .piece-stage {
+    width: 38px;
+    height: 38px;
+  }
+  #view-tavern-screen .tavern-player-zone .piece-stage img {
+    width: 36px;
+    height: 36px;
+  }
+  #view-tavern-screen .tavern-player-zone .piece-pedestal {
+    width: 34px;
+    height: 9px;
+  }
+  #view-tavern-screen .tavern-player-zone .piece-nameplate {
+    font-size: 0.8125rem;
+    padding: 0 3px;
+  }
+  #view-tavern-screen .tavern-player-zone .piece-nameplate em {
+    display: none;
+  }
+  #view-tavern-screen .tavern-hs-bottom-dock {
+    padding: 3px 6px;
+    gap: 5px;
+  }
+  #view-tavern-screen .tavern-item-bag {
+    max-width: 96px;
+    padding: 1px 5px;
+    overflow: hidden;
+  }
+  #view-tavern-screen .tavern-bag-item {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #view-tavern-screen .tavern-sell-btn {
+    padding: 3px 6px;
+  }
+  #view-tavern-screen .hs-power-btn {
+    padding: 3px 7px;
+  }
+  #view-tavern-screen .tavern-gold-tray {
+    padding: 2px 6px;
+  }
+}

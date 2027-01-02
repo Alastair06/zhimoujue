@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="assets/ui/pwa-icon-192.png">
   <link rel="icon" type="image/png" href="assets/ui/pwa-icon-192.png">
 
-  <link rel="stylesheet" href="css/style.css?v=20270102_322">
+  <link rel="stylesheet" href="css/style.css?v=20270102_330">
 </head>
 <body>
 
@@ -1005,12 +1005,11 @@
         </div>
         <div class="tavern-header-right">
           <span class="tavern-event-pill hidden" id="tavern-event-pill"></span>
-          <button type="button" class="tavern-speed-btn tavern-cam-btn" id="btn-tavern-cam" title="切换3D视角">3D俯视</button>
           <button type="button" class="tavern-speed-btn" id="btn-tavern-speed">1x</button>
         </div>
       </header>
 
-      <!-- 正统炉石酒馆三栏布局：左8诸侯战榜 / 中间(掌柜或敌主+上下对峙3D战台+主公金币手牌坞) / 右羁绊+开战钮 -->
+      <!-- 正统炉石酒馆三栏布局：左8诸侯战榜 / 中间(掌柜或敌主+上下对峙2D三国战台+主公金币手牌坞) / 右羁绊+开战钮 -->
       <div class="tavern-main-layout tavern-hs-layout">
         <!-- 左侧：8 路诸侯血甲战榜 -->
         <aside class="tavern-leaderboard" id="tavern-leaderboard" aria-label="八路诸侯战榜"></aside>
@@ -1037,32 +1036,18 @@
             <div class="tavern-enemy-lord-bar hidden" id="tavern-enemy-lord-bar"></div>
           </div>
 
-          <!-- 中央 3D 上下对峙战台（招兵期上半层叠加在售随从与锦囊，开战期全显敌上我下 3D 对撞） -->
+          <!-- 中央 2D 三国杀人物上下对峙战台（招兵期上酒馆下我方 1×7 无重叠，开战期上敌下我实时对撞） -->
           <div class="tavern-arena-wrap">
-            <div class="tavern-3d-viewport" id="tavern-3d-viewport" aria-label="3D炉石酒馆战台">
-              <canvas id="tavern-3d-canvas"></canvas>
-              <div class="tavern-3d-hud-layer" id="tavern-3d-hud-layer"></div>
-            </div>
-
-            <!-- 招兵期上半战台：在售随从 + 1张酒馆锦囊 -->
-            <div class="tavern-shop-overlay" id="tavern-shop-overlay">
-              <div class="tavern-shop-row" id="tavern-shop-row"></div>
-            </div>
-
-            <!-- 2D 回退棋盘（仅无 WebGL 时显示） -->
             <div class="tavern-prep-stage" id="tavern-prep-stage">
-              <div class="tavern-board-perspective">
-                <div class="tavern-board-shell is-hs-1x7">
-                  <div class="tavern-board-half is-red">
-                    <div class="tavern-half-label" id="tavern-opp-label">敌阵预览</div>
-                    <div class="tavern-grid-1x7" id="tavern-grid-red"></div>
-                  </div>
-                  <div class="tavern-river-divider is-horizontal"><span>楚河汉界</span></div>
-                  <div class="tavern-board-half is-blue">
-                    <div class="tavern-half-label">我方阵地 (1×7)</div>
-                    <div class="tavern-grid-1x7" id="tavern-grid-blue"></div>
-                  </div>
-                </div>
+              <div class="tavern-shop-overlay" id="tavern-shop-overlay">
+                <div class="tavern-shop-row" id="tavern-shop-row"></div>
+              </div>
+
+              <div class="tavern-river-divider is-horizontal"><span>楚河汉界</span></div>
+
+              <div class="tavern-player-zone">
+                <div class="tavern-grid-1x7" id="tavern-grid-blue"></div>
+                <div class="tavern-grid-1x7 hidden" id="tavern-grid-red" aria-hidden="true"></div>
               </div>
             </div>
 
@@ -1524,7 +1509,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20270102_322"></script>
+  <script type="module" src="js/main.js?v=20270102_330"></script>
   <script>
     if ('serviceWorker' in navigator) {
       let swRefreshing = false;
