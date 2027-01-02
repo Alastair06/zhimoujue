@@ -1,5 +1,5 @@
 // 《吞食三国传》100% 离线 PWA 缓存引擎 (Service Worker)
-const CACHE_NAME = 'tunshi-sanguo-v2.1.0';
+const CACHE_NAME = 'tunshi-sanguo-v2.2.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -31,7 +31,8 @@ const PRECACHE_ASSETS = [
   './js/audio.js',
   './js/character-renderer.js',
   './assets/ui/pwa-icon-192.png',
-  './assets/ui/pwa-icon-512.png'
+  './assets/ui/pwa-icon-512.png',
+  './assets/ui/title_bg_sgs.webp'
 ];
 
 self.addEventListener('install', (event) => {
@@ -66,8 +67,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML 页面导航采用 Network-First，保证线上部署后第一时间获取最新版本
-  if (req.mode === 'navigate') {
+  // 关键修复：HTML / JS / CSS / JSON 全部采用 Network-First，彻底杜绝旧版 JS 配新版 HTML 导致新功能点击无反应
+  const urlPath = new URL(req.url).pathname.toLowerCase();
+  const isCodeOrDoc =
+    req.mode === 'navigate' ||
+    urlPath.endsWith('/') ||
+    urlPath.endsWith('.html') ||
+    urlPath.endsWith('.js') ||
+    urlPath.endsWith('.css') ||
+    urlPath.endsWith('.json');
+
+  if (isCodeOrDoc) {
     event.respondWith(
       fetch(req).then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
@@ -76,13 +86,13 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       }).catch(() => {
-        return caches.match(req, { ignoreSearch: true }).then(res => res || caches.match('./index.html'));
+        return caches.match(req, { ignoreSearch: true }).then(res => res || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
       })
     );
     return;
   }
 
-  // 静态脚本、样式与资源：Cache-First + ignoreSearch 匹配 + 后台静默刷新
+  // 二进制图片与音频资源：Cache-First + ignoreSearch 匹配 + 后台静默刷新
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) {

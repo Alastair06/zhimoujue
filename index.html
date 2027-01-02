@@ -18,121 +18,166 @@
   <link rel="apple-touch-icon" href="assets/ui/pwa-icon-192.png">
   <link rel="icon" type="image/png" href="assets/ui/pwa-icon-192.png">
 
-  <link rel="stylesheet" href="css/style.css?v=20261011_1">
+  <link rel="stylesheet" href="css/style.css?v=20270102_220">
 </head>
 <body>
 
   <div id="game-app">
 
-    <!-- ================= 1. 主菜单界面 (Title Screen) ================= -->
+    <!-- ================= 1. 主菜单封面 (Title Screen · 三国杀黑漆鎏金) ================= -->
     <section class="game-view" id="view-title-screen">
-      <!-- 国风背景与动态装饰：水墨山水剪影、晨曦旭日、飘拂流云与漫天落英 -->
-      <div class="title-ink-bg">
-        <div class="ink-sun-glow"></div>
-        <div class="ink-mountain mountain-far"></div>
-        <div class="ink-mountain mountain-mid"></div>
-        <div class="ink-mountain mountain-near"></div>
-        <div class="ink-cloud-mist mist-1"></div>
-        <div class="ink-cloud-mist mist-2"></div>
-        <div class="title-petals-container">
-          <span class="title-petal petal-1"></span>
-          <span class="title-petal petal-2"></span>
-          <span class="title-petal petal-3"></span>
-          <span class="title-petal petal-4"></span>
-          <span class="title-petal petal-5"></span>
-          <span class="title-petal petal-6"></span>
-          <span class="title-petal petal-7"></span>
-          <span class="title-petal petal-8"></span>
+      <!-- 全屏赤壁水墨鎏金画卷底图 + 暗金氛围遮罩与微光余烬 -->
+      <div class="title-sgs-bg" aria-hidden="true">
+        <div class="title-sgs-art"></div>
+        <div class="title-sgs-vignette"></div>
+        <div class="title-sgs-grain"></div>
+        <div class="title-ember-field">
+          <span class="title-ember e1"></span>
+          <span class="title-ember e2"></span>
+          <span class="title-ember e3"></span>
+          <span class="title-ember e4"></span>
+          <span class="title-ember e5"></span>
+          <span class="title-ember e6"></span>
+          <span class="title-ember e7"></span>
+          <span class="title-ember e8"></span>
+          <span class="title-ember e9"></span>
+          <span class="title-ember e10"></span>
         </div>
       </div>
 
-      <!-- 右上角轻量工具栏：存档 / App / 音效 -->
-      <div class="title-utility-bar">
-        <button class="title-util-btn" id="btn-menu-archive" type="button">存档</button>
-        <button class="title-util-btn" id="btn-menu-pwa-install" type="button">App</button>
-        <button class="title-util-btn" id="btn-menu-sound" type="button"><span id="title-sound-text">音效开</span></button>
-      </div>
-
-      <div class="title-content-box">
-        <!-- 装饰角花与古典回纹 -->
-        <div class="box-corner corner-tl"></div>
-        <div class="box-corner corner-tr"></div>
-        <div class="box-corner corner-bl"></div>
-        <div class="box-corner corner-br"></div>
-
-        <div class="main-game-logo-wrapper">
-          <h1 class="main-game-logo">
-            <span class="logo-top">吞食三国传</span>
-          </h1>
-        </div>
-
-        <!-- 玩家战绩与国库货币（精简图标+数值） -->
-        <div class="player-profile-badge">
-          <div class="profile-avatar-frame">
-            <img src="assets/ui/icon_box_crown.webp" alt="主公" class="ui-avatar-img" />
-          </div>
-          <div class="profile-info">
-            <div class="profile-name">
-              <span id="title-player-rank" class="rank-badge-pill" style="cursor:pointer; background:#fef3c7; border:1px solid #d97706; padding:2px 10px; border-radius:999px; color:#92400e; font-weight:800;" title="武庙官阶">义从伍长</span>
-            </div>
-            <div class="profile-stats">
-              <span class="stat-pill" id="btn-title-stars" style="cursor:pointer;" title="战功"><img src="assets/ui/btn_circle_star.webp" class="ui-icon-xs" alt="战功" /> <strong id="title-total-stars" style="color:#d97706;">0</strong>/132</span>
-              <span class="stat-pill" title="铜钱"><img src="assets/ui/coin_copper.webp" class="ui-icon-xs" alt="铜钱" /> <strong id="title-total-copper" style="color:#b45309;">1000</strong></span>
-              <span class="stat-pill" title="银两"><img src="assets/ui/coin_silver.webp" class="ui-icon-xs" alt="银两" /> <strong id="title-total-silver" style="color:#475569;">400</strong></span>
-              <span class="stat-pill" title="元宝"><img src="assets/ui/coin_gold.webp" class="ui-icon-xs" alt="元宝" /> <strong id="title-total-gold-ingot" style="color:#d97706;">50</strong></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 主菜单导航大按钮 -->
-        <div class="main-menu-buttons">
-          <div style="display:flex; flex-direction:column; gap:10px; width:100%; max-width:680px; margin:0 auto 12px auto;">
-            <button class="btn-main-action btn-march-campaign" id="btn-menu-campaign" style="width:100%;">
-              <img src="assets/ui/icon_box_sword.webp" class="btn-main-ui-icon" alt="征战" />
-              <span class="btn-text">征战天下</span>
+      <!-- 顶部御前窄栏：左官阶货币 / 右轻量工具 -->
+      <header class="title-top-bar">
+        <div class="title-lord-strip">
+          <button type="button" class="title-rank-seal" id="title-player-rank" title="武庙官阶">义从伍长</button>
+          <div class="title-currency-bar">
+            <button type="button" class="title-stat-item is-clickable" id="btn-title-stars" title="战功">
+              <svg class="title-svg-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 7.1-1.01L12 2z" fill="currentColor"/></svg>
+              <strong id="title-total-stars">0</strong><span>/132</span>
             </button>
-            
-            <div style="display:flex; gap:10px; width:100%;">
-              <button class="btn-main-action" id="btn-menu-tavern" style="flex:1; background:linear-gradient(135deg, #14532d, #15803d); border:2px solid #86efac; box-shadow:0 4px 0 #052e16; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
-                <span style="font-size:1.25rem;">♟️</span>
-                <span class="btn-text" style="color:#f0fdf4; font-weight:900; font-size:1rem;">三国酒馆</span>
-              </button>
-              <button class="btn-main-action" id="btn-menu-pvp" style="flex:1; background:linear-gradient(135deg, #1e3a8a, #3b82f6); border:2px solid #93c5fd; box-shadow:0 4px 0 #1e293b; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
-                <span style="font-size:1.25rem;">⚔️</span>
-                <span class="btn-text" style="color:#eff6ff; font-weight:900; font-size:1rem;">双人对决</span>
-              </button>
-              <button class="btn-main-action" id="btn-menu-boss-raid" style="position:relative; flex:1; background:linear-gradient(135deg, #7f1d1d, #b91c1c); border:2px solid #fbbf24; box-shadow:0 4px 0 #450a0a; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
-                <span style="font-size:1.25rem;">👹</span>
-                <span class="btn-text" style="color:#fef3c7; font-weight:900; font-size:1rem;">讨伐魔将</span>
-                <span class="nav-notify-dot hidden" id="menu-boss-raid-dot"></span>
-              </button>
-              <button class="btn-main-action" id="btn-menu-endless" style="flex:1; background:linear-gradient(135deg, #7c2d12, #b45309); border:2px solid #f59e0b; box-shadow:0 4px 0 #78350f; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 8px;">
-                <span style="font-size:1.25rem;">🏯</span>
-                <span class="btn-text" style="color:#fef08a; font-weight:900; font-size:1rem;">无尽试炼</span>
-              </button>
-            </div>
+            <span class="title-stat-sep"></span>
+            <span class="title-stat-item" title="铜钱">
+              <span class="title-coin-dot is-copper"></span>
+              <strong id="title-total-copper">1000</strong>
+            </span>
+            <span class="title-stat-item" title="银两">
+              <span class="title-coin-dot is-silver"></span>
+              <strong id="title-total-silver">400</strong>
+            </span>
+            <span class="title-stat-item" title="元宝">
+              <span class="title-coin-dot is-gold"></span>
+              <strong id="title-total-gold-ingot">50</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="title-utility-bar">
+          <button class="title-util-btn" id="btn-menu-archive" type="button">存档</button>
+          <button class="title-util-btn" id="btn-menu-pwa-install" type="button">App</button>
+          <button class="title-util-btn" id="btn-menu-sound" type="button"><span id="title-sound-text">音效开</span></button>
+        </div>
+      </header>
+
+      <!-- 主视觉：无白框直落画卷的鎏金书法主标题 + 漆金指挥台 -->
+      <div class="title-stage-content">
+        <div class="title-hero-emblem">
+          <div class="title-ornament-line" aria-hidden="true">
+            <span class="title-line-seg"></span>
+            <span class="title-line-diamond"></span>
+            <span class="title-line-seg"></span>
+          </div>
+          <div class="title-wordmark-row">
+            <h1 class="main-game-logo">
+              <span class="logo-top">吞食三国传</span>
+            </h1>
+            <span class="title-vermilion-seal" aria-hidden="true">三国<br>演武</span>
+          </div>
+          <p class="title-hero-motto">群雄逐鹿 · 运筹帷幄</p>
+        </div>
+
+        <nav class="title-command-deck" aria-label="主模式导航">
+          <!-- 第一行：双核心主打牌匾 -->
+          <div class="title-hero-modes">
+            <button type="button" class="btn-main-action title-plaque is-campaign" id="btn-menu-campaign">
+              <span class="plaque-corner tl"></span>
+              <span class="plaque-corner br"></span>
+              <span class="plaque-icon-wrap" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="plaque-svg"><path d="M14.5 3.5l6 6-1.4 1.4-1.6-1.6-7.6 7.6 1.6 1.6-1.4 1.4-2.3-2.3-3.1 3.1-1.4-1.4 3.1-3.1-2.3-2.3 1.4-1.4 1.6 1.6 7.6-7.6-1.6-1.6L14.5 3.5zM6.2 4.9L10 8.7 8.6 10.1 4.8 6.3l-.9.9L2.5 5.8l3.3-3.3 1.4 1.4-1 1zm13 13l1 1-1.4 1.4-3.3-3.3 1.4-1.4.9.9 1.4 1.4z" fill="currentColor"/></svg>
+              </span>
+              <span class="plaque-copy">
+                <span class="btn-text plaque-title">征战天下</span>
+                <span class="plaque-sub">演义十八关</span>
+              </span>
+            </button>
+
+            <button type="button" class="btn-main-action title-plaque is-tavern" id="btn-menu-tavern">
+              <span class="plaque-corner tl"></span>
+              <span class="plaque-corner br"></span>
+              <span class="plaque-new-tag">新</span>
+              <span class="plaque-icon-wrap" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="plaque-svg"><path d="M12 2c1.6 0 2.9 1.3 2.9 2.9 0 1-.5 1.9-1.3 2.4l1.2 4.2h2.7l.7 2H5.8l.7-2h2.7l1.2-4.2A2.9 2.9 0 019.1 4.9C9.1 3.3 10.4 2 12 2zM6 15.5h12l1.4 4.5H4.6L6 15.5zM4 21h16v1.5H4V21z" fill="currentColor"/></svg>
+              </span>
+              <span class="plaque-copy">
+                <span class="btn-text plaque-title">三国酒馆</span>
+                <span class="plaque-sub">八路诸侯战棋</span>
+              </span>
+            </button>
           </div>
 
-          <div class="menu-sub-buttons">
-            <button class="btn-sub-action" id="btn-menu-gallery">
-              <img src="assets/ui/icon_box_crown.webp" class="btn-sub-ui-icon" alt="名将录" />
+          <!-- 第二行：三大特色模式黑漆卡片 -->
+          <div class="title-secondary-modes">
+            <button type="button" class="btn-main-action title-mode-card is-pvp" id="btn-menu-pvp">
+              <span class="mode-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="title-svg-md"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14.5v-9h2v9h-2z" fill="currentColor"/></svg>
+              </span>
+              <span class="mode-card-copy">
+                <span class="btn-text mode-card-title">双人对决</span>
+                <span class="mode-card-sub">同屏博弈</span>
+              </span>
+            </button>
+
+            <button type="button" class="btn-main-action title-mode-card is-raid" id="btn-menu-boss-raid">
+              <span class="nav-notify-dot hidden" id="menu-boss-raid-dot"></span>
+              <span class="mode-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="title-svg-md"><path d="M12 2C7.6 2 4 5.4 4 9.7c0 2.6 1.2 4.9 3.2 6.4L6.5 22l5.5-2.6 5.5 2.6-.7-5.9C18.8 14.6 20 12.3 20 9.7 20 5.4 16.4 2 12 2zm-3 9.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm6 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm-3 4.5l-2-1.8h4l-2 1.8z" fill="currentColor"/></svg>
+              </span>
+              <span class="mode-card-copy">
+                <span class="btn-text mode-card-title">讨伐魔将</span>
+                <span class="mode-card-sub">斗地主讨伐</span>
+              </span>
+            </button>
+
+            <button type="button" class="btn-main-action title-mode-card is-endless" id="btn-menu-endless">
+              <span class="mode-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="title-svg-md"><path d="M3 21h18v-2H3v2zm2-4h14v-5l-3 1.5-4-4.5-4 4.5L5 12v5zm7-14L8.5 8h7L12 3z" fill="currentColor"/></svg>
+              </span>
+              <span class="mode-card-copy">
+                <span class="btn-text mode-card-title">无尽试炼</span>
+                <span class="mode-card-sub">六格神装</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- 第三行：底部青铜黑漆功能坞 -->
+          <div class="menu-sub-buttons title-sgs-dock">
+            <button type="button" class="btn-sub-action title-dock-btn" id="btn-menu-gallery">
+              <svg viewBox="0 0 24 24" class="title-svg-sm" aria-hidden="true"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm4 3a2.2 2.2 0 104.4 0A2.2 2.2 0 008 8zm-1 8h10l-3.2-4.2-2.2 2.8-1.4-1.7L7 16z" fill="currentColor"/></svg>
               <span>名将录</span>
             </button>
-            <button class="btn-sub-action btn-gold-action" id="btn-menu-armory">
-              <img src="assets/ui/icon_box_shop.webp" class="btn-sub-ui-icon" alt="武库" />
+            <button type="button" class="btn-sub-action title-dock-btn" id="btn-menu-armory">
+              <svg viewBox="0 0 24 24" class="title-svg-sm" aria-hidden="true"><path d="M12 2L3 6.5v2h18v-2L12 2zM5 10v7h3v-7H5zm5.5 0v7h3v-7h-3zM16 10v7h3v-7h-3zM3 19v2h18v-2H3z" fill="currentColor"/></svg>
               <span>武库</span>
             </button>
-            <button class="btn-sub-action" id="btn-menu-workshop">
-              <img src="assets/ui/icon_box_shield.webp" class="btn-sub-ui-icon" alt="将印馆" />
+            <button type="button" class="btn-sub-action title-dock-btn" id="btn-menu-workshop">
+              <svg viewBox="0 0 24 24" class="title-svg-sm" aria-hidden="true"><path d="M6 3h12l2 4v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7l2-4zm3 6v2h6V9H9zm-1 5v2h8v-2H8z" fill="currentColor"/></svg>
               <span>将印馆</span>
             </button>
-            <button class="btn-sub-action" id="btn-menu-sgs-sync" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
+            <button type="button" class="btn-sub-action title-dock-btn is-checkin" id="btn-menu-sgs-sync">
               <span class="nav-notify-dot hidden" id="menu-checkin-dot"></span>
-              <span style="font-size:1.25rem; line-height:1;">📅</span>
+              <svg viewBox="0 0 24 24" class="title-svg-sm" aria-hidden="true"><path d="M7 2v2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2h-2V2h-2v2H9V2H7zm12 8H5v10h14V10zm-8.5 6.6l-2.3-2.3 1.4-1.4.9.9 3.6-3.6 1.4 1.4-5 5z" fill="currentColor"/></svg>
               <span id="menu-sgs-sync-text">每日打卡</span>
             </button>
           </div>
-        </div>
+        </nav>
       </div>
     </section>
 
@@ -1500,12 +1545,22 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20261011_1"></script>
+  <script type="module" src="js/main.js?v=20270102_220"></script>
   <script>
     if ('serviceWorker' in navigator) {
+      let swRefreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swRefreshing) return;
+        const guardKey = 'zhimoujue_sw_reloaded_220';
+        if (sessionStorage.getItem(guardKey) === '1') return;
+        sessionStorage.setItem(guardKey, '1');
+        swRefreshing = true;
+        window.location.reload();
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
           .then((reg) => {
+            reg.update().catch(() => {});
             console.log('【吞食三国传】PWA 离线服务已就绪:', reg.scope);
           })
           .catch((err) => {

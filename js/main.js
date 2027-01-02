@@ -6443,15 +6443,25 @@ class PushWarGameApp {
   }
 
   openTavernMode() {
-    this.stopTavernCombatLoop();
-    this.saveData = SaveManager.load();
-    this.applySgsSyncToSaveData({ save: false });
-    const unlocked = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : ["liubei", "guanyu", "zhangfei"];
-    const dailyBuffs = sgsSync.getTodayBattleBuffs ? sgsSync.getTodayBattleBuffs() : null;
-    this.tavernMatch = new TavernMatchState({ unlockedHeroIds: unlocked, checkinBuffs: dailyBuffs });
-    this.tavernSelection = null;
-    this.renderTavernLordPicker();
-    document.getElementById("modal-tavern-lord-pick")?.classList.add("open");
+    try {
+      this.stopTavernCombatLoop();
+      this.saveData = SaveManager.load();
+      this.applySgsSyncToSaveData({ save: false });
+      const unlocked = Array.isArray(this.saveData.recruitedHeroes) ? this.saveData.recruitedHeroes : ["liubei", "guanyu", "zhangfei"];
+      const dailyBuffs = sgsSync.getTodayBattleBuffs ? sgsSync.getTodayBattleBuffs() : null;
+      this.tavernMatch = new TavernMatchState({ unlockedHeroIds: unlocked, checkinBuffs: dailyBuffs });
+      this.tavernSelection = null;
+      this.renderTavernLordPicker();
+      const modal = document.getElementById("modal-tavern-lord-pick");
+      if (!modal) {
+        showToast("酒馆弹窗缺失，请刷新页面", "error");
+        return;
+      }
+      modal.classList.add("open");
+    } catch (err) {
+      console.error("openTavernMode failed:", err);
+      showToast("三国酒馆加载异常，请强制刷新", "error");
+    }
   }
 
   renderTavernLordPicker() {
